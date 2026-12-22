@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * End-to-end isolated release smoke test for dsh-decision-plugin.
+ * End-to-end isolated release smoke test for @rainfun/dsh-decision.
  *
  * Creates a fresh web profile, installs the release tarball, boots the DSH
  * web server, verifies the auth flow, page boot payload, and Decision health
@@ -21,7 +21,7 @@ const dshInstallDir = process.env.DSH_INSTALL_DIR || ''
 const cli = dshInstallDir ? join(dshInstallDir, 'lib', 'bin.js') : ''
 const dshHome = resolve(process.env.DSH_HOME || join(homedir(), '.dsh'))
 const profilesDir = join(dshHome, 'profiles')
-const pluginName = 'dsh-decision-plugin'
+const pluginName = '@rainfun/dsh-decision'
 
 const report = {
   ok: false,
@@ -313,7 +313,7 @@ async function main() {
   }, 10_000)
   const html = await pageResponse.text()
   const bootMarker = '__DSH_BOOT__'
-  const clientMarker = 'dsh-decision-plugin/client.js'
+  const clientMarker = '@rainfun/dsh-decision/client.js'
   const hasBootPayload = html.includes(bootMarker)
   const hasDecisionClient = html.includes(clientMarker)
   report.checks.page = {

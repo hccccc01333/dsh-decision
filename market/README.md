@@ -3,8 +3,8 @@
 This directory is a static DSH plugin market index (format 1).
 
 - Index URL: `https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json`
-- Plugin: `dsh-decision-plugin` 1.3.0
-- Source: git commit `1abee84c141a489cee46e1e20591555cea565037`
+- Plugin: `@rainfun/dsh-decision` 1.3.0
+- Source: npm package `@rainfun/dsh-decision` 1.3.0
 - DSH compatibility: `^0.3.0-rc.2`
 
 To use it in DSH:

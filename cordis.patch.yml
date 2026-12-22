@@ -1,6 +1,6 @@
 - insert:
     - id: decision
-      name: 'dsh-decision-plugin'
+      name: '@rainfun/dsh-decision'
       config:
         stateDir: ''
         enabled: true

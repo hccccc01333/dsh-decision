@@ -27,7 +27,7 @@ node $dsh --profile web --no-open
 ## Uninstall
 
 ```powershell
-node $dsh plugin --profile web remove dsh-decision-plugin
+node $dsh plugin --profile web remove @rainfun/dsh-decision
 ```
 
 ## Verify artifact
@@ -50,7 +50,7 @@ profile it created.
   5 candidates/4 accepted/1 evidence rejected; 1.2 quality report keeps the
   same 0.8 evidence pass-rate baseline guard (not re-run without a provider key).
 - Isolated Web boot: page 200, `__DSH_BOOT__` present,
-  `dsh-decision-plugin/client.js` present, `/api/decision/health` 200.
+  `@rainfun/dsh-decision/client.js` present, `/api/decision/health` 200.
 
 ## Known limitations
 

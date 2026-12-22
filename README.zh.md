@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> | 简体中文
+  <a href="README.md">English</a> | 简体中文 | <a href="https://hccccc01333.github.io/dsh-decision/">项目主页</a>
 </p>
 
 <p align="center">

@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DSH Decision — Surface hidden AI defaults</title>
+  <meta name="description" content="A native DeepSeek Harness plugin that turns hidden AI defaults into evidence-backed, editable decisions and verifies your revisions on the next turn." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="DSH Decision" />
+  <meta property="og:description" content="See the choices an AI makes for you. Change them. Verify them." />
+  <meta property="og:url" content="https://hccccc01333.github.io/dsh-decision/" />
+  <meta property="og:image" content="https://hccccc01333.github.io/dsh-decision/assets/dsh-decision-sidebar.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f8fc;
+      --surface: #ffffff;
+      --ink: #151a23;
+      --muted: #667085;
+      --line: #e3e8f0;
+      --accent: #2f6fed;
+      --accent-soft: #eef3ff;
+      --good: #18794e;
+      --good-soft: #eaf7ef;
+      --shadow: 0 18px 50px rgba(20, 30, 50, .10);
+      --radius: 18px;
+      --max: 1120px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #0d1117;
+        --surface: #151b24;
+        --ink: #e8edf5;
+        --muted: #9aa7ba;
+        --line: #263140;
+        --accent: #6e9bff;
+        --accent-soft: #18233a;
+        --good: #66d19e;
+        --good-soft: #13261c;
+        --shadow: 0 18px 50px rgba(0, 0, 0, .34);
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 22px; }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); font-size: 15px; }
+    .brand img { width: 26px; height: 26px; }
+    .brand span { display: inline-flex; align-items: center; }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 14px; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--ink); }
+    .lang-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+    .lang-switch button { appearance: none; border: 0; background: transparent; color: var(--muted); padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    .lang-switch button.active { background: var(--accent); color: #fff; }
+    .hero { padding: 78px 0 50px; text-align: center; }
+    .hero .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
+    h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.08; letter-spacing: -.035em; margin: 22px auto 18px; max-width: 900px; }
+    .hero .lead { font-size: clamp(17px, 2.2vw, 22px); color: var(--muted); max-width: 760px; margin: 0 auto 12px; }
+    .hero .sub { color: var(--muted); font-size: 14px; max-width: 720px; margin: 0 auto; }
+    .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 17px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; font-size: 14px; }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn.primary { background: var(--accent); border-color: transparent; color: #fff; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 28%, transparent); }
+    .hero-shot { margin: 46px auto 0; max-width: 1120px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+    .hero-shot img { display: block; width: 100%; height: auto; }
+    .caption { text-align: center; color: var(--muted); font-size: 12px; margin-top: 12px; }
+    section { padding: 60px 0; }
+    .section-head { max-width: 760px; margin-bottom: 30px; }
+    .kicker { color: var(--accent); font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+    h2 { font-size: clamp(26px, 3.6vw, 40px); line-height: 1.18; letter-spacing: -.025em; margin: 8px 0 12px; }
+    .section-head p { color: var(--muted); margin: 0; font-size: 16px; }
+    .grid { display: grid; gap: 16px; }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; padding: 20px; }
+    .card h3 { margin: 0 0 8px; font-size: 16px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .step-num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; margin-bottom: 12px; }
+    .feature-icon { width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; margin-bottom: 12px; }
+    .shots { display: grid; grid-template-columns: 1.35fr .65fr; gap: 16px; align-items: start; }
+    .shot { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; overflow: hidden; box-shadow: var(--shadow); }
+    .shot img { display: block; width: 100%; height: auto; }
+    .install { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .install-card { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; padding: 20px; }
+    .install-card h3 { margin: 0 0 8px; font-size: 16px; }
+    .install-card p { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+    pre { margin: 0; background: #0f141c; color: #d8e4ff; border-radius: 11px; padding: 14px 15px; overflow: auto; font-size: 12.5px; line-height: 1.6; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .copy-row { display: flex; gap: 8px; margin-top: 10px; }
+    .copy-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: var(--bg); color: var(--ink); font: 12px ui-monospace, monospace; }
+    .copy-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 9px; padding: 8px 11px; font: inherit; font-size: 12px; cursor: pointer; }
+    .copy-btn:hover { background: var(--accent-soft); }
+    .privacy-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; margin: 18px 0 0; padding: 0; list-style: none; }
+    .privacy-list li { color: var(--muted); font-size: 14px; padding-left: 22px; position: relative; }
+    .privacy-list li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--good); font-weight: 700; }
+    .stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+    .stat { padding: 10px 14px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+    .stat b { color: var(--ink); }
+    footer { border-top: 1px solid var(--line); padding: 34px 0 44px; color: var(--muted); font-size: 13px; }
+    .footer-row { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+    .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+    [data-lang="zh"] [data-zh], [data-lang="en"] [data-en] { display: initial; }
+    [data-lang="zh"] [data-en], [data-lang="en"] [data-zh] { display: none; }
+    @media (max-width: 860px) {
+      .nav-links { display: none; }
+      .grid-3, .grid-2, .install, .shots, .privacy-list { grid-template-columns: 1fr; }
+      .hero { padding-top: 52px; }
+      .shots { display: flex; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .btn:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="./">
+      <img src="assets/icon.svg" alt="" />
+      <span>DSH Decision</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#how" data-zh>工作方式</a>
+      <a href="#how" data-en>How it works</a>
+      <a href="#install" data-zh>安装</a>
+      <a href="#install" data-en>Install</a>
+      <a href="https://github.com/hccccc01333/dsh-decision" target="_blank" rel="noreferrer">GitHub ↗</a>
+      <div class="lang-switch" aria-label="Language">
+        <button type="button" data-set-lang="zh" class="active">中文</button>
+        <button type="button" data-set-lang="en">EN</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow">
+        <span data-zh>DSH 原生插件</span>
+        <span data-en>Native DSH plugin</span>
+      </span>
+      <h1>
+        <span data-zh>把 AI 替你做的重要选择<br>摆到台面上。</span>
+        <span data-en>Surface the choices an AI<br>makes for you.</span>
+      </h1>
+      <p class="lead">
+        <span data-zh>看得见、改得动、可核验。把回答里隐藏的默认决策变成带原文证据的卡片和提醒。</span>
+        <span data-en>See hidden defaults. Change them. Verify the result on the next turn.</span>
+      </p>
+      <p class="sub">
+        <span data-zh>没有第二个 Agent，没有独立后端，没有数据库。复用 DSH 的会话、模型和原生界面槽位。</span>
+        <span data-en>No second agent, no separate backend, no database. Built on DSH sessions, host models, and native UI slots.</span>
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="#install">
+          <span data-zh>立即安装</span><span data-en>Install now</span>
+        </a>
+        <a class="btn" href="https://github.com/hccccc01333/dsh-decision" target="_blank" rel="noreferrer">
+          <span data-zh>查看源码</span><span data-en>View source</span> ↗
+        </a>
+      </div>
+      <div class="hero-shot">
+        <img src="assets/dsh-decision-sidebar.png" alt="DSH Decision right sidebar in DSH 0.3.0-rc.2" />
+      </div>
+      <p class="caption">
+        <span data-zh>DSH 0.3.0-rc.2 实际界面截图；演示工作区与决策为种子数据，不含个人信息。</span>
+        <span data-en>Real DSH 0.3.0-rc.2 capture with an isolated demo workspace and seeded decision data.</span>
+      </p>
+      <div class="stats">
+        <div class="stat"><b>75/75</b> <span data-zh>测试通过</span><span data-en>tests passed</span></div>
+        <div class="stat"><b>1.3.0</b> <span data-zh>当前版本</span><span data-en>current release</span></div>
+        <div class="stat"><b>MIT</b> <span data-zh>开源许可</span><span data-en>license</span></div>
+        <div class="stat"><b>DSH 0.3.0-rc.2</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Why</span>
+        <h2>
+          <span data-zh>普通聊天里，你一直在接受默认选项</span>
+          <span data-en>In plain chat, you keep accepting defaults</span>
+        </h2>
+        <p>
+          <span data-zh>数据存哪、做哪一端、首版范围、技术栈、默认值——这些选择藏在回答正文里。想改一项，通常得重读整段回答，再写一句更具体的提示词。</span>
+          <span data-en>Storage, platform, scope, stack, defaults, trade-offs — they are embedded in the answer, not shown as decisions. Changing one means rereading the response and writing a more specific prompt.</span>
+        </p>
+      </div>
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="step-num">01</div>
+          <h3><span data-zh>发现</span><span data-en>Discover</span></h3>
+          <p><span data-zh>从可见回答和计划中提取重要隐含决策，每条都必须能在原文中逐字定位。</span><span data-en>Extract important implicit decisions from visible output and plans. Every card must quote the source verbatim.</span></p>
+        </div>
+        <div class="card">
+          <div class="step-num">02</div>
+          <h3><span data-zh>修改</span><span data-en>Revise</span></h3>
+          <p><span data-zh>选另一个方案或写下自己的方案。插件只发送一条普通 user 消息，不重放已完成的工具动作。</span><span data-en>Pick another option or write your own. The plugin sends one normal user follow-up and never replays completed tool actions.</span></p>
+        </div>
+        <div class="card">
+          <div class="step-num">03</div>
+          <h3><span data-zh>核验</span><span data-en>Verify</span></h3>
+          <p><span data-zh>“已提交”不等于“已落实”。下一轮可见输出确认后，决策才进入 verified。</span><span data-en>“Submitted” is not “applied”. A card becomes verified only after the next visible output confirms it.</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">How it works</span>
+        <h2>
+          <span data-zh>提醒负责发现，侧栏负责深改</span>
+          <span data-en>Reminders for noticing, sidebar for deep edits</span>
+        </h2>
+        <p>
+          <span data-zh>默认不自动抢占焦点。高优先级决策出现时，右下角出现一张非阻塞提醒卡；需要比较和批量修改时再打开侧栏。</span>
+          <span data-en>No forced focus by default. A high-priority decision shows a non-blocking reminder; open the sidebar when you want to compare options or edit several cards.</span>
+        </p>
+      </div>
+      <div class="shots">
+        <div class="shot">
+          <img src="assets/dsh-decision-reminder.png" alt="DSH Decision reminder card" />
+        </div>
+        <div class="shot">
+          <img src="assets/dsh-decision-panel.png" alt="DSH Decision sidebar close-up" />
+        </div>
+      </div>
+      <div class="grid grid-3" style="margin-top:16px">
+        <div class="card">
+          <div class="feature-icon">◎</div>
+          <h3><span data-zh>提醒模式</span><span data-en>Reminder modes</span></h3>
+          <p><span data-zh>首次询问：仅侧栏 / 提醒卡片 / 两者都开启。选择持久化到设置。</span><span data-en>First-run choice: sidebar only, reminder card, or both. Persisted in settings.</span></p>
+        </div>
+        <div class="card">
+          <div class="feature-icon">≡</div>
+          <h3><span data-zh>可操作替代方案</span><span data-en>Actionable alternatives</span></h3>
+          <p><span data-zh>默认项、真正不同的替代项、代价说明和第一人称 justification；近重复标签会被拒绝。</span><span data-en>Defaults, genuinely different alternatives, trade-offs, and first-person justification. Near-duplicate labels are rejected.</span></p>
+        </div>
+        <div class="card">
+          <div class="feature-icon">✓</div>
+          <h3><span data-zh>可核验闭环</span><span data-en>Verified loop</span></h3>
+          <p><span data-zh>保留用户修改，已确认决策不再反复出现；手动重新分析与自动观察分开计费。</span><span data-en>User edits survive re-analysis; confirmed cards do not reappear. Manual re-analysis is separate from automatic call caps.</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Install</span>
+        <h2>
+          <span data-zh>两种安装方式</span>
+          <span data-en>Two ways to install</span>
+        </h2>
+        <p>
+          <span data-zh>推荐通过 DSH 自定义插件索引安装，也可以直接安装 release tarball。</span>
+          <span data-en>Use the DSH custom plugin index, or install the release tarball directly.</span>
+        </p>
+      </div>
+      <div class="install">
+        <div class="install-card">
+          <h3><span data-zh>方式一：DSH 插件市场</span><span data-en>Option 1: DSH plugin market</span></h3>
+          <p><span data-zh>插件页 → 实验性插件 → 开启“自定义插件索引” → 发现 → 添加索引源 → 搜索 Decision。</span><span data-en>Plugins → Experimental plugins → enable “Custom plugin index” → Discover → Add index source → search Decision.</span></p>
+          <pre><code>https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json</code></pre>
+          <div class="copy-row">
+            <input id="index-url" value="https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json" readonly />
+            <button class="copy-btn" type="button" data-copy="index-url"><span data-zh>复制</span><span data-en>Copy</span></button>
+          </div>
+        </div>
+        <div class="install-card">
+          <h3><span data-zh>方式二：Release tarball</span><span data-en>Option 2: Release tarball</span></h3>
+          <p><span data-zh>下载 1.3.0 tarball 后安装到 web profile。</span><span data-en>Download the 1.3.0 tarball and install it into a web profile.</span></p>
+          <pre><code>$dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
+node $dsh plugin --profile web add "dsh-decision-1.3.0.tgz"
+node $dsh --profile web --no-open</code></pre>
+          <div class="copy-row">
+            <input id="release-url" value="https://github.com/hccccc01333/dsh-decision/releases/download/v1.3.0/dsh-decision-1.3.0.tgz" readonly />
+            <button class="copy-btn" type="button" data-copy="release-url"><span data-zh>复制下载地址</span><span data-en>Copy URL</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">Privacy</span>
+        <h2>
+          <span data-zh>只保存决策状态，不复制你的工作</span>
+          <span data-en>Decision state only. Your work stays yours.</span>
+        </h2>
+      </div>
+      <div class="card">
+        <ul class="privacy-list">
+          <li><span data-zh>不保存完整聊天记录</span><span data-en>No full chat transcript</span></li>
+          <li><span data-zh>不复制项目源码</span><span data-en>No project source copy</span></li>
+          <li><span data-zh>不落盘模型凭证</span><span data-en>No credential storage</span></li>
+          <li><span data-zh>状态目录：$DSH_HOME/decision</span><span data-en>State dir: $DSH_HOME/decision</span></li>
+          <li><span data-zh>只提交与默认项不同的选择</span><span data-en>Only changed choices are submitted</span></li>
+          <li><span data-zh>禁止重放已完成工具动作</span><span data-en>Completed tool actions are never replayed</span></li>
+        </ul>
+        <div class="cta" style="justify-content:flex-start;margin-top:26px">
+          <a class="btn primary" href="https://github.com/hccccc01333/dsh-decision" target="_blank" rel="noreferrer">
+            <span data-zh>给项目点一个 Star</span><span data-en>Star the project</span> ★
+          </a>
+          <a class="btn" href="https://github.com/hccccc01333/dsh-decision/releases/tag/v1.3.0" target="_blank" rel="noreferrer">Release notes ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-row">
+    <div>© 2026 DSH Decision contributors · MIT License</div>
+    <div class="footer-links">
+      <a href="https://github.com/hccccc01333/dsh-decision" target="_blank" rel="noreferrer">GitHub</a>
+      <a href="https://github.com/hccccc01333/dsh-decision/blob/main/README.zh.md" target="_blank" rel="noreferrer" data-zh>中文文档</a>
+      <a href="https://github.com/hccccc01333/dsh-decision/blob/main/README.md" target="_blank" rel="noreferrer" data-en>Documentation</a>
+      <a href="https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json" target="_blank" rel="noreferrer">Market index</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    const root = document.documentElement;
+    const setLang = lang => {
+      root.dataset.lang = lang;
+      root.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.querySelectorAll('[data-set-lang]').forEach(button => {
+        button.classList.toggle('active', button.dataset.setLang === lang);
+      });
+    };
+    const initial = navigator.language && navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    setLang(initial);
+    document.querySelectorAll('[data-set-lang]').forEach(button => {
+      button.addEventListener('click', () => setLang(button.dataset.setLang));
+    });
+    document.querySelectorAll('[data-copy]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const input = document.getElementById(button.dataset.copy);
+        if (!input) return;
+        try {
+          await navigator.clipboard.writeText(input.value);
+          const original = button.textContent;
+          button.textContent = root.dataset.lang === 'zh' ? '已复制' : 'Copied';
+          setTimeout(() => { button.textContent = original; }, 1400);
+        } catch {
+          input.select();
+        }
+      });
+    });
+  })();
+</script>
+</body>
+</html>

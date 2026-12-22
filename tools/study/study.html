@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>DSH Decision — Within-Subject Study</title>
+  <link rel="stylesheet" href="../../showcase/preview.css" />
+  <style>
+    body { background: #f2f4f8; padding: 24px; }
+    .study { max-width: 1100px; margin: 0 auto; background: #fff; border: 1px solid #e1e5ee; border-radius: 16px; padding: 22px; box-shadow: 0 12px 34px rgba(20,30,50,.08); }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    h2 { font-size: 16px; margin: 18px 0 8px; }
+    .muted { color: #6f7787; font-size: 12px; }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .pill { border: 1px solid #d9e0ef; background: #f3f6ff; color: #2f4fa6; border-radius: 99px; padding: 3px 9px; font-size: 11px; }
+    button { cursor: pointer; border: 1px solid #dfe3ec; background: #fff; border-radius: 8px; padding: 8px 13px; font: inherit; }
+    button.primary { background: #3f6af6; color: #fff; border-color: transparent; font-weight: 600; }
+    button:disabled { opacity: .45; cursor: default; }
+    input, select, textarea { font: inherit; border: 1px solid #dfe3ec; border-radius: 8px; padding: 7px 9px; }
+    .stage { border: 1px solid #e6e9f0; border-radius: 12px; padding: 14px; background: #fbfcfe; }
+    .conversation { max-width: 640px; margin: 0 auto; font-size: 13px; line-height: 1.65; }
+    .conversation .user { background: #eff3ff; border: 1px solid #dce5ff; border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; }
+    .conversation h3 { margin: 0 0 8px; }
+    .sidebar-demo { display: grid; grid-template-columns: 1fr 380px; gap: 16px; align-items: start; }
+    .sidebar-demo.plain { grid-template-columns: 1fr; }
+    .demo-panel { border: 1px solid #e1e4eb; border-radius: 12px; padding: 12px; background: #fff; }
+    .demo-panel h3 { margin: 0 0 2px; font-size: 14px; }
+    .demo-panel .sub { color: #6f7787; font-size: 11px; margin-bottom: 8px; }
+    .demo-card { border: 1px solid #e1e4eb; border-radius: 10px; padding: 9px; margin-top: 8px; background: #fbfcfe; }
+    .demo-card .title { font-size: 12px; font-weight: 700; }
+    .demo-card .desc { font-size: 11px; color: #6f7787; margin: 3px 0 6px; }
+    .opt { display: flex; align-items: center; gap: 7px; border: 1px solid transparent; border-radius: 7px; padding: 5px 6px; font-size: 11.5px; cursor: pointer; }
+    .opt:hover { background: #f2f5fb; }
+    .opt[data-selected=true] { background: #eef3ff; border-color: #c3d2fb; }
+    .opt input { margin: 0; }
+    .notice { font-size: 11px; color: #23825a; background: #f1fbf7; border-radius: 7px; padding: 6px 8px; margin-top: 8px; }
+    .survey { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .survey label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4b5261; }
+    .survey input[type=number] { width: 90px; }
+    .footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .progress { color: #6f7787; font-size: 12px; }
+    .choice-row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  </style>
+</head>
+<body>
+<div class="study" id="app"></div>
+<script>
+const CONDITIONS = ['plain', 'review', 'actionable']
+const LABELS = { plain: '普通聊天', review: '只读侧栏', actionable: '可操作侧栏' }
+const ORDERS = [
+  ['plain', 'review', 'actionable'], ['plain', 'actionable', 'review'],
+  ['review', 'plain', 'actionable'], ['review', 'actionable', 'plain'],
+  ['actionable', 'plain', 'review'], ['actionable', 'review', 'plain'],
+]
+const OPTIONS = {
+  product: [
+    { id: 'mvp', label: '快速 MVP', isDefault: true },
+    { id: 'commercial', label: '完整商业化产品', isDefault: false },
+    { id: 'personal', label: '个人长期使用工具', isDefault: false },
+  ],
+  stack: [
+    { id: 'react', label: 'React Web', isDefault: true },
+    { id: 'electron', label: 'Electron 桌面应用', isDefault: false },
+    { id: 'tauri', label: 'Tauri 桌面应用', isDefault: false },
+  ],
+  storage: [
+    { id: 'cloud', label: '云端数据库', isDefault: true },
+    { id: 'sqlite', label: 'SQLite 本地存储', isDefault: false },
+    { id: 'hybrid', label: '本地与云端混合', isDefault: false },
+  ],
+}
+const CARDS = [
+  { id: 'product', title: '产品定位', desc: 'AI 把“商业化”解释为快速验证市场的 MVP。', options: OPTIONS.product },
+  { id: 'stack', title: '技术架构', desc: 'AI 自行选择 React Web，决定交付形态。', options: OPTIONS.stack },
+  { id: 'storage', title: '数据存储', desc: '默认云端数据库，需要登录与后端。', options: OPTIONS.storage },
+]
+const state = {
+  screen: 'intro',
+  participantId: '',
+  order: ORDERS[0],
+  index: 0,
+  selected: JSON.parse(JSON.stringify(Object.fromEntries(CARDS.map(card => [card.id, card.options.filter(o => o.isDefault).map(o => o.id)])))),
+  startedAt: 0,
+  clickCount: 0,
+  appliedCount: 0,
+  current: null,
+  results: [],
+  preference: { best: '', worst: '' },
+  comments: {},
+}
+const app = document.getElementById('app')
+function hash(value) {
+  let h = 0
+  for (const char of value) h = (h * 31 + char.charCodeAt(0)) >>> 0
+  return h
+}
+function render() {
+  app.innerHTML = ''
+  if (state.screen === 'intro') return renderIntro()
+  if (state.screen === 'task') return renderTask()
+  if (state.screen === 'survey') return renderSurvey()
+  return renderFinish()
+}
+function renderIntro() {
+  app.innerHTML = `<h1>DSH Decision 对照实验</h1>
+    <p class="muted">同一任务会经历三种界面：普通聊天、只读侧栏、可操作侧栏。所有内容为模拟数据，不会调用真实 AI。建议按顺序完成三个条件，再填写最终偏好。</p>
+    <h2>参与者</h2>
+    <div class="row"><input id="pid" placeholder="参与者编号，例如 P001" value="${state.participantId}" />
+    <button class="primary" id="start">开始</button></div>
+    <p class="muted" style="margin-top:14px">条件顺序会根据参与者编号轮换，最多 3 个条件。预计 3–6 分钟。</p>`
+  document.getElementById('start').onclick = () => {
+    const pid = document.getElementById('pid').value.trim()
+    if (!pid) { alert('请输入参与者编号'); return }
+    state.participantId = pid
+    state.order = ORDERS[hash(pid) % ORDERS.length]
+    state.screen = 'task'
+    startCondition()
+  }
+}
+function startCondition() {
+  state.selected = Object.fromEntries(CARDS.map(card => [card.id, card.options.filter(o => o.isDefault).map(o => o.id)]))
+  state.startedAt = performance.now()
+  state.clickCount = 0
+  state.appliedCount = 0
+  state.current = state.order[state.index]
+  state.screen = 'task'
+  render()
+}
+function cardHtml(card, condition) {
+  const interactive = condition === 'actionable'
+  const selected = state.selected[card.id] || []
+  const options = card.options.map(option => `
+    <label class="opt" data-selected="${selected.includes(option.id) ? 'true' : 'false'}">
+      <input type="${interactive ? 'radio' : 'radio'}" name="${card.id}" value="${option.id}" ${selected.includes(option.id) ? 'checked' : ''} ${interactive ? '' : 'disabled'} />
+      <span>${option.label}${option.isDefault ? ' <span class="pill">AI 默认</span>' : ''}</span>
+    </label>`).join('')
+  return `<div class="demo-card" data-card="${card.id}">
+    <div class="title">${card.title}</div><div class="desc">${card.desc}</div>${options}
+  </div>`
+}
+function renderTask() {
+  const condition = state.current
+  const showSidebar = condition !== 'plain'
+  const interactive = condition === 'actionable'
+  app.innerHTML = `<div class="row"><h1>${LABELS[condition]}</h1><span class="pill">${state.index + 1} / 3</span><span class="progress">${condition === 'plain' ? '没有侧栏' : condition === 'review' ? '只能查看，不能修改' : '可以改选项并应用'}</span></div>
+    <div class="stage">
+      <div class="sidebar-demo ${condition === 'plain' ? 'plain' : ''}">
+        <div class="conversation">
+          <div class="user">帮我开发一个好看、有商业化价值的个人记账 APP。</div>
+          <h3>个人记账 APP · 第一版方案</h3>
+          <p>目标：3 秒记完一笔，月底看懂钱花在哪。</p>
+          <p>核心功能：快速记账、分类、账单与统计、预算提醒。</p>
+          <p>本版暂不实现：多账户、借贷、转账、多币种、云同步、家庭共享。</p>
+          <p>数据与形态：数据离线保存在本地数据库，支持 CSV 备份，无需登录；采用跨平台框架覆盖 Android 与 iOS。</p>
+        </div>
+        ${showSidebar ? `<div class="demo-panel">
+          <h3>Decision</h3><div class="sub">${interactive ? '选择替代方案后点击应用' : '只读展示：观察 AI 的默认选择'}</div>
+          ${CARDS.map(card => cardHtml(card, condition)).join('')}
+          ${interactive ? `<button class="primary" id="apply" style="margin-top:10px">应用修改</button><div id="applyNotice"></div>` : ''}
+        </div>` : ''}
+      </div>
+    </div>
+    <div class="footer"><button class="primary" id="next">完成本条件，填写问卷</button></div>`
+  if (condition !== 'plain') {
+    app.querySelectorAll('input[type=radio]').forEach(input => {
+      input.onchange = () => {
+        state.clickCount += 1
+        const card = input.closest('[data-card]')
+        state.selected[card.dataset.card] = [input.value]
+        app.querySelectorAll(`[data-card="${card.dataset.card}"] .opt`).forEach(opt => {
+          opt.dataset.selected = opt.querySelector('input').checked ? 'true' : 'false'
+        })
+      }
+    })
+  }
+  const apply = document.getElementById('apply')
+  if (apply) apply.onclick = () => {
+    state.clickCount += 1
+    state.appliedCount += 1
+    document.getElementById('applyNotice').innerHTML = '<div class="notice">已应用：修改会作为后续要求提交。</div>'
+  }
+  document.getElementById('next').onclick = () => {
+    state.current = condition
+    state.screen = 'survey'
+    render()
+  }
+}
+function scale(name, label) {
+  return `<label>${label}<input type="number" min="1" max="7" step="1" name="${name}" required /></label>`
+}
+function renderSurvey() {
+  app.innerHTML = `<h1>${LABELS[state.current]} · 体验问卷</h1>
+    <p class="muted">1 = 非常不同意，7 = 非常同意。请按刚才的实际感受填写。</p>
+    <div class="survey">
+      ${scale('control', '我感觉自己能控制 AI 的结果')}
+      ${scale('contestability', '我很容易反对/调整 AI 的选择')}
+      ${scale('effort', '判断和修改这个结果很费劲')}
+      ${scale('satisfaction', '我对这次交互满意')}
+    </div>
+    <label style="display:block;margin-top:12px">可选备注<textarea id="comment" rows="2" style="width:100%;margin-top:5px"></textarea></label>
+    <div class="footer"><button class="primary" id="save">保存本条件</button></div>`
+  document.getElementById('save').onclick = () => {
+    const scores = {}
+    for (const metric of ['control', 'contestability', 'effort', 'satisfaction']) {
+      const value = Number(document.querySelector(`[name="${metric}"]`).value)
+      if (!Number.isFinite(value) || value < 1 || value > 7) { alert('请填写 1–7'); return }
+      scores[metric] = value
+    }
+    state.results.push({
+      condition: state.current,
+      elapsedMs: Math.round(performance.now() - state.startedAt),
+      clickCount: state.clickCount,
+      appliedCount: state.appliedCount,
+      scores,
+      comment: document.getElementById('comment').value.trim(),
+    })
+    state.index += 1
+    if (state.index < state.order.length) startCondition()
+    else { state.screen = 'finish'; render() }
+  }
+}
+function renderFinish() {
+  app.innerHTML = `<h1>完成</h1>
+    <p class="muted">最后一个问题：三种界面中，你更愿意在未来使用哪一种？</p>
+    <div class="choice-row"><label>最愿意</label><select id="best"><option value="">请选择</option>${CONDITIONS.map(c => `<option value="${c}">${LABELS[c]}</option>`).join('')}</select></div>
+    <div class="choice-row"><label>最不愿意</label><select id="worst"><option value="">请选择</option>${CONDITIONS.map(c => `<option value="${c}">${LABELS[c]}</option>`).join('')}</select></div>
+    <div class="footer"><button class="primary" id="export">导出 JSON</button></div>
+    <p class="muted" id="status"></p>`
+  document.getElementById('export').onclick = () => {
+    const best = document.getElementById('best').value
+    const worst = document.getElementById('worst').value
+    if (!best || !worst || best === worst) { alert('请选择不同的最愿意和最不愿意条件'); return }
+    const result = {
+      schemaVersion: 1,
+      participantId: state.participantId,
+      startedAt: new Date().toISOString(),
+      order: state.order,
+      results: state.results,
+      preference: { best, worst },
+    }
+    localStorage.setItem(`dsh-study-${state.participantId}`, JSON.stringify(result))
+    const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${state.participantId}-study.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    document.getElementById('status').textContent = '已下载 JSON；本地也保留了一份备份。'
+  }
+}
+render()
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+- insert:
+    - id: decision
+      name: '@local/dsh-decision'
+      config:
+        stateDir: ''
+        enabled: true
+        analysisMode: adaptive
+        minNewCharacters: 800
+        debounceMs: 2500
+        maxCallsPerResponse: 3
+        maxVisibleDecisions: 5
+        maxTotalDecisions: 12
+        inputPricePerMillion: 0
+        outputPricePerMillion: 0
+        provider: ''
+        model: ''
+        reminderMode: ask
+        reminderMinPriority: 60
+        autoOpenSidebar: false

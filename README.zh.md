@@ -1,0 +1,257 @@
+<p align="center">
+  <img src="icon.svg" width="72" height="72" alt="DSH Decision 图标">
+</p>
+
+<h1 align="center">DSH Decision</h1>
+
+<p align="center">
+  <strong>把 AI 替你做的重要选择摆到台面上：看得见、改得动、可核验。</strong>
+</p>
+
+<p align="center">
+  原生 DeepSeek Harness（DSH）插件：把隐藏的 AI 默认选择变成有原文证据、可编辑的决策卡片。
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> | 简体中文
+</p>
+
+<p align="center">
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v1.3.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
+  <img alt="Tests" src="https://img.shields.io/badge/tests-75%20passed-2eaa72?style=flat-square">
+  <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <img src="showcase/dsh-decision-sidebar.png" alt="DSH Decision 侧栏预览" width="900">
+</p>
+
+<p align="center">
+  <sub>截图来自 DSH 0.3.0-rc.2 的隔离演示 profile；工作区名与决策状态为种子数据，不包含个人文件夹、账号或真实会话内容。</sub>
+</p>
+
+---
+
+## 为什么需要 DSH Decision
+
+让 AI 规划一个 App、设计一个系统或写一个功能时，它会在没有明说的情况下替你做很多选择：数据存哪、做哪一端、首版范围、技术架构、默认值、取舍方式。这些选择藏在回答正文里，而不是以“决策”的形式呈现；想改其中一项，通常得重读整段回答，再写一句更具体的提示词。
+
+DSH Decision 补上这段闭环：
+
+- **发现**可见回答中的隐含决策；
+- **核对**每条决策背后的原文证据；
+- **选择**另一个方案，或写下自己的方案；
+- **修订**当前会话，通过 Agent 的正常 follow-up 通道发送修改；
+- **核验**下一轮可见输出是否真的落实了修改。
+
+没有第二个 Agent，没有独立后端服务，没有数据库。Host 部分复用 DSH 的 `llm`、`sessions`、`agents` 服务；界面使用 DSH 原生 slot。
+
+交互思路受到 *Priori* 认知助推研究（N=160）启发：把可操作的替代方案摆到用户面前，可以提高控制感与修改确定感，而没有显著增加心理努力。这些数字来自论文原型实验，不是本插件的 A/B 数据；仓库内提供了本地研究工具，便于后续做真人评估。
+
+## 快速开始
+
+### 1. 从 DSH 插件市场安装（推荐）
+
+打开 DSH 的 **插件** 页面，在“实验性插件”下开启 **自定义插件索引**，进入 **发现**，添加下面的索引 URL：
+
+```text
+https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
+```
+
+搜索 `Decision`，确认来源是 `hccccc01333/dsh-decision` 后安装。索引为格式 1，并把当前版本固定到对应的 Git 提交。
+
+### 2. 安装 release tarball
+
+下载 [`dsh-decision-1.3.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v1.3.0/dsh-decision-1.3.0.tgz)，然后安装到 profile：
+
+```powershell
+$dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-1.3.0.tgz"
+node $dsh --profile web --no-open
+```
+
+### 3. 从源码目录安装
+
+```powershell
+$dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision"
+```
+
+桌面端 `desktop` profile 由 Electron 独占管理，CLI 不能直接写入；请在 DSH **插件** 页面安装 release tarball 或本地目录。
+
+安装后打开任意会话，右侧栏会出现 **Decision**。首次使用会询问提醒方式：**仅侧栏**、**提醒卡片** 或 **两者都开启**。默认不会自动展开侧栏；高优先级决策出现时先显示提醒。
+
+## 它能做什么
+
+| 能力 | 说明 |
+|---|---|
+| 决策发现 | 监听真实 `session/event` 和 `agent/assistant-stream`，从可见输出中提取重要隐含决策，校验证据、选项、默认项，去重、排序并持久化。 |
+| 原文证据 | 每条决策必须能在可见输出中逐字定位（允许空白折叠）；证据无效的候选直接拒绝。 |
+| 可操作方案 | 每张卡包含 2–8 个选项、默认项、真正不同的替代方案、代价说明和第一人称 `justification`；近重复标签会被拒绝。 |
+| 提醒式界面 | `shell.overlay` 提醒卡显示最高优先级决策、理由和 AI 默认项，提供“查看并修改 / 稍后”操作；按会话、generation、决策和更新时间去重。 |
+| 侧栏审阅 | 完整卡片列表、原文证据、自定义输入、探索问题、隐藏项展开、批量应用、重置、设置、用量和个人偏好摘要。 |
+| 修改闭环 | 生成最小变更集，通过 `Agent.followup()` 发送一条普通 user 消息，保留未涉及工作，禁止重放已完成工具动作，并在下一轮可见输出中核验。 |
+| Adaptive 观察 | 缓存 `agent/assistant-stream` 的 `text-delta`，达到 `minNewCharacters` 且经过防抖后触发，遵守 `maxCallsPerResponse`，并为最终完成分析保留最后一次调用。 |
+| 计划观察 | 读取整表 `todo/write` 快照，把可见计划文本作为证据段与回答输出一并送入观察器。 |
+| 阶段适配 | 区分 `exploratory / refining / settled` 三阶段，调整可见卡片上限、阶段提示和自动展开策略。 |
+| 行为个性化 | 在 `preferences.json` 中记录各决策维度的编辑次数，对排序施加有上限的 `personalizedPriority` 加成，不改变原始评分和证据规则。 |
+| 质量评估 | 真实模型评估报告有效卡、`justification` 占比、备选数分布、拒绝原因分组，并守卫 5 候选 / 4 过证据的 80% 基线。 |
+| 隐私 | 只保存决策状态、用户选择、修订历史和 Token 用量；不复制完整聊天记录或项目源码；模型凭证留在宿主。 |
+
+## 三层交互界面
+
+DSH Decision 不用一个面板承担所有职责：
+
+<p align="center">
+  <img src="showcase/dsh-decision-reminder.png" alt="DSH Decision 提醒卡片预览" width="760">
+</p>
+
+<p align="center">
+  <sub>提醒预览：最高优先级决策以非阻塞卡片出现，展示理由、AI 默认项和两个操作。</sub>
+</p>
+
+1. **提醒** — 主动引起注意但不抢焦点，显示最高优先级决策、`justification`、AI 默认项和两个操作。
+2. **侧栏卡片** — 用于比较多个方案、查看证据和批量提交修改。
+3. **首次询问** — 让用户一次性选择 `sidebar`、`toast` 或 `both`，选择结果持久化到设置。
+
+### 提醒模式
+
+| 值 | 行为 |
+|---|---|
+| `ask` | 默认。首次显示选择卡，选择后保存模式。 |
+| `sidebar` | 仅侧栏，不显示提醒浮层。 |
+| `toast` | 仅提醒卡；侧栏仍保留，供手动审阅。 |
+| `both` | 提醒卡与侧栏都开启。 |
+
+当决策 `priority >= reminderMinPriority`，或存在等待核验的修改时触发提醒。用户点“稍后”后，同一 `sessionId:activeGenerationId:decisionId:updatedAt` 不再重复提醒。
+
+## 工作流程
+
+```text
+session/event（turn/start → user/message → todo/write → assistant/message → turn/end）
+agent/assistant-stream（start → text-delta chunks → end）
+        ↓
+按会话缓存可见输出、计划文本和流式文本
+        ↓
+观察器模型：prompt → JSON（失败时走修复回退）
+        ↓
+校验证据、选项、默认项、近重复标签
+        ↓
+过滤用户已明确指定的选择 → 去重 → 排序 → 持久化
+        ↓
+侧栏卡片 + 提醒浮层
+        ↓
+用户修改 → 变更集 → 普通 user 消息 follow-up
+        ↓
+下一轮可见输出 → pending 核验 → verified / not_followed
+```
+
+### 决策状态机
+
+```text
+detected → modified → applying → applied → verified | not_followed
+```
+
+- `applied` 只表示 follow-up 已被接受，不表示模型已经落实。
+- 只有下一轮可见输出返回 `fulfilled: true` 才变成 `verified`。
+- `not_followed` 保留卡片，用户可以再次修改并提交。
+- 用户修改过的选择在重新分析后仍保留；已确认决策不会再次作为新隐含决策出现。
+
+## 设置
+
+设置保存在 `$DSH_HOME/decision/settings.json`，可在侧栏内修改。
+
+| 键 | 默认值 | 含义 |
+|---|---|---|
+| `enabled` | `true` | 是否启用自动观察。 |
+| `analysisMode` | `adaptive` | `adaptive`、`completion` 或 `manual`。 |
+| `minNewCharacters` | `800` | Adaptive 分析前要求的最少新增可见字符数。 |
+| `debounceMs` | `2500` | Adaptive 触发防抖时间。 |
+| `maxCallsPerResponse` | `3` | 每个回答的自动观察调用上限。 |
+| `maxVisibleDecisions` | `5` | “展开其他项”前显示的卡片数。 |
+| `reminderMode` | `ask` | `ask`、`sidebar`、`toast` 或 `both`。 |
+| `reminderMinPriority` | `60` | 触发提醒卡的最低优先级。 |
+| `autoOpenSidebar` | `false` | 新决策出现时是否自动展开侧栏。 |
+| `provider` / `model` | 空 | 可选观察器模型覆盖；留空跟随会话。 |
+| `inputPricePerMillion` / `outputPricePerMillion` | `0` | 可选费用估算单价；插件不伪造价格。 |
+
+## 数据与隐私
+
+- 状态目录：`$DSH_HOME/decision`（未设置时为 `%USERPROFILE%\.dsh\decision`）。
+- 会话文件：`sessions/<base64url(sessionId)>.json`。
+- 设置：`settings.json`；个性化：`preferences.json`。
+- 不保存完整聊天记录，不复制项目源码，不落盘模型凭证。
+- 观察器调用复用宿主已配置的模型与 provider，凭证仍在 DSH 中。
+
+## 插件市场
+
+仓库自带一个静态 DSH 插件市场索引：[`market/index.json`](market/index.json)。
+
+```text
+https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
+```
+
+索引当前列出 `1.3.0`，来源固定到对应的 Git 提交。发布新版本时：重新构建 release、更新 `market/index.json` 中的版本和固定提交、推送仓库，并更新 GitHub Release 资产。
+
+## 开发
+
+```powershell
+node --check client.js
+node --test test/*.test.mjs
+node tools/release/verify-release.mjs
+node tools/release-smoke.mjs
+```
+
+常用脚本：
+
+```powershell
+node tools/release/build-release.mjs
+node tools/real-model-eval.mjs
+node tools/study/make-demo.mjs
+node tools/study/analyze-study.mjs
+```
+
+代码入口：
+
+- Host 入口：[`index.js`](index.js)、[`src/host/index.js`](src/host/index.js)
+- 观察器与提示词：[`src/host/observer.js`](src/host/observer.js)、[`src/host/prompts.js`](src/host/prompts.js)
+- 校验与评分：[`src/host/validate.js`](src/host/validate.js)、[`src/host/rank.js`](src/host/rank.js)
+- 去重与修订：[`src/host/deduplicate.js`](src/host/deduplicate.js)、[`src/host/revision.js`](src/host/revision.js)
+- Adaptive 流与计划观察：[`src/host/stream.js`](src/host/stream.js)、[`src/host/plan.js`](src/host/plan.js)
+- 客户端界面：[`client.js`](client.js)
+- 发布工具：[`tools/release/`](tools/release)
+- 设计与宿主调查：[`docs/DESIGN.md`](docs/DESIGN.md)、[`docs/HOST-INVESTIGATION.md`](docs/HOST-INVESTIGATION.md)
+
+## 验证结果
+
+- **75/75 测试通过**：单元、Host fake 集成、60 个固定回归场景、研究分析管线、卡片质量报告和提醒设置。
+- **真实模型基线**：opendesign-go 的 `deepseek-v4-flash` 提取 5 个候选，4 个通过证据校验、1 个因证据不匹配被拒绝；第二轮修改核验返回 `fulfilled: true`。
+- **发布冒烟**：在全新 web profile 安装 tarball、启动 Web、检查 token 登录、页面 boot payload、client bundle、`/api/decision/health` 200、移除插件并清理 profile。
+- **市场安装**：固定 Git 来源在全新 profile 中成功安装为 `@local/dsh-decision 1.3.0`，随后干净卸载。
+
+真实模型评估脚本见 [`tools/real-model-eval.mjs`](tools/real-model-eval.mjs)，密钥只从 `OPENDESIGN_GO_API_KEY` 环境变量读取，不落盘。
+
+## 兼容性与已知限制
+
+- 仅在 DSH `0.3.0-rc.2` 上验证；更高版本需重新核对宿主接口。
+- 证据目前在卡片内展开，不会跳转到会话正文的具体段落。
+- 只有配置了每百万 Token 单价时费用才是估算；默认单价为 0。
+- `maxCallsPerResponse` 限制自动观察；手动“重新分析”不占该上限。
+- 桌面端点击级 E2E 尚未录制；Host 集成测试覆盖修改回写链路。
+- 用户研究工具与合成分析管线已就绪，但尚未招募真人被试。
+- 真实模型评估覆盖提取与核验质量；修改回写路径由 Host 集成测试覆盖。
+
+## 文档
+
+- [设计映射](docs/DESIGN.md)
+- [宿主调查](docs/HOST-INVESTIGATION.md)
+- [发布说明](docs/RELEASE.md)
+- [路线图](docs/ROADMAP.md)
+- [用户研究](docs/USER-STUDY.md)
+- [更新日志](CHANGELOG.md)
+
+## 许可证
+
+[MIT](LICENSE) © 2026 DSH Decision contributors

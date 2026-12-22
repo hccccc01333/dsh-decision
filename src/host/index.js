@@ -1,0 +1,780 @@
+import { randomUUID } from 'node:crypto'
+import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_ALLOWLIST } from './config.js'
+import { DecisionStore } from './store.js'
+import { runObserver } from './observer.js'
+import { buildChangeSet, buildRevisionText } from './revision.js'
+import { isUserConfirmed } from './deduplicate.js'
+import { addUsage, estimateCostUsd, normalizeUsage } from './budget.js'
+import {
+  buildPlanExtractionPrompt,
+  createPlanSegment,
+  extractTodos,
+  mergeObserverSegments,
+} from './plan.js'
+import { createAdaptiveStreamTracker } from './stream.js'
+import { resolveConversationStage, stagePolicy } from './stage.js'
+import {
+  normalizePreferences,
+  personalizeDecisions,
+  preferenceSummary,
+  recordPreferenceEdits,
+} from './preferences.js'
+
+export const name = 'dsh-decision'
+export const inject = ['llm', 'sessions', 'agents']
+
+const ROUTE_PREFIX = '/api/decision'
+
+function jsonResponse(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  })
+}
+
+function extractText(content) {
+  if (!Array.isArray(content)) return ''
+  return content
+    .filter(block => block && block.type === 'text' && typeof block.text === 'string')
+    .map(block => block.text)
+    .join('')
+}
+
+function clipText(value, max) {
+  const source = String(value ?? '').trim()
+  return source.length > max ? `${source.slice(0, max)}…` : source
+}
+
+function publicState(state, settings, preferences) {
+  const prefs = normalizePreferences(preferences)
+  const stage = resolveConversationStage({
+    turnCount: state.turnCount,
+    historyCount: state.history?.length,
+    revisionCount: state.revisionHistory?.length,
+  })
+  const policy = stagePolicy(stage, settings, {
+    decisions: state.decisions,
+    pendingRevision: state.pendingRevision,
+  })
+  return {
+    sessionId: state.sessionId,
+    activeMessageId: state.activeMessageId,
+    activeGenerationId: state.activeGenerationId,
+    status: settings.enabled === false ? 'disabled' : state.status,
+    decisions: state.decisions,
+    history: state.history.slice(-30),
+    revisionHistory: state.revisionHistory.slice(-10),
+    pendingRevision: state.pendingRevision
+      ? {
+          submittedAt: state.pendingRevision.submittedAt,
+          baseGenerationId: state.pendingRevision.baseGenerationId,
+          changeCount: state.pendingRevision.changes?.length ?? 0,
+          extraNote: state.pendingRevision.extraNote || '',
+        }
+      : null,
+    analysis: state.analysis,
+    usage: state.usage,
+    budget: {
+      analysisMode: settings.analysisMode,
+      maxCallsPerResponse: settings.maxCallsPerResponse,
+      callsThisTurn: state.analysis?.callsThisTurn || 0,
+    },
+    stage,
+    stagePolicy: policy,
+    turnCount: state.turnCount || 0,
+    maxVisible: policy.maxVisible,
+    personalization: {
+      summary: preferenceSummary(prefs),
+      totalEdits: prefs.totalEdits,
+      totalApplications: prefs.totalApplications,
+    },
+    updatedAt: state.updatedAt,
+  }
+}
+
+function collectTurnData(session, wantedTurn) {
+  const events = session.snapshotEvents()
+  let startIndex = 0
+  let turn = wantedTurn
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]
+    if (event?.type === 'turn/start' && (turn === undefined || event.data?.turn === turn)) {
+      startIndex = index
+      turn = event.data?.turn
+      break
+    }
+  }
+  let userRequest = ''
+  const segments = []
+  let lastSeq = 0
+  let planSegment = null
+  for (let index = startIndex; index < events.length; index += 1) {
+    const event = events[index]
+    if (!event) continue
+    if (event.surfaceOp === 'replace') continue
+    if (event.type === 'user/message' && event.data?.source?.kind === 'user') {
+      userRequest = extractText(event.data.content)
+    } else if (event.type === 'todo/write') {
+      const segment = createPlanSegment({ seq: event.seq, todos: extractTodos(event) })
+      if (segment) planSegment = segment
+    } else if (event.type === 'assistant/message') {
+      if (turn !== undefined && event.data?.turn !== turn) continue
+      const value = extractText(event.data?.message?.content)
+      if (value.trim()) {
+        segments.push({ messageId: String(event.data.message.id), text: value })
+        lastSeq = event.seq
+      }
+    }
+  }
+  const merged = mergeObserverSegments(segments, planSegment)
+  return {
+    turn,
+    generationId: `${turn ?? 'turn'}:${lastSeq}`,
+    messageId: segments.at(-1)?.messageId || planSegment?.messageId || '',
+    userRequest,
+    segments: merged.segments,
+    agentOutput: merged.agentOutput,
+    source: planSegment && segments.length === 0 ? 'plan' : 'manual',
+  }
+}
+
+function historyBefore(session, currentMessageId, limit) {
+  try {
+    const messages = session.deriveMessages()
+    const currentIndex = messages.findIndex(message => String(message?.id) === String(currentMessageId))
+    const before = currentIndex === -1 ? messages : messages.slice(0, currentIndex)
+    return before
+      .filter(message => message.role === 'user' || message.role === 'assistant')
+      .map(message => ({ role: message.role, text: extractText(message.content) }))
+      .filter(message => message.text.trim())
+      .slice(-Math.max(0, limit))
+  } catch {
+    return []
+  }
+}
+
+function pendingFromState(state) {
+  return (state.pendingRevision?.changes || []).map(change => ({
+    decisionId: change.decisionId,
+    title: change.title,
+    previousValues: change.previousValues,
+    nextValues: change.nextValues,
+  }))
+}
+
+/**
+ * Host half: observes real session events, calls the configured auxiliary
+ * model, persists only decision state, and turns approved panel edits into a
+ * normal user-role follow-up for the live Agent.
+ */
+export function apply(ctx, rawConfig = {}) {
+  const store = new DecisionStore(rawConfig)
+  store.setRuntimeConfig(rawConfig || {})
+  store.loadSettings()
+  const states = new Map()
+  const runtimes = new Map()
+  const timers = new Map()
+  let preferences = normalizePreferences(store.loadPreferences())
+  let disposed = false
+
+  const ensureRuntime = sessionId => {
+    let runtime = runtimes.get(sessionId)
+    if (!runtime) {
+      runtime = {
+        turn: undefined,
+        segments: [],
+        userRequest: '',
+        latestMessageId: '',
+        latestSeq: 0,
+        planSegment: null,
+        callsThisTurn: 0,
+        queuedSnapshot: null,
+        stream: createAdaptiveStreamTracker({
+          minNewCharacters: store.settings.minNewCharacters,
+          maxCallsPerResponse: store.settings.maxCallsPerResponse,
+        }),
+        abort: null,
+        runToken: 0,
+        busy: false,
+        requested: false,
+        manual: false,
+      }
+      runtimes.set(sessionId, runtime)
+    }
+    return runtime
+  }
+
+  const getState = sessionId => {
+    let state = states.get(sessionId)
+    if (!state) {
+      state = store.loadSession(sessionId)
+      states.set(sessionId, state)
+    }
+    return state
+  }
+
+  const saveState = state => {
+    const saved = store.saveSession(state)
+    states.set(state.sessionId, saved)
+    return saved
+  }
+
+  const clearTimer = sessionId => {
+    const timer = timers.get(sessionId)
+    if (timer) clearTimeout(timer)
+    timers.delete(sessionId)
+  }
+
+  const resolveRoute = (sessionId, override) => {
+    const settings = store.settings
+    const header = ctx.sessions.get(sessionId)?.requestHeader?.()
+    return {
+      provider: override?.provider || settings.provider || header?.config?.provider || '',
+      model: override?.model || settings.model || header?.config?.model || '',
+    }
+  }
+
+  const markVerified = (state, verifications) => {
+    if (!state.pendingRevision || !Array.isArray(verifications)) return
+    const pendingIds = new Set((state.pendingRevision.changes || []).map(change => change.decisionId))
+    for (const decision of [...state.decisions]) {
+      if (!pendingIds.has(decision.id)) continue
+      const verification = verifications.find(item => item.decisionId === decision.id)
+      if (!verification) continue
+      decision.updatedAt = Date.now()
+      if (verification.fulfilled === true) {
+        decision.status = 'verified'
+        decision.verificationReason = String(verification.reason ?? '')
+        state.history.push(decision)
+        state.decisions = state.decisions.filter(item => item.id !== decision.id)
+      } else if (verification.fulfilled === false) {
+        decision.status = 'not_followed'
+        decision.verificationReason = String(verification.reason ?? '')
+      } else {
+        decision.status = 'applied'
+        decision.verificationReason = String(verification.reason ?? '')
+      }
+    }
+    state.pendingRevision = null
+  }
+
+  const confirmedFromState = state => state.history
+    .filter(isUserConfirmed)
+    .slice(-8)
+    .map(decision => ({
+      title: decision.title,
+      values: decision.selectedOptionIds
+        ?.map(id => decision.options?.find(option => option.id === id)?.label)
+        .filter(Boolean) || [],
+    }))
+
+  const runtimeSnapshot = runtime => {
+    const merged = mergeObserverSegments(runtime.segments, runtime.planSegment)
+    return {
+      turn: runtime.turn,
+      generationId: `${runtime.turn ?? 'turn'}:${runtime.latestSeq}`,
+      messageId: runtime.latestMessageId || runtime.planSegment?.messageId || '',
+      userRequest: runtime.userRequest,
+      segments: merged.segments,
+      agentOutput: merged.agentOutput,
+      provisional: false,
+      source: 'completion',
+    }
+  }
+
+  const analyzeOnce = async (session, runtime, { manual = false, snapshot = null } = {}) => {
+    const sessionId = String(session.id)
+    const state = getState(sessionId)
+    const data = snapshot || runtimeSnapshot(runtime)
+    const output = String(data.agentOutput || '').trim()
+    if (output.length < 20) return state
+    const source = manual ? 'manual' : (data.source || 'completion')
+    const provisional = data.provisional === true
+    const maxCalls = store.settings.maxCallsPerResponse
+    if (!manual && source === 'completion' && runtime.callsThisTurn >= maxCalls) return state
+    if (!manual && (source === 'stream' || source === 'plan')) {
+      // Leave one call in the per-response budget for the final persisted output.
+      if (runtime.callsThisTurn >= Math.max(1, maxCalls - 1)) return state
+    }
+    const route = resolveRoute(sessionId)
+    if (!route.provider || !route.model) {
+      state.status = 'error'
+      state.analysis = {
+        ...state.analysis,
+        generationId: data.generationId,
+        messageId: data.messageId,
+        completedAt: Date.now(),
+        error: 'NO_MODEL',
+      }
+      return saveState(state)
+    }
+    runtime.abort?.abort()
+    const controller = new AbortController()
+    runtime.abort = controller
+    const token = ++runtime.runToken
+    const timeout = setTimeout(() => controller.abort(), store.settings.requestTimeoutMs)
+    state.activeGenerationId = data.generationId
+    state.activeMessageId = data.messageId || state.activeMessageId
+    if (data.userRequest && !data.userRequest.startsWith('继续完成当前用户任务。')) {
+      state.lastUserRequest = data.userRequest
+    }
+    if (!manual) runtime.callsThisTurn += 1
+    state.status = 'analyzing'
+    state.analysis = {
+      generationId: data.generationId,
+      messageId: data.messageId,
+      startedAt: Date.now(),
+      completedAt: 0,
+      model: `${route.provider}/${route.model}`,
+      source,
+      provisional,
+      callsThisTurn: runtime.callsThisTurn,
+      inputTokens: 0,
+      outputTokens: 0,
+      costUsd: 0,
+      dropped: 0,
+      error: '',
+    }
+    saveState(state)
+    try {
+      const userRequest = data.userRequest || state.lastUserRequest || ''
+      const stage = resolveConversationStage({
+        turnCount: state.turnCount,
+        historyCount: state.history?.length,
+        revisionCount: state.revisionHistory?.length,
+      })
+      const stageInfo = stagePolicy(stage, store.settings, {
+        decisions: state.decisions,
+        pendingRevision: state.pendingRevision,
+      })
+      const history = historyBefore(
+        session,
+        data.historyAnchorMessageId || runtime.latestMessageId || data.messageId,
+        store.settings.contextMessages,
+      )
+      const prompt = data.planOnly
+        ? buildPlanExtractionPrompt({
+            userRequest,
+            history,
+            confirmed: confirmedFromState(state),
+            existing: state.decisions,
+            planText: output,
+          })
+        : null
+      const result = await runObserver({
+        llm: ctx.llm,
+        provider: route.provider,
+        model: route.model,
+        signal: controller.signal,
+        prompt,
+        input: {
+          sessionId,
+          messageId: data.messageId,
+          generationId: data.generationId,
+          userRequest,
+          history,
+          agentOutput: output,
+          segments: data.segments,
+          stage: stageInfo,
+        },
+        existing: state.decisions,
+        confirmed: confirmedFromState(state),
+        pending: data.planOnly ? [] : pendingFromState(state),
+      })
+      if (disposed || runtime.runToken !== token || controller.signal.aborted) return state
+      state.decisions = personalizeDecisions(result.decisions, preferences)
+        .slice(0, store.settings.maxTotalDecisions)
+      if (!provisional && !data.planOnly) markVerified(state, result.verifications)
+      const callUsage = { ...normalizeUsage(result.usage), calls: 1 }
+      state.usage = addUsage(state.usage, callUsage)
+      const costUsd = estimateCostUsd(state.usage, store.settings)
+      state.usage.costUsd = costUsd
+      state.status = provisional ? 'analyzing' : 'completed'
+      state.analysis = {
+        ...state.analysis,
+        completedAt: Date.now(),
+        dropped: result.dropped,
+        inputTokens: callUsage.inputTokens,
+        outputTokens: callUsage.outputTokens,
+        costUsd,
+        error: '',
+      }
+      return saveState(state)
+    } catch (error) {
+      if (controller.signal.aborted || runtime.runToken !== token) return state
+      state.status = 'error'
+      state.analysis = {
+        ...state.analysis,
+        completedAt: Date.now(),
+        error: error?.message || String(error),
+      }
+      return saveState(state)
+    } finally {
+      clearTimeout(timeout)
+      if (runtime.abort === controller) runtime.abort = null
+    }
+  }
+
+  const kick = async (session, runtime, options = {}) => {
+    if (runtime.busy) {
+      runtime.requested = true
+      runtime.manual = runtime.manual || options.manual === true
+      if (options.snapshot) runtime.queuedSnapshot = options.snapshot
+      return
+    }
+    runtime.busy = true
+    runtime.manual = options.manual === true
+    runtime.queuedSnapshot = options.snapshot || null
+    try {
+      do {
+        runtime.requested = false
+        const manual = runtime.manual
+        runtime.manual = false
+        const snapshot = runtime.queuedSnapshot
+        runtime.queuedSnapshot = null
+        await analyzeOnce(session, runtime, { manual, snapshot })
+      } while (runtime.requested && !disposed)
+    } finally {
+      runtime.busy = false
+    }
+  }
+
+  const scheduleAutomatic = (session, runtime, snapshot = null, onFire = null) => {
+    clearTimer(String(session.id))
+    const delay = Math.max(0, store.settings.debounceMs)
+    const timer = setTimeout(() => {
+      timers.delete(String(session.id))
+      if (disposed || !store.settings.enabled) return
+      if (onFire) onFire()
+      void kick(session, runtime, { manual: false, snapshot })
+    }, delay)
+    timers.set(String(session.id), timer)
+  }
+
+  ctx.on('session/event', (session, event) => {
+    const sessionId = String(session.id)
+    const runtime = ensureRuntime(sessionId)
+    if (event.type === 'turn/start') {
+      runtime.abort?.abort()
+      runtime.runToken += 1
+      runtime.turn = event.data?.turn
+      runtime.segments = []
+      runtime.planSegment = null
+      runtime.userRequest = ''
+      runtime.latestMessageId = ''
+      runtime.latestSeq = event.seq
+      runtime.callsThisTurn = 0
+      runtime.requested = false
+      runtime.manual = false
+      runtime.queuedSnapshot = null
+      runtime.stream.resetCallsForTurn()
+      clearTimer(sessionId)
+      const turnNumber = Number(event.data?.turn)
+      if (Number.isFinite(turnNumber) && turnNumber > 0) {
+        const state = getState(sessionId)
+        if (turnNumber > (state.turnCount || 0)) {
+          state.turnCount = turnNumber
+          saveState(state)
+        }
+      }
+      return
+    }
+    if (event.type === 'user/message' && event.surfaceOp !== 'replace') {
+      if (event.data?.source?.kind === 'user') {
+        runtime.userRequest = extractText(event.data.content)
+      }
+      return
+    }
+    if (event.type === 'todo/write') {
+      const segment = createPlanSegment({ seq: event.seq, todos: extractTodos(event) })
+      if (!segment) return
+      runtime.planSegment = segment
+      if (!store.settings.enabled || store.settings.analysisMode !== 'adaptive') return
+      const plan = mergeObserverSegments([], segment)
+      scheduleAutomatic(session, runtime, {
+        turn: runtime.turn,
+        generationId: `plan:${event.seq}`,
+        messageId: segment.messageId,
+        historyAnchorMessageId: runtime.latestMessageId,
+        userRequest: runtime.userRequest,
+        segments: plan.segments,
+        agentOutput: plan.agentOutput,
+        provisional: true,
+        planOnly: true,
+        source: 'plan',
+      })
+      return
+    }
+    if (event.type === 'assistant/message' && event.surfaceOp !== 'replace') {
+      const message = event.data?.message
+      const value = extractText(message?.content)
+      if (value.trim()) {
+        runtime.segments.push({ messageId: String(message?.id || ''), text: value })
+        runtime.latestMessageId = String(message?.id || runtime.latestMessageId)
+        runtime.latestSeq = event.seq
+      }
+      return
+    }
+    if (event.type === 'turn/end') {
+      if (!store.settings.enabled) return
+      if (!store.settings.analyzeOnCompletion) return
+      if (store.settings.analysisMode === 'manual') return
+      if (runtime.segments.length === 0) return
+      scheduleAutomatic(session, runtime)
+    }
+  })
+
+  ctx.on('session/disposed', (session) => {
+    const id = String(session.id)
+    clearTimer(id)
+    const runtime = runtimes.get(id)
+    runtime?.abort?.abort()
+    if (runtime) runtime.runToken += 1
+  })
+
+  ctx.on('agent/assistant-stream', (payload) => {
+    const session = payload?.agent?.session
+    const frame = payload?.frame
+    if (!session || !frame) return
+    const sessionId = String(session.id)
+    const runtime = ensureRuntime(sessionId)
+    const tracker = runtime.stream
+    if (frame.type === 'start') {
+      tracker.start(frame)
+      return
+    }
+    if (frame.type === 'chunk') {
+      const live = tracker.push(frame)
+      if (!live) return
+      if (!store.settings.enabled || store.settings.analysisMode !== 'adaptive') return
+      const maxCalls = store.settings.maxCallsPerResponse
+      if (runtime.callsThisTurn >= Math.max(1, maxCalls - 1)) return
+      if (!tracker.shouldAnalyze(live)) return
+      const merged = mergeObserverSegments(
+        [{ messageId: live.messageId, text: live.text, source: 'stream' }],
+        runtime.planSegment,
+      )
+      scheduleAutomatic(session, runtime, {
+        turn: live.turn,
+        generationId: live.generationId,
+        messageId: live.messageId,
+        historyAnchorMessageId: runtime.latestMessageId,
+        userRequest: runtime.userRequest,
+        segments: merged.segments,
+        agentOutput: merged.agentOutput,
+        provisional: true,
+        planOnly: false,
+        source: 'stream',
+      }, () => tracker.markAnalyzed(live))
+      return
+    }
+    if (frame.type === 'end') {
+      const abandoned = tracker.end(frame)
+      if (!abandoned) return
+      clearTimer(sessionId)
+      runtime.abort?.abort()
+      runtime.runToken += 1
+      const state = getState(sessionId)
+      if (state.status === 'analyzing') state.status = 'idle'
+      state.analysis = { ...state.analysis, error: '生成已停止' }
+      saveState(state)
+    }
+  })
+
+  const errorResponse = (error, status = 400) => {
+    const code = error?.code || 'BAD_REQUEST'
+    return jsonResponse({ ok: false, error: { code, message: error?.message || String(error) } }, status)
+  }
+
+  const requireSession = (sessionId) => {
+    if (!sessionId) throw Object.assign(new Error('缺少 sessionId。'), { code: 'MISSING_SESSION_ID' })
+    const session = ctx.sessions.get(sessionId)
+    if (!session) throw Object.assign(new Error('当前会话不在运行中，无法分析或提交修改。'), { code: 'SESSION_NOT_LIVE' })
+    return session
+  }
+
+  const route = async (request) => {
+    const url = new URL(request.url)
+    const path = url.pathname
+    try {
+      if (path === `${ROUTE_PREFIX}/session` && request.method === 'GET') {
+        const sessionId = url.searchParams.get('sessionId') || ''
+        if (!sessionId) return errorResponse(Object.assign(new Error('缺少 sessionId。'), { code: 'MISSING_SESSION_ID' }))
+        const state = getState(sessionId)
+        return jsonResponse({ ok: true, state: publicState(state, store.settings, preferences), settings: store.settings })
+      }
+      if (path === `${ROUTE_PREFIX}/analyze` && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}))
+        const sessionId = String(body.sessionId || '')
+        const session = requireSession(sessionId)
+        const runtime = ensureRuntime(sessionId)
+        const manualSnapshot = {
+          ...collectTurnData(session),
+          provisional: false,
+          source: 'manual',
+        }
+        if (body.provider || body.model) {
+          const routeOverride = { provider: body.provider, model: body.model }
+          // Persist an explicit per-request override only for this analysis call.
+          const saved = { provider: store.settings.provider, model: store.settings.model }
+          store.settings.provider = routeOverride.provider || saved.provider
+          store.settings.model = routeOverride.model || saved.model
+          try {
+            await kick(session, runtime, { manual: true, snapshot: manualSnapshot })
+          } finally {
+            store.settings.provider = saved.provider
+            store.settings.model = saved.model
+          }
+        } else {
+          await kick(session, runtime, { manual: true, snapshot: manualSnapshot })
+        }
+        const state = getState(sessionId)
+        return jsonResponse({ ok: true, state: publicState(state, store.settings, preferences), settings: store.settings })
+      }
+      if (path === `${ROUTE_PREFIX}/apply` && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}))
+        const sessionId = String(body.sessionId || '')
+        const session = requireSession(sessionId)
+        const agent = ctx.agents.get(sessionId)
+        if (!agent) {
+          return errorResponse(Object.assign(new Error('当前会话没有可接收修改的 Agent。'), { code: 'AGENT_NOT_LIVE' }), 409)
+        }
+        const state = getState(sessionId)
+        const selections = Array.isArray(body.selections) ? body.selections : []
+        const extraNote = String(body.extraNote ?? '').trim()
+        const changeSet = buildChangeSet({ state, selections, extraNote })
+        if (changeSet.changes.length === 0 && !changeSet.extraNote) {
+          return jsonResponse({ ok: false, error: { code: 'NO_CHANGES', message: '没有可应用的修改。' } })
+        }
+        const previousDecisions = JSON.parse(JSON.stringify(state.decisions))
+        const previousPending = state.pendingRevision
+        const originalRequest = state.lastUserRequest || runtimeRequest(sessionId)
+        changeSet.originalRequest = originalRequest
+        const selectionById = new Map(selections.map(item => [item.decisionId, item]))
+        for (const decision of state.decisions) {
+          const selection = selectionById.get(decision.id)
+          if (!selection || !changeSet.changes.some(change => change.decisionId === decision.id)) continue
+          decision.selectedOptionIds = (selection.optionIds || []).filter(id => id !== '__custom__')
+          decision.customValue = String(selection.customValue ?? '').trim()
+          decision.userModified = true
+          decision.status = 'applying'
+          decision.updatedAt = Date.now()
+        }
+        const changedIds = new Set(changeSet.changes.map(change => change.decisionId))
+        const changedDecisions = state.decisions.filter(decision => changedIds.has(decision.id))
+        if (changedDecisions.length > 0) {
+          const recorded = recordPreferenceEdits(preferences, changedDecisions)
+          preferences = recorded.preferences
+          store.savePreferences(preferences)
+        }
+        state.revisionHistory.push(changeSet)
+        if (state.revisionHistory.length > 50) state.revisionHistory = state.revisionHistory.slice(-50)
+        state.pendingRevision = {
+          changes: changeSet.changes,
+          extraNote: changeSet.extraNote,
+          submittedAt: Date.now(),
+          baseGenerationId: state.activeGenerationId,
+          baseMessageId: state.activeMessageId,
+        }
+        state.status = 'applying'
+        saveState(state)
+        try {
+          const text = buildRevisionText(changeSet)
+          agent.followup({
+            id: randomUUID(),
+            role: 'user',
+            content: [{ type: 'text', text }],
+            source: { kind: 'user' },
+          })
+        } catch (error) {
+          state.decisions = previousDecisions
+          state.pendingRevision = previousPending
+          state.revisionHistory.pop()
+          state.status = 'error'
+          state.analysis = { ...state.analysis, error: error?.message || String(error) }
+          saveState(state)
+          throw error
+        }
+        state.status = 'applied'
+        const saved = saveState(state)
+        return jsonResponse({ ok: true, state: publicState(saved, store.settings, preferences), settings: store.settings })
+      }
+      if (path === `${ROUTE_PREFIX}/reset` && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}))
+        const sessionId = String(body.sessionId || '')
+        const state = getState(sessionId)
+        if (state.pendingRevision) {
+          return jsonResponse({ ok: false, error: { code: 'REVISION_PENDING', message: '修改正在落实，等待新的输出后再重置。' } })
+        }
+        state.decisions = state.decisions.map(decision => ({
+          ...decision,
+          selectedOptionIds: [...decision.defaultOptionIds],
+          customValue: '',
+          userModified: false,
+          status: 'detected',
+        }))
+        return jsonResponse({ ok: true, state: publicState(saveState(state), store.settings, preferences), settings: store.settings })
+      }
+      if (path === `${ROUTE_PREFIX}/settings` && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}))
+        const patch = {}
+        for (const [key, value] of Object.entries(body || {})) {
+          if (SETTINGS_ALLOWLIST.has(key)) patch[key] = value
+        }
+        const settings = store.saveSettings(patch)
+        for (const runtime of runtimes.values()) {
+          runtime.stream = createAdaptiveStreamTracker({
+            minNewCharacters: settings.minNewCharacters,
+            maxCallsPerResponse: settings.maxCallsPerResponse,
+          })
+        }
+        for (const [sessionId, state] of states) {
+          if (settings.enabled === false) state.status = 'disabled'
+          state.usage = {
+            ...(state.usage || {}),
+            costUsd: estimateCostUsd(state.usage || {}, settings),
+          }
+          states.set(sessionId, state)
+        }
+        return jsonResponse({ ok: true, settings, state: body.sessionId ? publicState(getState(String(body.sessionId)), settings, preferences) : null })
+      }
+      if (path === `${ROUTE_PREFIX}/health` && request.method === 'GET') {
+        return jsonResponse({
+          ok: true,
+          name,
+          dshVersion: '0.3.0-rc.2',
+          liveSessions: ctx.sessions.list().length,
+          providers: ctx.llm.listProviders().map(item => item.id ?? item.provider ?? item),
+        })
+      }
+      return jsonResponse({ ok: false, error: { code: 'NOT_FOUND', message: 'Unknown Decision route.' } }, 404)
+    } catch (error) {
+      return errorResponse(error, error?.code === 'SESSION_NOT_LIVE' ? 409 : 400)
+    }
+  }
+
+  const runtimeRequest = sessionId => runtimes.get(sessionId)?.userRequest || ''
+
+  const connection = ctx.get('connection')
+  if (connection?.fetch?.register) {
+    const paths = ['/session', '/analyze', '/apply', '/reset', '/settings', '/health']
+    for (const suffix of paths) {
+      ctx.effect(() => connection.fetch.register({
+        path: ROUTE_PREFIX + suffix,
+        methods: suffix === '/session' || suffix === '/health' ? ['GET'] : ['POST'],
+        requestBody: 'buffered',
+        fetch: request => route(request),
+      }), `decision:route:${suffix}`)
+    }
+  }
+
+  ctx.effect(() => () => {
+    disposed = true
+    for (const timer of timers.values()) clearTimeout(timer)
+    timers.clear()
+    for (const runtime of runtimes.values()) runtime.abort?.abort()
+  }, 'decision:cleanup')
+}

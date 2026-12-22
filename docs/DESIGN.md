@@ -1,0 +1,159 @@
+# Design Mapping
+
+## 模块映射
+
+| 方案模块 | 当前实现 |
+|---|---|
+| Host Adapter | `src/host/index.js`、`src/host/config.js`、`src/host/store.js` |
+| Decision Observer | `src/host/prompts.js`、`src/host/observer.js`、`src/host/validate.js`、`src/host/rank.js`、`src/host/deduplicate.js`、`src/host/explicit.js` |
+| Decision Explorer | 选项/自定义/探索问题在 `client.js`；替代项由观察器 prompt 生成 |
+| Revision Controller | `src/host/revision.js` + `src/host/index.js` 的 apply 路由 |
+| Decision Panel | `client.js` 的 `DecisionPanel`、`DecisionCard`、`Settings` |
+| Session Store | `src/host/store.js`，状态目录 JSON |
+| Adaptive Scheduler | `src/host/stream.js` + `agent/assistant-stream` 监听 |
+| Plan Observer | `src/host/plan.js` + `todo/write` 监听 |
+| Cost Control | `src/host/budget.js` + 侧栏用量显示 |
+
+## 数据流
+
+```
+session/event(turn/start → user/message → todo/write → assistant/message → turn/end)
+agent/assistant-stream(start → text-delta chunks → end)
+  → 按会话缓冲可见输出 / 待办计划 / 流式文本
+  → 模型解析：provider/model 来自设置覆盖或 session.requestHeader()
+  → runObserver: prompt → JSON(可修复) → 校验 → 显式指定过滤 → 去重 → 排序
+  → 状态持久化 → 右侧栏轮询显示
+  → 用户修改 → buildChangeSet → buildRevisionText
+  → Agent.followup(user-role 消息)
+  → 下一轮 assistant/message → 带 pending verification 再分析
+  → fulfilled=true → status=verified → 移入 history
+```
+
+## 决策有效性
+
+`Valid(d) = G(d) ∧ A(d) ∧ M(d) ∧ F(d)`
+
+- **G 证据**：`evidenceQuote` 必须能从可见输出逐字定位（允许空白折叠）；不足 4 字、找不到、为空均丢弃。
+- **A 自主**：prompt 排除用户已指定的要求；`explicit.js` 对单选决策中正向出现的明确选项做保守过滤（带否定词除外）。
+- **M 实质影响**：prompt 的反向检验规则 + `impact` / `revisionCost` 评分。
+- **F 可行替代**：2–4 个有差异选项；默认项必须存在且至少一个非默认替代。
+
+## 卡片质量字段（1.2）
+
+- `Decision.justification`：给用户直接读的第一人称选择说明，形状为“我选了 X，因为 Y。如果更看重 Z，W 会给出不同建议。”；Y 必须绑定本次请求。
+- `normalizeJustification`：折叠空白；超过 120 字截断到 120 字；不足 4 字直接丢弃（存为空字符串），不抛错、不丢弃卡片。
+- 旧会话（1.1 及以前）没有 `justification`：`store.loadSession` 补齐为 `''`，其余字段原样保留。
+- 侧栏在 `explanation` 下方显示非空的 `justification`。
+
+**有效性公式不变**：`Valid(d) = G(d) ∧ A(d) ∧ M(d) ∧ F(d)`。`justification` 不参与 G / A / M / F 任何一项；缺失、过短、截断都不改变验证结果。
+
+`F` 中的标签检查在原有精确重复（`DUPLICATE_OPTION_LABEL`）之外，对去空白/标点/符号后相同、互相包含且短标签占比 >= 0.6、或编辑距离相似度 >= 0.8 的标签返回 `NEAR_DUPLICATE_OPTION_LABEL`。
+
+真实模型评估新增 `cardQuality` 报告：有效卡数、justification 占比、备选数分布、拒绝原因分组（按错误码计数并列出标题），以及证据通过率与基线 `5 候选 / 4 过证据 = 0.8` 的对比；低于基线时脚本以退出码 4 结束。
+
+## 提醒式界面与用户选择（1.3）
+
+- 宿主 `ui-layout` 在 `root` 中声明 `shell.overlay: { kind: 'list', scope: 'root' }`，位于所有列之上且默认点击穿透；插件通过 `ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: 'dsh-decision.reminder', order: 80 }, DecisionReminder))` 注册提醒入口，提醒根节点显式设置 `pointer-events: auto`。
+- 提醒入口轮询现有 `/api/decision/session`，不新增 Host 路由。触发条件：
+  - `reminderMode` 为 `toast` 或 `both`；
+  - 最高优先级决策的 `priority >= reminderMinPriority`，或存在 `pendingRevision`；
+  - 同一 `sessionId:activeGenerationId:decisionId:updatedAt` 未被“稍后”关闭；
+  - 页面可见且设置 `enabled !== false`。
+- 提醒卡显示标题、`justification`（缺失时退回 `explanation`）和 `AI 默认：<label>`；操作只有“查看并修改”和“稍后”。
+- “查看并修改”通过 `sidebarRight.openTabIn(sessionId, 'decision-panel')` 打开侧栏，并把目标决策写入 `dsh.decision.focus`；侧栏加载后滚动到对应卡片，必要时展开被 `maxVisible` 折叠的卡片。
+- `reminderMode = 'ask'` 时显示一次首次选择卡，用户选择后通过 `/api/decision/settings` 持久化；`sidebar` 模式不注册提醒展示，只保留侧栏。
+- `autoOpenSidebar` 从 localStorage 迁移为持久化设置，默认关闭；只有显式开启且阶段策略允许时才自动展开侧栏。
+- 提醒关闭记录保存在 `localStorage` 的 `dsh.decision.reminderDismissed`，最多保留 50 条，避免无限增长。
+
+## 评分
+
+`P = 0.40·I + 0.25·A + 0.20·R + 0.15·U`，各值 0–100，结果保留一位小数。默认按优先级降序展示前 `maxVisibleDecisions` 项。
+
+## Adaptive 规则
+
+- `assistant/assistant-stream` 的 `chunk` 帧累计 `text-delta` 文本；同 `attemptId`、同 `revision`，按 `frame.index` 去重。
+- 距上次已分析文本增长 `>= minNewCharacters` 才能触发；定时器等待 `debounceMs`，流式过程中持续有新块时会重新计时。
+- 每个回答上限 `maxCallsPerResponse`；自动流式/计划调用最多使用 `maxCallsPerResponse - 1`，最后一次保留给最终 `assistant/message` 完成分析。
+- `turn/start` 重置预算；`end(abandoned)` 取消排队分析并清理 live 文本。
+- 最终 `assistant/message` 持久化后，最终分析覆盖临时流的分析结果并执行 pending 核验。
+
+## Plan Observer
+
+- `todo/write` 是整表快照，`data.todos` 结构为 `{content,status}`，last-write-wins。
+- 计划文本以 `plan:<seq>` 作为稳定 messageId；最终分析时计划段排在最前，与输出段按 messageId 去重后一并送入观察器。
+- 计划变化在 Adaptive 模式下可单独触发一次计划观察；证据必须逐字取自计划或当前输出文本。
+
+## 变更集
+
+- 只提交与 AI 默认选择不同的卡片。
+- 单选自定义方案替换原选择；多选自定义方案追加到已选能力。
+- 提交文本保留原始任务目标、要求保留兼容项、禁止重放已完成的工具动作、冲突时说明。
+
+## 状态机
+
+`detected → modified → applying → applied → verified | not_followed`
+
+- `applied` 仅表示请求已被 `followup()` 接受，不表示已落实。
+- 只有下一轮可见输出核验为 `fulfilled=true` 才进入 `verified`。
+- `not_followed` 保留卡片，用户可再次修改并提交。
+- `verified` 移入 `history`，不再次作为隐性决策出现。
+
+## 预算与费用
+
+- `state.usage` 累计 calls / inputTokens / outputTokens / costUsd。
+- `estimateCostUsd` 使用设置中的 `inputPricePerMillion` / `outputPricePerMillion`；默认 0，不伪造价格。
+- 超时 `requestTimeoutMs` 默认 60s，超时或新轮次中止旧调用；同一会话分析互斥，后续请求合并为最新快照。
+
+## JSON 修复
+
+`parseModelJson` 先严格解析，再尝试：
+- 去掉 Markdown 围栏、前后散文、BOM、注释；
+- 为相邻缺少逗号的闭合符补逗号；
+- 去掉尾逗号；
+- 丢弃无处匹配的右括号（例如真实模型返回的 `}}]` 中多余一个 `}`）；
+- 补全缺失的结尾括号。
+
+## 质量与真实模型证据
+
+- 2026-12-22 使用 opendesign-go `deepseek-v4-flash` 对「个人记账 APP 第一版方案」做真实观察器评估：1.0 为 4 个候选/3 个通过，1.1 复测为 5 个候选/4 个通过；两次均有 1 个因证据不匹配被拒绝。
+- 第二轮对「数据存储与账号」的修改核验返回 `fulfilled: true`。
+- 该评估脚本位于 `tools/real-model-eval.mjs`，密钥只从 `OPENDESIGN_GO_API_KEY` 环境变量读取。
+
+## 多阶段对话适配（1.1）
+
+- 阶段由 `turnCount`、已确认决策数、修订次数共同决定：`exploratory`（早期）/ `refining`（中期）/ `settled`（后期）。
+- `stagePolicy` 产出：
+  - `prompt`：随观察器输入一起发送的阶段指导；
+  - `maxVisible`：早期保持配置值，中期最多 3 张，后期最多 2 张；
+  - `autoOpen`：早期自动展开；中期/后期仅在存在 pending 修订或最高个性化优先级达到阈值（88/92）时自动展开。
+- 规则在 `stage.js` 中保持纯函数可测；原行为由 Host 传给 Prompt，UI 由 `stagePolicy.autoOpen` 决定是否自动打开侧栏。
+
+## 行为个性化（1.1）
+
+- 应用实际修改时，按 `Decision.dimension` 累加编辑计数，写入 `$DSH_HOME/decision/preferences.json`。
+- `personalizeDecisions` 在基础优先级上增加最多 6 分维度亲和加成（`preferenceBoost`），得到 `personalizedPriority` 并据此排序。
+- 侧栏卡片显示 `优先级 X · 偏好 +Y`，页脚显示偏好摘要；偏好只影响展示顺序，不改变原始评分或证据规则。
+
+## 局部修订协议（1.1）
+
+修改上下文显式声明“不是整段重写”，要求：
+
+- 只改上述决策直接影响的段落、文件或步骤；
+- 未涉及段落/文件/功能/风格/已完成工作原样保留；
+- 先在现有成果上定位再最小改动；
+- 输出简短变更说明和实际修改点。
+
+## 防止注意力窄化（1.1）
+
+论文指出，只展示部分选项会把注意力从没展示的方向移开。当前侧栏增加：
+
+- 固定提示：“侧栏只列有原文证据的决策；未列出的默认仍可能存在”；
+- 自由补充输入：没有对应卡片时也可提交 `extraNote`，服务端允许仅用补充要求生成变更集并随 `followup` 送出；
+- 继续保留“展开其他 N 项”“重新分析”与手动刷新入口。
+
+## 用户研究工具（1.1）
+
+- `tools/study/study.html` 是 `plain / review / actionable` 三种条件的被试内实验；
+- 记录时间、点击、应用次数与 1–7 主观量表，导出 JSON；
+- `tools/study/analyze-study.mjs` 计算条件均值、相对 plain 的配对差值、95% CI、Cohen's dz、偏好占比；
+- `demo-studies.json` 是明确标注的合成数据，仅验证分析管线，不作为真人证据。

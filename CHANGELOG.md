@@ -1,0 +1,95 @@
+# Changelog
+
+## 1.3.0 — 2026-12-22
+
+### Added
+
+- Reminder surface through the host `shell.overlay` root list slot: a non-blocking decision toast with title, `justification`/explanation, AI default label, and “查看并修改 / 稍后” actions.
+- First-run reminder choice (`ask`): users choose 仅侧栏 / 提醒卡片 / 两者都开启 once, persisted via `/api/decision/settings`.
+- Reminder settings: `reminderMode` (`ask / sidebar / toast / both`), `reminderMinPriority` (0–100, default 60), and persisted `autoOpenSidebar` (default false, replaces the old localStorage-only toggle).
+- Reminder dedupe per `session:generation:decision:updatedAt` with a bounded dismissal store; pending revision shows a verification reminder.
+- Clicking a reminder opens the sidebar tab and focuses/scrolls to the matching decision card.
+
+### Verified
+
+- 75/75 tests pass (73 existing + 2 for reminder settings defaults, validation, persistence and settings-route allowlist).
+- Settings with invalid reminder values fall back safely and unknown fields are rejected.
+- Release 1.3.0 built; verify-release and release-smoke pass.
+
+## 1.2.0 — 2026-12-22
+
+### Added
+
+- Card `justification`: first-person one-sentence rationale ("I chose X because Y. If Z, W would give different guidance."), max 120 chars; longer text is truncated, shorter than 4 chars is dropped, and the field is metadata only (does not enter `Valid(d)`).
+- Near-duplicate option label rejection (`NEAR_DUPLICATE_OPTION_LABEL`): normalized equality, containment, or edit-distance similarity >= 0.8.
+- Legacy session compatibility: sessions persisted before 1.2 load with an empty `justification` and all other fields intact.
+- Real-model eval card-quality report: justification share among valid cards, alternative-count distribution, rejection-reason groups, and an evidence pass-rate guard against the 5-candidate/4-evidence baseline (exit 4 if it drops below 0.8).
+- Sidebar card renders the justification under the explanation when present.
+
+### Verified
+
+- 73/73 tests pass (68 existing + 5 new for justification, near-duplicate labels, legacy state, and quality reporting).
+- Offline quality fixture reproduces the 5-candidate/4-evidence baseline at 80% with no evidence pass-rate drop.
+- `release/dsh-decision-1.2.0.tgz` built; verify-release and release-smoke pass.
+
+## 1.1.0 — 2026-12-22
+
+### Added
+
+- Conversation-stage adaptation (`exploratory / refining / settled`): stage-aware prompt guidance, visible-card caps, and stage-gated auto-open policy.
+- Behavior-based personalization: per-dimension edit counts persisted in `preferences.json`, bounded priority boost (`personalizedPriority`), preference summary in panel.
+- Localized revision protocol in every revision context: only affected segments/files/steps, preserve untouched work, no whole-answer/project rewrite.
+- Anti-attention-narrowing UI: explicit coverage hint, free-form extra requirement that can be submitted without a matching card, and server-side extra-note revision path.
+- Local comparative study harness (`tools/study/study.html`), paired analysis script, synthetic dry-run dataset, and user-study protocol.
+
+### Verified
+
+- 68/68 tests pass.
+- Synthetic study analysis runs 24 synthetic participants and reports paired differences/CI/dz/preference shares; clearly labelled non-human data.
+
+## 1.0.0 — 2026-12-22
+
+### Added
+
+- Adaptive stream analysis through `agent/assistant-stream` with chunk dedupe, character threshold, debounce, per-response call cap and final-call reserve.
+- Call/token/cost accounting and sidebar usage display; configurable per-million prices.
+- Plan Observer on visible `todo/write` snapshots, including plan-scoped prompt and plan segment merging.
+- Explicit user-choice guard for single-choice cards; strict JSON repair fallback for missing commas, trailing commas and unmatched closing braces.
+- 60 fixed regression scenarios and 57 total tests.
+- Real-model extraction and verification evaluation (`tools/real-model-eval.mjs`).
+- Release build/verify/smoke tooling and install/uninstall verification.
+- Web UI native token adaptation, adaptive/budget settings, usage footer.
+- Headless compatibility: `connection` removed from required injection.
+
+### Verified
+
+- 57/57 tests pass.
+- Real opendesign-go `deepseek-v4-flash`: 4 candidates, 3 accepted with valid evidence, 1 rejected; modification verification returned `fulfilled: true`.
+- Release smoke: install tarball into fresh web profile, boot, health 200, client bundle present, remove, clean profile.
+
+### Known limits
+
+- Evidence opens in the card, not as a scroll jump in the transcript.
+- Manual re-analysis is not capped by `maxCallsPerResponse`.
+- Cost is an estimate only when prices are configured (default 0).
+- Desktop click-level E2E was not recorded; Host integration tests cover revision delivery.
+
+## 0.1.0 — 2026-12-22
+
+### Added
+
+- Host adapter on DSH 0.3.0-rc.2 native events and services.
+- Decision extraction prompt, JSON parsing, evidence validation, scoring, dedupe and ranking.
+- Persistent per-session decision state with no transcript/source copies.
+- Native right-sidebar panel with single/multiple choice, custom option, evidence, exploration question, change summary, reset and apply.
+- Minimal change-set builder and revision context generator.
+- Delivery through the live Agent's `followup()` and verification on the next visible output.
+- Settings route and panel: enabled, analysis mode, visible count, provider/model override, auto-open.
+- 20 unit and host-integration tests.
+- Isolated `decision-test` profile install, health route check, Web boot and client bundle smoke test.
+
+### Known limitations
+
+- Completion-time analysis only; adaptive streaming is deferred.
+- Evidence opens in the card, not as a scroll jump in the transcript.
+- No cost/budget dashboard yet.

@@ -1,0 +1,20 @@
+{
+  "name": "writing",
+  "request": "写一个赛博朋克短篇的开头。",
+  "agentOutput": "我采用第一人称、现在时，开场放在雨夜的旧城区，先用气味和噪音落地。",
+  "decisions": [
+    {
+      "title": "叙事视角",
+      "dimension": "preference",
+      "mode": "single",
+      "explanation": "第一人称限制信息，但更贴近感官。",
+      "options": [
+        { "label": "第一人称", "isDefault": true },
+        { "label": "第三人称限制", "isDefault": false },
+        { "label": "全知视角", "isDefault": false }
+      ],
+      "evidenceQuote": "我采用第一人称、现在时",
+      "scores": { "impact": 85, "autonomy": 90, "revisionCost": 60, "uncertainty": 70 }
+    }
+  ]
+}

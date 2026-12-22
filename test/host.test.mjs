@@ -1,0 +1,492 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { apply, inject, name } from '../src/host/index.js'
+
+const wait = (ms = 80) => new Promise(resolve => setTimeout(resolve, ms))
+
+function makeHarness(stateDir, observerReplies, extraConfig = {}) {
+  const listeners = new Map()
+  const routes = new Map()
+  const cleanups = []
+  let replyIndex = 0
+  const messages = []
+
+  const session = {
+    id: 's1',
+    requestHeader: () => ({ config: { provider: 'provider-a', model: 'model-a' } }),
+    deriveMessages: () => [],
+    snapshotEvents: () => [],
+  }
+  const agent = {
+    session,
+    followup(message) {
+      messages.push(message)
+    },
+  }
+  const llm = {
+    listProviders: () => [{ id: 'provider-a' }],
+    stream() {
+      const reply = observerReplies[Math.min(replyIndex, observerReplies.length - 1)]
+      replyIndex += 1
+      return (async function* generate() {
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'text-delta', index: 0, text: reply }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: reply } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      })()
+    },
+  }
+  const connection = {
+    fetch: {
+      register(route) {
+        routes.set(route.path, route)
+        return async () => {}
+      },
+    },
+  }
+  const ctx = {
+    llm,
+    sessions: {
+      get: id => (id === 's1' ? session : undefined),
+      list: () => [session],
+    },
+    agents: {
+      get: id => (id === 's1' ? agent : undefined),
+    },
+    get(service) {
+      return service === 'connection' ? connection : undefined
+    },
+    on(event, callback) {
+      if (!listeners.has(event)) listeners.set(event, new Set())
+      listeners.get(event).add(callback)
+      return () => listeners.get(event).delete(callback)
+    },
+    effect(callback) {
+      const disposer = callback()
+      if (typeof disposer === 'function') cleanups.push(disposer)
+      return () => {}
+    },
+  }
+
+  apply(ctx, { stateDir, debounceMs: 0, maxVisibleDecisions: 5, ...extraConfig })
+
+  const fire = (name, ...args) => {
+    for (const callback of listeners.get(name) || []) callback(...args)
+  }
+
+  const emit = event => {
+    fire('session/event', session, event)
+  }
+
+  const call = async (suffix, options = {}) => {
+    const route = routes.get(`/api/decision${suffix}`)
+    assert.ok(route, `route ${suffix} registered`)
+    const query = options.query ? `?${new URLSearchParams(options.query)}` : ''
+    const request = new Request(`http://localhost/api/decision${suffix}${query}`, {
+      method: options.method || (options.body ? 'POST' : 'GET'),
+      headers: options.body ? { 'content-type': 'application/json' } : {},
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    })
+    return route.fetch(request)
+  }
+
+  return { ctx, listeners, routes, cleanups, session, messages, emit, fire, call }
+}
+
+const firstReply = JSON.stringify({
+  decisions: [{
+    title: '数据存储',
+    dimension: 'practical',
+    mode: 'single',
+    explanation: '决定数据落在本地还是云端。',
+    options: [
+      { label: '云端数据库', isDefault: true, description: '同步方便' },
+      { label: 'SQLite 本地存储', isDefault: false, description: '离线可用' },
+    ],
+    evidenceQuote: '数据先放云端数据库',
+    scores: { impact: 88, autonomy: 92, revisionCost: 76, uncertainty: 55 },
+    confidence: 0.9,
+  }],
+  verifications: [],
+})
+
+test('host observes output, applies a sidebar change, and verifies the next turn', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const replies = [firstReply, '{"decisions":[],"verifications":[]}']
+  const harness = makeHarness(dir, replies)
+  try {
+    assert.equal(name, 'dsh-decision')
+    assert.deepEqual(inject, ['llm', 'sessions', 'agents'])
+
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2,
+      type: 'user/message',
+      surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    harness.emit({
+      seq: 3,
+      type: 'assistant/message',
+      surfaceOp: 'append',
+      data: {
+        turn: 1,
+        step: 1,
+        message: {
+          id: 'a1',
+          role: 'assistant',
+          content: [{ type: 'text', text: '我会使用 React，数据先放云端数据库。' }],
+        },
+      },
+    })
+    harness.emit({ seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'done' } } })
+    await wait()
+
+    let response = await harness.call('/session', { query: { sessionId: 's1' } })
+    let payload = await response.json()
+    assert.equal(payload.ok, true)
+    assert.equal(payload.state.decisions.length, 1)
+    assert.equal(payload.state.decisions[0].title, '数据存储')
+    const decision = payload.state.decisions[0]
+
+    response = await harness.call('/apply', {
+      body: {
+        sessionId: 's1',
+        selections: [{ decisionId: decision.id, optionIds: ['o2'] }],
+      },
+    })
+    payload = await response.json()
+    assert.equal(payload.ok, true)
+    assert.equal(payload.state.pendingRevision.changeCount, 1)
+    assert.equal(payload.state.personalization.totalEdits, 1)
+    assert.match(payload.state.personalization.summary, /实际执行|风格|价值|依据/)
+    assert.equal(harness.messages.length, 1)
+    const revisionText = harness.messages[0].content[0].text
+    assert.equal(harness.messages[0].role, 'user')
+    assert.match(revisionText, /数据存储/)
+    assert.match(revisionText, /SQLite 本地存储/)
+    assert.match(revisionText, /这是一次局部修订，不是整段重写/)
+    assert.match(revisionText, /不重复执行已经完成且不受影响的操作/)
+
+    replies[1] = JSON.stringify({
+      decisions: [],
+      verifications: [{ decisionId: decision.id, fulfilled: true, reason: '新输出已改用 SQLite。' }],
+    })
+    harness.emit({ seq: 5, type: 'turn/start', data: { turn: 2 } })
+    harness.emit({
+      seq: 6,
+      type: 'assistant/message',
+      surfaceOp: 'append',
+      data: {
+        turn: 2,
+        step: 1,
+        message: {
+          id: 'a2',
+          role: 'assistant',
+          content: [{ type: 'text', text: '已改用 SQLite 本地存储，并保留原有记账目标。' }],
+        },
+      },
+    })
+    harness.emit({ seq: 7, type: 'turn/end', data: { turn: 2, reason: { kind: 'done' } } })
+    await wait()
+
+    response = await harness.call('/session', { query: { sessionId: 's1' } })
+    payload = await response.json()
+    assert.equal(payload.state.pendingRevision, null)
+    assert.equal(payload.state.decisions.length, 0)
+    assert.equal(payload.state.history.at(-1).status, 'verified')
+    assert.equal(payload.state.history.at(-1).id, decision.id)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('apply with no real selection refuses instead of inventing a change set', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const harness = makeHarness(dir, [firstReply])
+  try {
+    const response = await harness.call('/apply', {
+      body: { sessionId: 's1', selections: [{ decisionId: 'd1', optionIds: ['o2'] }] },
+    })
+    const payload = await response.json()
+    assert.equal(payload.ok, false)
+    assert.equal(payload.error.code, 'NO_CHANGES')
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('settings route persists reminder mode and rejects unknown fields', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const harness = makeHarness(dir, [firstReply])
+  try {
+    const response = await harness.call('/settings', {
+      body: {
+        reminderMode: 'both',
+        reminderMinPriority: 72,
+        autoOpenSidebar: true,
+        unknownField: 'ignored',
+      },
+    })
+    const payload = await response.json()
+    assert.equal(payload.ok, true)
+    assert.equal(payload.settings.reminderMode, 'both')
+    assert.equal(payload.settings.reminderMinPriority, 72)
+    assert.equal(payload.settings.autoOpenSidebar, true)
+    assert.equal(payload.settings.unknownField, undefined)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('extra note alone can be submitted when the sidebar has no matching card', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const harness = makeHarness(dir, [firstReply])
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2, type: 'user/message', surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    harness.emit({
+      seq: 3, type: 'assistant/message', surfaceOp: 'append',
+      data: {
+        turn: 1, step: 1,
+        message: { id: 'a1', role: 'assistant', content: [{ type: 'text', text: '我会使用 React，数据先放云端数据库。' }] },
+      },
+    })
+    harness.emit({ seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'done' } } })
+    await wait()
+    const response = await harness.call('/apply', {
+      body: { sessionId: 's1', selections: [], extraNote: '还有一个侧栏没列出的要求：必须支持导出 Excel。' },
+    })
+    const payload = await response.json()
+    assert.equal(payload.ok, true)
+    assert.equal(payload.state.pendingRevision.changeCount, 0)
+    assert.match(payload.state.pendingRevision.extraNote, /导出 Excel/)
+    assert.equal(harness.messages.length, 1)
+    assert.match(harness.messages[0].content[0].text, /侧栏没有列出的要求/)
+    assert.match(harness.messages[0].content[0].text, /导出 Excel/)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('adaptive stream analysis runs before completion and final output replaces it', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const harness = makeHarness(dir, [firstReply, firstReply], {
+    analysisMode: 'adaptive',
+    minNewCharacters: 8,
+    maxCallsPerResponse: 3,
+  })
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2,
+      type: 'user/message',
+      surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    harness.fire('agent/assistant-stream', {
+      agent: { session: harness.session },
+      frame: { type: 'start', attemptId: 'a1', revision: 1, turn: 1, step: 1 },
+    })
+    harness.fire('agent/assistant-stream', {
+      agent: { session: harness.session },
+      frame: {
+        type: 'chunk',
+        attemptId: 'a1',
+        revision: 1,
+        index: 0,
+        chunk: { type: 'text-delta', index: 0, text: '我会先做最小可用版本，数据先放云端数据库。' },
+      },
+    })
+    await wait(120)
+    let response = await harness.call('/session', { query: { sessionId: 's1' } })
+    let payload = await response.json()
+    assert.equal(payload.state.analysis.source, 'stream')
+    assert.equal(payload.state.status, 'analyzing')
+    assert.equal(payload.state.decisions.length, 1)
+    assert.equal(payload.state.usage.calls, 1)
+
+    harness.fire('agent/assistant-stream', {
+      agent: { session: harness.session },
+      frame: { type: 'end', attemptId: 'a1', revision: 1, index: 1, outcome: { kind: 'committed', eventType: 'assistant/message', seq: 4 } },
+    })
+    await wait(20)
+    harness.emit({
+      seq: 3,
+      type: 'assistant/message',
+      surfaceOp: 'append',
+      data: {
+        turn: 1,
+        step: 1,
+        message: {
+          id: 'a_final',
+          role: 'assistant',
+          content: [{ type: 'text', text: '我会先做最小可用版本，前端用 React，数据先放云端数据库。' }],
+        },
+      },
+    })
+    harness.emit({ seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'done' } } })
+    await wait(120)
+    response = await harness.call('/session', { query: { sessionId: 's1' } })
+    payload = await response.json()
+    assert.equal(payload.state.analysis.source, 'completion')
+    assert.equal(payload.state.status, 'completed')
+    assert.equal(payload.state.decisions.length, 1)
+    assert.equal(payload.state.usage.calls, 2)
+    assert.equal(payload.state.budget.callsThisTurn, 2)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('visible todo plan triggers a plan-scoped observation', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const planReply = JSON.stringify({
+    decisions: [{
+      title: '首版范围',
+      dimension: 'value',
+      mode: 'single',
+      explanation: '计划把预算管理放到后面。',
+      options: [
+        { label: '首版不做预算管理', isDefault: true },
+        { label: '首版包含预算管理', isDefault: false },
+      ],
+      evidenceQuote: '[待办] 写一个记账页面',
+      scores: { impact: 80, autonomy: 75, revisionCost: 60, uncertainty: 55 },
+    }],
+    verifications: [],
+  })
+  const harness = makeHarness(dir, [planReply], {
+    analysisMode: 'adaptive',
+    minNewCharacters: 800,
+    maxCallsPerResponse: 3,
+  })
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2,
+      type: 'user/message',
+      surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    harness.emit({
+      seq: 3,
+      type: 'todo/write',
+      data: { todos: [{ content: '写一个记账页面', status: 'pending' }, { content: '补预算管理', status: 'pending' }] },
+    })
+    await wait(120)
+    const response = await harness.call('/session', { query: { sessionId: 's1' } })
+    const payload = await response.json()
+    assert.equal(payload.state.analysis.source, 'plan')
+    assert.equal(payload.state.analysis.provisional, true)
+    assert.equal(payload.state.decisions.length, 1)
+    assert.equal(payload.state.decisions[0].title, '首版范围')
+    assert.match(payload.state.decisions[0].evidence.messageId, /^plan:/)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('maxCallsPerResponse=1 reserves the only call for final completion', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const harness = makeHarness(dir, [firstReply], {
+    analysisMode: 'adaptive',
+    minNewCharacters: 4,
+    maxCallsPerResponse: 1,
+  })
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2,
+      type: 'user/message',
+      surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    harness.fire('agent/assistant-stream', {
+      agent: { session: harness.session },
+      frame: { type: 'start', attemptId: 'a1', revision: 1, turn: 1, step: 1 },
+    })
+    harness.fire('agent/assistant-stream', {
+      agent: { session: harness.session },
+      frame: {
+        type: 'chunk', attemptId: 'a1', revision: 1, index: 0,
+        chunk: { type: 'text-delta', index: 0, text: '我会先做最小可用版本，数据先放云端数据库。' },
+      },
+    })
+    await wait(80)
+    let response = await harness.call('/session', { query: { sessionId: 's1' } })
+    let payload = await response.json()
+    assert.equal(payload.state.usage.calls, 0)
+    assert.equal(payload.state.analysis.source || '', '')
+
+    harness.emit({
+      seq: 3, type: 'assistant/message', surfaceOp: 'append',
+      data: {
+        turn: 1, step: 1,
+        message: { id: 'a_final', role: 'assistant', content: [{ type: 'text', text: '我会先做最小可用版本，数据先放云端数据库。' }] },
+      },
+    })
+    harness.emit({ seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'done' } } })
+    await wait(100)
+    response = await harness.call('/session', { query: { sessionId: 's1' } })
+    payload = await response.json()
+    assert.equal(payload.state.usage.calls, 1)
+    assert.equal(payload.state.decisions.length, 1)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('abandoned stream cancels the queued provisional analysis', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const harness = makeHarness(dir, [firstReply], {
+    analysisMode: 'adaptive',
+    minNewCharacters: 4,
+    debounceMs: 120,
+    maxCallsPerResponse: 3,
+  })
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2, type: 'user/message', surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    harness.fire('agent/assistant-stream', {
+      agent: { session: harness.session },
+      frame: { type: 'start', attemptId: 'a1', revision: 1, turn: 1, step: 1 },
+    })
+    harness.fire('agent/assistant-stream', {
+      agent: { session: harness.session },
+      frame: {
+        type: 'chunk', attemptId: 'a1', revision: 1, index: 0,
+        chunk: { type: 'text-delta', index: 0, text: '我会先做最小可用版本，数据先放云端数据库。' },
+      },
+    })
+    harness.fire('agent/assistant-stream', {
+      agent: { session: harness.session },
+      frame: { type: 'end', attemptId: 'a1', revision: 1, index: 1, outcome: { kind: 'abandoned' } },
+    })
+    await wait(220)
+    const response = await harness.call('/session', { query: { sessionId: 's1' } })
+    const payload = await response.json()
+    assert.equal(payload.state.usage.calls, 0)
+    assert.equal(payload.state.status, 'idle')
+    assert.equal(payload.state.analysis.error, '生成已停止')
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

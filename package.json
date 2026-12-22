@@ -1,0 +1,54 @@
+{
+  "name": "@local/dsh-decision",
+  "version": "1.3.0",
+  "private": true,
+  "type": "module",
+  "description": "DSH Decision: observe implicit Agent decisions, edit them in the native right sidebar, and send the changed choices back into the running session.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "icon.svg",
+    "cordis.patch.yml",
+    "src",
+    "test",
+    "docs",
+    "README.md",
+    "README.zh.md",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:scenarios": "node --test test/scenarios.test.mjs",
+    "build:release": "node tools/release/build-release.mjs",
+    "verify:release": "node tools/release/verify-release.mjs",
+    "smoke:release": "node tools/release-smoke.mjs",
+    "eval:real": "node tools/real-model-eval.mjs",
+    "study:demo": "node tools/study/make-demo.mjs",
+    "study:analyze": "node tools/study/analyze-study.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  }
+}

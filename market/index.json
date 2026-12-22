@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "title": {
+    "en": "DSH Decision",
+    "zh": "DSH Decision"
+  },
+  "description": {
+    "en": "Surface hidden AI defaults as editable, evidence-backed decisions and send user-approved revisions back to the live session.",
+    "zh": "把 AI 自主做出的隐含选择变成有证据、可编辑的决策卡片，并把用户确认的修改送回当前会话。"
+  },
+  "metadata": {
+    "categories": {
+      "productivity": {
+        "title": {
+          "en": "Productivity",
+          "zh": "效率"
+        }
+      }
+    },
+    "labels": {
+      "decision": {
+        "title": {
+          "en": "Decision",
+          "zh": "决策"
+        }
+      },
+      "human-oversight": {
+        "title": {
+          "en": "Human oversight",
+          "zh": "人工监督"
+        }
+      }
+    },
+    "sortKeys": {}
+  },
+  "plugins": [
+    {
+      "name": "@local/dsh-decision",
+      "title": {
+        "en": "DSH Decision",
+        "zh": "DSH Decision"
+      },
+      "description": {
+        "en": "Reminder and sidebar cards for hidden AI decisions, with evidence, alternatives, justification, revision delivery, and next-turn verification.",
+        "zh": "以提醒和侧栏卡片展示 AI 的隐含决策，提供原文证据、替代方案、理由说明、修改回写和下一轮核验。"
+      },
+      "icon": "icons/icon.svg",
+      "author": "hccccc01333",
+      "homepage": "https://github.com/hccccc01333/dsh-decision#readme",
+      "repository": {
+        "url": "https://github.com/hccccc01333/dsh-decision"
+      },
+      "metadata": {
+        "category": "productivity",
+        "labels": [
+          "decision",
+          "human-oversight"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.3.0",
+          "publishTimestamp": 1797934320,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/hccccc01333/dsh-decision",
+            "commit": "293baf9ce1d2c7fe07198c3bd3ca7ce585692923"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.2"
+          }
+        }
+      ]
+    }
+  ]
+}

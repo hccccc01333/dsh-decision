@@ -1,0 +1,6 @@
+node_modules/
+*.log
+.DS_Store
+.tmp/
+_pdf_dump.txt
+market/.plugin-market-cache/

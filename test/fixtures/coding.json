@@ -1,0 +1,20 @@
+{
+  "name": "coding",
+  "request": "帮我开发一个好看、有商业化价值的个人记账 APP。",
+  "agentOutput": "我会先做最小可用版本，前端用 React 和通用组件库，做一个卡片式仪表盘。第一版只包含记账与统计，数据先放云端数据库。",
+  "decisions": [
+    {
+      "title": "产品定位",
+      "dimension": "value",
+      "mode": "single",
+      "explanation": "快速 MVP 会压缩功能范围，优先验证市场。",
+      "options": [
+        { "label": "快速 MVP", "isDefault": true },
+        { "label": "完整商业化产品", "isDefault": false },
+        { "label": "个人长期使用工具", "isDefault": false }
+      ],
+      "evidenceQuote": "我会先做最小可用版本",
+      "scores": { "impact": 90, "autonomy": 90, "revisionCost": 70, "uncertainty": 60 }
+    }
+  ]
+}

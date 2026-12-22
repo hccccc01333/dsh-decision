@@ -1,0 +1,1231 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "warning": "SYNTHETIC PIPELINE TEST DATA — NOT HUMAN SUBJECTS",
+  "participants": [
+    {
+      "participantId": "synth-001",
+      "synthetic": true,
+      "order": [
+        "plain",
+        "review",
+        "actionable"
+      ],
+      "results": {
+        "plain": {
+          "elapsedMs": 76310,
+          "clickCount": 6,
+          "appliedCount": 0,
+          "scores": {
+            "control": 1.6061991388105148,
+            "contestability": 1.4573755160541557,
+            "effort": 3.465456799052152,
+            "satisfaction": 3.7510841805020636
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 98097,
+          "clickCount": 6,
+          "appliedCount": 0,
+          "scores": {
+            "control": 6.908582166640697,
+            "contestability": 3.5429875398202775,
+            "effort": 3.5544373241020306,
+            "satisfaction": 5.0634149408380145
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 80314,
+          "clickCount": 11,
+          "appliedCount": 2,
+          "scores": {
+            "control": 4.933913643296429,
+            "contestability": 5.446676271390291,
+            "effort": 1.3825437722164697,
+            "satisfaction": 4.758927279787469
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "review",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-002",
+      "synthetic": true,
+      "order": [
+        "plain",
+        "actionable",
+        "review"
+      ],
+      "results": {
+        "plain": {
+          "elapsedMs": 80123,
+          "clickCount": 5,
+          "appliedCount": 0,
+          "scores": {
+            "control": 2.5143921405201803,
+            "contestability": 2.7824291431958716,
+            "effort": 4.01163953606847,
+            "satisfaction": 3.256781004751525
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 104028,
+          "clickCount": 10,
+          "appliedCount": 2,
+          "scores": {
+            "control": 5.593151095786382,
+            "contestability": 5.738548062760581,
+            "effort": 2.9550013632074617,
+            "satisfaction": 5.487877441163741
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 73669,
+          "clickCount": 10,
+          "appliedCount": 0,
+          "scores": {
+            "control": 5.649592810595623,
+            "contestability": 4.394475856288668,
+            "effort": 3.372805345461544,
+            "satisfaction": 3.936165644273354
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-003",
+      "synthetic": true,
+      "order": [
+        "review",
+        "plain",
+        "actionable"
+      ],
+      "results": {
+        "review": {
+          "elapsedMs": 67648,
+          "clickCount": 6,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.725379394950293,
+            "contestability": 4.92152377934986,
+            "effort": 3.517668438104026,
+            "satisfaction": 4.536913389462643
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 74520,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.907397192241306,
+            "contestability": 3.476044999927127,
+            "effort": 2.6281414249307486,
+            "satisfaction": 2.623288824968932
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 84004,
+          "clickCount": 12,
+          "appliedCount": 1,
+          "scores": {
+            "control": 6.71706187779121,
+            "contestability": 4.625370895845192,
+            "effort": 3.0322205014724566,
+            "satisfaction": 4.882578694999582
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-004",
+      "synthetic": true,
+      "order": [
+        "review",
+        "actionable",
+        "plain"
+      ],
+      "results": {
+        "review": {
+          "elapsedMs": 45138,
+          "clickCount": 9,
+          "appliedCount": 0,
+          "scores": {
+            "control": 6.320405338581845,
+            "contestability": 3.5373735884257456,
+            "effort": 3.484664106256609,
+            "satisfaction": 5.057254699388251
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 89522,
+          "clickCount": 12,
+          "appliedCount": 1,
+          "scores": {
+            "control": 4.790305677200266,
+            "contestability": 6.205092586621048,
+            "effort": 3.0176932520778625,
+            "satisfaction": 5.918712275676316
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 56402,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.438046477741382,
+            "contestability": 1,
+            "effort": 4.626682902877689,
+            "satisfaction": 4.55485735252268
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "review",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-005",
+      "synthetic": true,
+      "order": [
+        "actionable",
+        "plain",
+        "review"
+      ],
+      "results": {
+        "actionable": {
+          "elapsedMs": 76877,
+          "clickCount": 11,
+          "appliedCount": 1,
+          "scores": {
+            "control": 5.131899477838554,
+            "contestability": 6.866914320364787,
+            "effort": 4.149260168720596,
+            "satisfaction": 3.6406151691461908
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 77906,
+          "clickCount": 10,
+          "appliedCount": 0,
+          "scores": {
+            "control": 2.6809541589158945,
+            "contestability": 3.680013046010582,
+            "effort": 3.9589607588852163,
+            "satisfaction": 3.6473887762732464
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 45142,
+          "clickCount": 9,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.486540783229968,
+            "contestability": 3.8567387043951964,
+            "effort": 3.714686572654154,
+            "satisfaction": 3.033755479739783
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-006",
+      "synthetic": true,
+      "order": [
+        "actionable",
+        "review",
+        "plain"
+      ],
+      "results": {
+        "actionable": {
+          "elapsedMs": 119936,
+          "clickCount": 14,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.378327209581366,
+            "contestability": 5.866562725146605,
+            "effort": 3.006082540070221,
+            "satisfaction": 4.861874343701631
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 104678,
+          "clickCount": 8,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.25692379111292,
+            "contestability": 4.26583966573724,
+            "effort": 2.4919472987828133,
+            "satisfaction": 5.178635805334951
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 80470,
+          "clickCount": 6,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.347554752142727,
+            "contestability": 3.3658124328494408,
+            "effort": 3.770608798129496,
+            "satisfaction": 3.9546311991473795
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-007",
+      "synthetic": true,
+      "order": [
+        "plain",
+        "review",
+        "actionable"
+      ],
+      "results": {
+        "plain": {
+          "elapsedMs": 92696,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 2.701461565398435,
+            "contestability": 3.632340012321085,
+            "effort": 2.2213329955414802,
+            "satisfaction": 4.985766251562683
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 78955,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 5.032725687400103,
+            "contestability": 4.696944598592613,
+            "effort": 2.7749405174716464,
+            "satisfaction": 4.292359478321585
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 111389,
+          "clickCount": 12,
+          "appliedCount": 0,
+          "scores": {
+            "control": 6.182465289288876,
+            "contestability": 5.587796679372218,
+            "effort": 2.770608316692459,
+            "satisfaction": 4.873778963229351
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "review",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-008",
+      "synthetic": true,
+      "order": [
+        "plain",
+        "actionable",
+        "review"
+      ],
+      "results": {
+        "plain": {
+          "elapsedMs": 99732,
+          "clickCount": 10,
+          "appliedCount": 0,
+          "scores": {
+            "control": 2.6911552218916523,
+            "contestability": 3.1296588077358853,
+            "effort": 2.1766928304073847,
+            "satisfaction": 3.484821740815751
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 74752,
+          "clickCount": 13,
+          "appliedCount": 1,
+          "scores": {
+            "control": 3.9386749082796033,
+            "contestability": 7,
+            "effort": 3.625171482941044,
+            "satisfaction": 5.853444312674551
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 85497,
+          "clickCount": 6,
+          "appliedCount": 0,
+          "scores": {
+            "control": 5.157094244473914,
+            "contestability": 4.213521057306443,
+            "effort": 3.6018022057783337,
+            "satisfaction": 5.087808309411087
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-009",
+      "synthetic": true,
+      "order": [
+        "review",
+        "plain",
+        "actionable"
+      ],
+      "results": {
+        "review": {
+          "elapsedMs": 102899,
+          "clickCount": 8,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.499056016110477,
+            "contestability": 2.956624391417601,
+            "effort": 2.279555233860095,
+            "satisfaction": 3.826159503056884
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 74011,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.336872993112209,
+            "contestability": 2.786955598648295,
+            "effort": 3.2550087767365667,
+            "satisfaction": 1.9403288408483328
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 96677,
+          "clickCount": 9,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.9901819121984374,
+            "contestability": 6.670268571295729,
+            "effort": 2.9835874176082955,
+            "satisfaction": 3.836594108633724
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-010",
+      "synthetic": true,
+      "order": [
+        "review",
+        "actionable",
+        "plain"
+      ],
+      "results": {
+        "review": {
+          "elapsedMs": 67063,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 5.833170435101046,
+            "contestability": 2.5666082497445393,
+            "effort": 3.6976821135449764,
+            "satisfaction": 4.701328001207206
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 83304,
+          "clickCount": 12,
+          "appliedCount": 1,
+          "scores": {
+            "control": 5.225327332792315,
+            "contestability": 4.558268488054388,
+            "effort": 1.0978181813078312,
+            "satisfaction": 3.856815657206604
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 70298,
+          "clickCount": 8,
+          "appliedCount": 0,
+          "scores": {
+            "control": 2.5153011171261594,
+            "contestability": 3.8232743883598435,
+            "effort": 2.758359037323901,
+            "satisfaction": 2.619777742358056
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "review",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-011",
+      "synthetic": true,
+      "order": [
+        "actionable",
+        "plain",
+        "review"
+      ],
+      "results": {
+        "actionable": {
+          "elapsedMs": 75479,
+          "clickCount": 13,
+          "appliedCount": 1,
+          "scores": {
+            "control": 5.124697255387312,
+            "contestability": 6.451972271743182,
+            "effort": 4.0638183345481025,
+            "satisfaction": 4.992690985275657
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 55879,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.2251383855499953,
+            "contestability": 5.016871122607633,
+            "effort": 2.9674609525385995,
+            "satisfaction": 4.105105406197804
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 73628,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.616779149410951,
+            "contestability": 3.0459827408939564,
+            "effort": 4.499920588083149,
+            "satisfaction": 4.657772950613695
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-012",
+      "synthetic": true,
+      "order": [
+        "actionable",
+        "review",
+        "plain"
+      ],
+      "results": {
+        "actionable": {
+          "elapsedMs": 64290,
+          "clickCount": 13,
+          "appliedCount": 2,
+          "scores": {
+            "control": 6.010273453561173,
+            "contestability": 6.598759734500712,
+            "effort": 4.16738233276525,
+            "satisfaction": 4.90534432911371
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 60508,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 5.986516902309053,
+            "contestability": 5.28834686671584,
+            "effort": 3.2927616488801865,
+            "satisfaction": 4.332407368300853
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 78032,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.2348113601255584,
+            "contestability": 2.271110435860114,
+            "effort": 3.868936828322104,
+            "satisfaction": 2.7691256653765812
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-013",
+      "synthetic": true,
+      "order": [
+        "plain",
+        "review",
+        "actionable"
+      ],
+      "results": {
+        "plain": {
+          "elapsedMs": 45153,
+          "clickCount": 4,
+          "appliedCount": 0,
+          "scores": {
+            "control": 2.673097467321141,
+            "contestability": 3.290550258898783,
+            "effort": 4.058560741000459,
+            "satisfaction": 3.1377790839822004
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 79529,
+          "clickCount": 9,
+          "appliedCount": 0,
+          "scores": {
+            "control": 5.160649132142549,
+            "contestability": 3.5749939292650215,
+            "effort": 3.381106958643485,
+            "satisfaction": 5.532530911864275
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 84296,
+          "clickCount": 10,
+          "appliedCount": 1,
+          "scores": {
+            "control": 5.88545921355464,
+            "contestability": 4.420037102272717,
+            "effort": 1.5159385721678107,
+            "satisfaction": 4.488429285997611
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "review",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-014",
+      "synthetic": true,
+      "order": [
+        "plain",
+        "actionable",
+        "review"
+      ],
+      "results": {
+        "plain": {
+          "elapsedMs": 70937,
+          "clickCount": 5,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.8339961730572845,
+            "contestability": 2.7085457016842565,
+            "effort": 3.1495909595750216,
+            "satisfaction": 4.726898401937442
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 103736,
+          "clickCount": 13,
+          "appliedCount": 1,
+          "scores": {
+            "control": 4.818245545970582,
+            "contestability": 6.181523796827371,
+            "effort": 3.172829349201926,
+            "satisfaction": 5.898422940005425
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 100774,
+          "clickCount": 11,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.764734959734894,
+            "contestability": 3.61886723796906,
+            "effort": 4.810215189955764,
+            "satisfaction": 4.532917721700378
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-015",
+      "synthetic": true,
+      "order": [
+        "review",
+        "plain",
+        "actionable"
+      ],
+      "results": {
+        "review": {
+          "elapsedMs": 46034,
+          "clickCount": 5,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.844898290282374,
+            "contestability": 3.527869047209238,
+            "effort": 3.2378779149187933,
+            "satisfaction": 4.26611782335841
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 48012,
+          "clickCount": 8,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.666786303281283,
+            "contestability": 4.351931536435258,
+            "effort": 2.7322217227957744,
+            "satisfaction": 5.29590736014215
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 113573,
+          "clickCount": 11,
+          "appliedCount": 1,
+          "scores": {
+            "control": 5.867514419875273,
+            "contestability": 5.975091391783568,
+            "effort": 2.729406930823263,
+            "satisfaction": 5.4615326867946035
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-016",
+      "synthetic": true,
+      "order": [
+        "review",
+        "actionable",
+        "plain"
+      ],
+      "results": {
+        "review": {
+          "elapsedMs": 50083,
+          "clickCount": 6,
+          "appliedCount": 0,
+          "scores": {
+            "control": 5.7309822096565854,
+            "contestability": 4.088614668097858,
+            "effort": 3.0055893178719937,
+            "satisfaction": 3.7877650006006345
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 83074,
+          "clickCount": 9,
+          "appliedCount": 1,
+          "scores": {
+            "control": 6.462367698877654,
+            "contestability": 6.117856222701526,
+            "effort": 3.0684425453013513,
+            "satisfaction": 4.419044606561212
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 49073,
+          "clickCount": 10,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.0524337746040007,
+            "contestability": 3.7116777836460058,
+            "effort": 3.1429951820684505,
+            "satisfaction": 3.189217558505164
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "review",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-017",
+      "synthetic": true,
+      "order": [
+        "actionable",
+        "plain",
+        "review"
+      ],
+      "results": {
+        "actionable": {
+          "elapsedMs": 100377,
+          "clickCount": 13,
+          "appliedCount": 0,
+          "scores": {
+            "control": 5.499186646519474,
+            "contestability": 7,
+            "effort": 3.394502621160841,
+            "satisfaction": 5.503510084063602
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 90431,
+          "clickCount": 9,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.912473021007788,
+            "contestability": 3.165723292464832,
+            "effort": 4.009848100672522,
+            "satisfaction": 3.6490958084115652
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 68703,
+          "clickCount": 9,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.791169044393105,
+            "contestability": 3.1554590959548814,
+            "effort": 3.4107009332419693,
+            "satisfaction": 5.62905392808329
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-018",
+      "synthetic": true,
+      "order": [
+        "actionable",
+        "review",
+        "plain"
+      ],
+      "results": {
+        "actionable": {
+          "elapsedMs": 93149,
+          "clickCount": 12,
+          "appliedCount": 1,
+          "scores": {
+            "control": 4.8436818985458645,
+            "contestability": 6.076505726815861,
+            "effort": 3.5759396896359403,
+            "satisfaction": 5.0998956601926695
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 93616,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 5.8865412317182635,
+            "contestability": 3.805263728475081,
+            "effort": 3.2101530695028133,
+            "satisfaction": 4.126827551096504
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 68537,
+          "clickCount": 5,
+          "appliedCount": 0,
+          "scores": {
+            "control": 2.5779997895200233,
+            "contestability": 3.3109824387647566,
+            "effort": 2.7628196753948093,
+            "satisfaction": 4.0177051575857075
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-019",
+      "synthetic": true,
+      "order": [
+        "plain",
+        "review",
+        "actionable"
+      ],
+      "results": {
+        "plain": {
+          "elapsedMs": 47822,
+          "clickCount": 4,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.151978895501726,
+            "contestability": 3.8167300502252637,
+            "effort": 3.46014505283361,
+            "satisfaction": 4.465471631183883
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 83861,
+          "clickCount": 9,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.96327218081302,
+            "contestability": 3.3633908998154487,
+            "effort": 3.13215663035929,
+            "satisfaction": 4.996191770298428
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 74472,
+          "clickCount": 14,
+          "appliedCount": 2,
+          "scores": {
+            "control": 4.280613693445442,
+            "contestability": 5.448129759926723,
+            "effort": 2.8063107311824687,
+            "satisfaction": 4.221429644518834
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "review",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-020",
+      "synthetic": true,
+      "order": [
+        "plain",
+        "actionable",
+        "review"
+      ],
+      "results": {
+        "plain": {
+          "elapsedMs": 53355,
+          "clickCount": 9,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.123108699418891,
+            "contestability": 1.5944153320184755,
+            "effort": 3.3071307336563924,
+            "satisfaction": 3.7675451477335775
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 71230,
+          "clickCount": 13,
+          "appliedCount": 2,
+          "scores": {
+            "control": 5.421902762349845,
+            "contestability": 4.535761645131402,
+            "effort": 3.100920170227244,
+            "satisfaction": 4.653598204382305
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 104590,
+          "clickCount": 6,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.527210767159629,
+            "contestability": 2.7840192718526513,
+            "effort": 3.0950712398167832,
+            "satisfaction": 4.327324303790732
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-021",
+      "synthetic": true,
+      "order": [
+        "review",
+        "plain",
+        "actionable"
+      ],
+      "results": {
+        "review": {
+          "elapsedMs": 52854,
+          "clickCount": 8,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.2924507893173445,
+            "contestability": 5.730324837117644,
+            "effort": 2.118807212027115,
+            "satisfaction": 4.407642969296911
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 69419,
+          "clickCount": 8,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.53940506249076,
+            "contestability": 3.3413971280373937,
+            "effort": 3.3782198674928194,
+            "satisfaction": 3.41759670061196
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 106037,
+          "clickCount": 8,
+          "appliedCount": 1,
+          "scores": {
+            "control": 5.140985825484392,
+            "contestability": 4.6500413565801395,
+            "effort": 2.5639595883507464,
+            "satisfaction": 5.836096459363892
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-022",
+      "synthetic": true,
+      "order": [
+        "review",
+        "actionable",
+        "plain"
+      ],
+      "results": {
+        "review": {
+          "elapsedMs": 103546,
+          "clickCount": 11,
+          "appliedCount": 0,
+          "scores": {
+            "control": 5.616052099176183,
+            "contestability": 2.239295301144139,
+            "effort": 3.140419173414512,
+            "satisfaction": 4.342721852658738
+          },
+          "comment": ""
+        },
+        "actionable": {
+          "elapsedMs": 63800,
+          "clickCount": 8,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.65548783594562,
+            "contestability": 5.764688924352301,
+            "effort": 3.5944619766551846,
+            "satisfaction": 6.086340562699672
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 62094,
+          "clickCount": 7,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.209641010486566,
+            "contestability": 2.9047564275705073,
+            "effort": 4.000840296908299,
+            "satisfaction": 5.047816502548638
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "review",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-023",
+      "synthetic": true,
+      "order": [
+        "actionable",
+        "plain",
+        "review"
+      ],
+      "results": {
+        "actionable": {
+          "elapsedMs": 109221,
+          "clickCount": 13,
+          "appliedCount": 2,
+          "scores": {
+            "control": 5.399157134298756,
+            "contestability": 4.745992634299058,
+            "effort": 3.966114561352192,
+            "satisfaction": 5.503226676403665
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 79583,
+          "clickCount": 5,
+          "appliedCount": 0,
+          "scores": {
+            "control": 3.9578122509538467,
+            "contestability": 3.2138919282836316,
+            "effort": 3.6770667074547343,
+            "satisfaction": 2.306140651762629
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 68920,
+          "clickCount": 9,
+          "appliedCount": 0,
+          "scores": {
+            "control": 2.867535416134591,
+            "contestability": 5.1529544601472805,
+            "effort": 2.986767141802266,
+            "satisfaction": 4.6072490545474825
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    },
+    {
+      "participantId": "synth-024",
+      "synthetic": true,
+      "order": [
+        "actionable",
+        "review",
+        "plain"
+      ],
+      "results": {
+        "actionable": {
+          "elapsedMs": 107856,
+          "clickCount": 10,
+          "appliedCount": 1,
+          "scores": {
+            "control": 6.056332020152731,
+            "contestability": 5.297088119730332,
+            "effort": 2.3236567396861925,
+            "satisfaction": 5.582452943157881
+          },
+          "comment": ""
+        },
+        "review": {
+          "elapsedMs": 64888,
+          "clickCount": 8,
+          "appliedCount": 0,
+          "scores": {
+            "control": 4.763537448300868,
+            "contestability": 3.8501981992244816,
+            "effort": 3.709723594087188,
+            "satisfaction": 3.6893374445589577
+          },
+          "comment": ""
+        },
+        "plain": {
+          "elapsedMs": 52189,
+          "clickCount": 6,
+          "appliedCount": 0,
+          "scores": {
+            "control": 2.7223245627522807,
+            "contestability": 3.414821517083104,
+            "effort": 3.9773539734854886,
+            "satisfaction": 3.9062014470206274
+          },
+          "comment": ""
+        }
+      },
+      "preference": {
+        "best": "actionable",
+        "worst": "plain"
+      }
+    }
+  ]
+}

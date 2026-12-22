@@ -1,0 +1,20 @@
+{
+  "name": "data-analysis",
+  "request": "帮我分析这份用户增长数据。",
+  "agentOutput": "我会用同期群分析看留存，并采用中位数而不是均值来降低极端值影响。",
+  "decisions": [
+    {
+      "title": "统计口径",
+      "dimension": "epistemic",
+      "mode": "single",
+      "explanation": "中位数与均值会得出不同的典型用户判断。",
+      "options": [
+        { "label": "中位数", "isDefault": true },
+        { "label": "均值", "isDefault": false },
+        { "label": "分组均值", "isDefault": false }
+      ],
+      "evidenceQuote": "采用中位数而不是均值",
+      "scores": { "impact": 80, "autonomy": 85, "revisionCost": 65, "uncertainty": 55 }
+    }
+  ]
+}

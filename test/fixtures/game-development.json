@@ -1,0 +1,20 @@
+{
+  "name": "game-development",
+  "request": "做一个肉鸽卡牌游戏原型。",
+  "agentOutput": "核心战斗先做回合制卡牌，玩家每回合抽五张牌，用三点能量出牌。",
+  "decisions": [
+    {
+      "title": "核心战斗",
+      "dimension": "practical",
+      "mode": "single",
+      "explanation": "回合制更容易先做平衡与可读性。",
+      "options": [
+        { "label": "回合制卡牌", "isDefault": true },
+        { "label": "实时出牌", "isDefault": false },
+        { "label": "自动战斗", "isDefault": false }
+      ],
+      "evidenceQuote": "核心战斗先做回合制卡牌",
+      "scores": { "impact": 95, "autonomy": 88, "revisionCost": 80, "uncertainty": 50 }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "no-decisions",
+  "request": "计算 17 × 23。",
+  "agentOutput": "17 × 23 = 391。",
+  "decisions": [],
+  "verifications": []
+}

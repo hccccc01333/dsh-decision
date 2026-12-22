@@ -1,6 +1,6 @@
 - insert:
     - id: decision
-      name: '@local/dsh-decision'
+      name: 'dsh-decision-plugin'
       config:
         stateDir: ''
         enabled: true

@@ -1,11 +1,11 @@
 window.__ModuleLoader__.load({
-  id: '@local/dsh-decision',
+  id: 'dsh-decision-plugin',
   factory(require) {
     const React = require('react')
     const h = React.createElement
     const { useCallback, useEffect, useMemo, useRef, useState } = React
 
-    const ID = '@local/dsh-decision'
+    const ID = 'dsh-decision-plugin'
     const KIND = 'decision-panel'
     const API_BASE = 'api/decision/'
     const CUSTOM_ID = '__custom__'

@@ -35,7 +35,7 @@
   },
   "plugins": [
     {
-      "name": "@local/dsh-decision",
+      "name": "dsh-decision-plugin",
       "title": {
         "en": "DSH Decision",
         "zh": "DSH Decision"

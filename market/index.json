@@ -64,7 +64,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/hccccc01333/dsh-decision",
-            "commit": "38d99196b042c778a16bf2fad848e41cd543ffc2"
+            "commit": "95607ddd8220e4fea1db7ecd6a55e8c018d01a1a"
           },
           "engines": {
             "dsh": "^0.3.0-rc.2"

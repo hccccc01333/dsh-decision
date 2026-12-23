@@ -1,26 +1,25 @@
-# DSH Decision 1.3.0 — Release Notes
+# DSH Decision 1.4.0 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-1.3.0.tgz`
+- Tarball: `release/dsh-decision-1.4.0.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 1.3.0
+## What's new in 1.4.0
 
-- Reminder mode through the host `shell.overlay` slot, with first-run
-  “仅侧栏 / 提醒卡片 / 两者都开启” choice.
-- Reminder settings (`reminderMode`, `reminderMinPriority`,
-  `autoOpenSidebar`) persisted through `/api/decision/settings`.
-- Reminder dedupe, pending-revision nudge, and sidebar focus/scroll after
-  clicking “查看并修改”.
+- Evidence navigation between assistant messages and Decision cards.
+- Persistent audit trail and bounded audit summary.
+- Hard `budgetUsd` / `budgetTokens` limits that stop observer calls before the next model request.
+- Decision policy contract parser/evaluator and sidebar policy badges (advisory in 1.4).
+- Deterministic bilingual decision benchmark and governance roadmap.
 
 ## Install
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-1.3.0.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-1.4.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -44,7 +43,7 @@ profile it created.
 
 ## Test evidence
 
-- `node --test test/*.test.mjs`: 75 tests, 75 pass, 0 fail.
+- `node --test test/*.test.mjs`: 125 tests, 125 pass, 0 fail.
 - `test/scenarios.test.mjs`: 60 fixed regression scenarios.
 - Real model baseline: opendesign-go `deepseek-v4-flash` — 1.1 extraction
   5 candidates/4 accepted/1 evidence rejected; 1.2 quality report keeps the

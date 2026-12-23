@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.0 — 2026-12-23
+
+### Added
+
+- Evidence navigation: assistant messages publish a `Decision` anchor action through `conversation.chat.assistant-actions`; cards can scroll back to the source message and message actions can open the Decision sidebar.
+- Persistent session audit trail (capped at 200 entries) recording `decision.detected`, `analysis.completed`, `analysis.blocked`, `revision.submitted`, `decision.verified`, `decision.not_followed`, `decision.applied`, `policy.evaluated`, and `decisions.reset`, with a bounded `audit` tail and `auditSummary` in the session API.
+- Hard cost/token budgets: `budgetUsd` and `budgetTokens` settings block observer model calls before the next request (`status: budget_blocked`, `BUDGET_EXCEEDED`), for both automatic and manual analysis.
+- Decision policy contract foundation: `.dsh-decision.policy.yml` / `.json` parser, workspace loader, and deterministic `evaluatePolicy` (`allow` / `remind` / `require_approval` / `block`) with decision kind/category/tag identifiers and policy audit.
+- Sidebar policy badges and budget settings; client support for `budget_blocked` status.
+- Deterministic bilingual decision benchmark (`tools/decision-benchmark.mjs`, 16 cases) with precision, recall, evidence accuracy, alternative validity, revision success, interruption cost, token overhead, and task success metrics plus threshold checks.
+- Governance roadmap (`docs/GOVERNANCE-ROADMAP.md`) mapping 12 proposed capabilities to verified DSH host interfaces, with rc.2/rc.5 compatibility caveats.
+
+### Verified
+
+- 125/125 tests pass.
+- `node tools/decision-benchmark.mjs --check` passes (precision/recall/evidence = 1.0 on the included fixture).
+- Governance research verified `tools/pre-execute` (allow/deny/cancel/ask), `ctx.tools.guard`, `agent/pre-step`, `agent.steer`, session log events, and absence of a public transaction-level rollback API in the installed DSH packages.
+
 ## 1.3.0 — 2026-12-22
 
 ### Added

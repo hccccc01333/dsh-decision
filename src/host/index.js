@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_ALLOWLIST } from './config.js'
 import { DecisionStore } from './store.js'
+import { appendAudit, auditSummary } from './audit.js'
+import { evaluatePolicy, loadPolicy } from './policy.js'
 import { runObserver } from './observer.js'
 import { buildChangeSet, buildRevisionText } from './revision.js'
 import { isUserConfirmed } from './deduplicate.js'
@@ -48,8 +50,18 @@ function clipText(value, max) {
   return source.length > max ? `${source.slice(0, max)}…` : source
 }
 
+const AUDIT_TITLE_MAX = 120
+const AUDIT_QUOTE_MAX = 240
+const AUDIT_REASON_MAX = 240
+
+function addAuditEntry(state, entry) {
+  state.audit = appendAudit(state, entry).audit
+  return state.audit
+}
+
 function publicState(state, settings, preferences) {
   const prefs = normalizePreferences(preferences)
+  const audit = Array.isArray(state.audit) ? state.audit : []
   const stage = resolveConversationStage({
     turnCount: state.turnCount,
     historyCount: state.history?.length,
@@ -67,6 +79,9 @@ function publicState(state, settings, preferences) {
     decisions: state.decisions,
     history: state.history.slice(-30),
     revisionHistory: state.revisionHistory.slice(-10),
+    audit: audit.slice(-50),
+    auditSummary: auditSummary(state),
+    policy: state.policy || null,
     pendingRevision: state.pendingRevision
       ? {
           submittedAt: state.pendingRevision.submittedAt,
@@ -81,6 +96,8 @@ function publicState(state, settings, preferences) {
       analysisMode: settings.analysisMode,
       maxCallsPerResponse: settings.maxCallsPerResponse,
       callsThisTurn: state.analysis?.callsThisTurn || 0,
+      budgetUsd: settings.budgetUsd,
+      budgetTokens: settings.budgetTokens,
     },
     stage,
     stagePolicy: policy,
@@ -250,12 +267,37 @@ export function apply(ctx, rawConfig = {}) {
         decision.verificationReason = String(verification.reason ?? '')
         state.history.push(decision)
         state.decisions = state.decisions.filter(item => item.id !== decision.id)
+        addAuditEntry(state, {
+          event: 'decision.verified',
+          status: 'verified',
+          decisionId: decision.id,
+          title: clipText(decision.title, AUDIT_TITLE_MAX),
+          reason: clipText(verification.reason, AUDIT_REASON_MAX),
+          timestamp: decision.updatedAt,
+        })
       } else if (verification.fulfilled === false) {
         decision.status = 'not_followed'
         decision.verificationReason = String(verification.reason ?? '')
+        addAuditEntry(state, {
+          event: 'decision.not_followed',
+          status: 'not_followed',
+          decisionId: decision.id,
+          title: clipText(decision.title, AUDIT_TITLE_MAX),
+          reason: clipText(verification.reason, AUDIT_REASON_MAX),
+          timestamp: decision.updatedAt,
+        })
       } else {
         decision.status = 'applied'
         decision.verificationReason = String(verification.reason ?? '')
+        addAuditEntry(state, {
+          event: 'decision.applied',
+          status: 'applied',
+          pending: true,
+          decisionId: decision.id,
+          title: clipText(decision.title, AUDIT_TITLE_MAX),
+          reason: clipText(verification.reason, AUDIT_REASON_MAX),
+          timestamp: decision.updatedAt,
+        })
       }
     }
     state.pendingRevision = null
@@ -285,14 +327,75 @@ export function apply(ctx, rawConfig = {}) {
     }
   }
 
+  const budgetStatus = state => {
+    const normalized = normalizeUsage(state.usage)
+    const rawTotalTokens = Number(state.usage?.totalTokens)
+    const totalTokens = Number.isFinite(rawTotalTokens) && rawTotalTokens >= 0
+      ? rawTotalTokens
+      : normalized.totalTokens
+    const usage = { ...normalized, totalTokens }
+    const costUsd = estimateCostUsd(usage, store.settings)
+    const budgetUsd = store.settings.budgetUsd
+    const budgetTokens = store.settings.budgetTokens
+    const costExceeded = budgetUsd > 0 && costUsd >= budgetUsd
+    const tokensExceeded = budgetTokens > 0 && usage.totalTokens >= budgetTokens
+    return {
+      exceeded: costExceeded || tokensExceeded,
+      costExceeded,
+      tokensExceeded,
+      costUsd,
+      usage,
+      budgetUsd,
+      budgetTokens,
+    }
+  }
+
   const analyzeOnce = async (session, runtime, { manual = false, snapshot = null } = {}) => {
     const sessionId = String(session.id)
     const state = getState(sessionId)
     const data = snapshot || runtimeSnapshot(runtime)
-    const output = String(data.agentOutput || '').trim()
-    if (output.length < 20) return state
     const source = manual ? 'manual' : (data.source || 'completion')
     const provisional = data.provisional === true
+    const budget = budgetStatus(state)
+    if (budget.exceeded) {
+      const now = Date.now()
+      const usage = { ...budget.usage, costUsd: budget.costUsd }
+      state.usage = usage
+      state.status = 'budget_blocked'
+      state.analysis = {
+        ...state.analysis,
+        generationId: data.generationId,
+        messageId: data.messageId,
+        completedAt: now,
+        model: state.analysis?.model || '',
+        source,
+        provisional,
+        callsThisTurn: runtime.callsThisTurn,
+        inputTokens: 0,
+        outputTokens: 0,
+        costUsd: budget.costUsd,
+        dropped: 0,
+        error: 'BUDGET_EXCEEDED',
+        code: 'BUDGET_EXCEEDED',
+        budgetUsd: budget.budgetUsd,
+        budgetTokens: budget.budgetTokens,
+      }
+      addAuditEntry(state, {
+        event: 'analysis.blocked',
+        status: 'blocked',
+        reason: 'BUDGET_EXCEEDED',
+        budgetUsd: budget.budgetUsd,
+        budgetTokens: budget.budgetTokens,
+        usage,
+        source,
+        generationId: data.generationId,
+        messageId: data.messageId,
+        timestamp: now,
+      })
+      return saveState(state)
+    }
+    const output = String(data.agentOutput || '').trim()
+    if (output.length < 20) return state
     const maxCalls = store.settings.maxCallsPerResponse
     if (!manual && source === 'completion' && runtime.callsThisTurn >= maxCalls) return state
     if (!manual && (source === 'stream' || source === 'plan')) {
@@ -385,8 +488,59 @@ export function apply(ctx, rawConfig = {}) {
         pending: data.planOnly ? [] : pendingFromState(state),
       })
       if (disposed || runtime.runToken !== token || controller.signal.aborted) return state
+      const previousIds = new Set(state.decisions.map(decision => decision.id))
+      const now = Date.now()
+      const workspaceDir = session?.header?.cwd || ''
+      let policyInfo = { policy: null, path: null, error: null }
+      if (workspaceDir) {
+        try {
+          policyInfo = loadPolicy(workspaceDir)
+        } catch (error) {
+          policyInfo = { policy: null, path: null, error: error?.message || String(error) }
+        }
+      }
+      state.policy = {
+        policyId: policyInfo.policy?.id || null,
+        path: policyInfo.path || null,
+        error: policyInfo.error || null,
+        loadedAt: now,
+      }
       state.decisions = personalizeDecisions(result.decisions, preferences)
         .slice(0, store.settings.maxTotalDecisions)
+      for (const decision of state.decisions) {
+        const evaluation = evaluatePolicy(decision, policyInfo.policy)
+        decision.policyAction = evaluation.action
+        decision.policyReasons = evaluation.reasons
+        decision.policyId = evaluation.policyId
+      }
+      for (const decision of state.decisions) {
+        if (previousIds.has(decision.id)) continue
+        addAuditEntry(state, {
+          event: 'decision.detected',
+          status: 'detected',
+          decisionId: decision.id,
+          title: clipText(decision.title, AUDIT_TITLE_MAX),
+          evidence: {
+            quote: clipText(decision.evidence?.quote, AUDIT_QUOTE_MAX),
+            messageId: String(decision.evidence?.messageId || decision.messageId || data.messageId || ''),
+            generationId: String(decision.evidence?.generationId || decision.generationId || data.generationId || ''),
+          },
+          priority: decision.priority,
+          policyAction: decision.policyAction,
+          timestamp: now,
+        })
+        if (policyInfo.policy && decision.policyAction !== 'allow') {
+          addAuditEntry(state, {
+            event: 'policy.evaluated',
+            status: decision.policyAction,
+            decisionId: decision.id,
+            title: clipText(decision.title, AUDIT_TITLE_MAX),
+            policyId: decision.policyId,
+            reasons: Array.isArray(decision.policyReasons) ? decision.policyReasons : [],
+            timestamp: now,
+          })
+        }
+      }
       if (!provisional && !data.planOnly) markVerified(state, result.verifications)
       const callUsage = { ...normalizeUsage(result.usage), calls: 1 }
       state.usage = addUsage(state.usage, callUsage)
@@ -395,13 +549,28 @@ export function apply(ctx, rawConfig = {}) {
       state.status = provisional ? 'analyzing' : 'completed'
       state.analysis = {
         ...state.analysis,
-        completedAt: Date.now(),
+        completedAt: now,
         dropped: result.dropped,
         inputTokens: callUsage.inputTokens,
         outputTokens: callUsage.outputTokens,
         costUsd,
         error: '',
       }
+      addAuditEntry(state, {
+        event: 'analysis.completed',
+        status: provisional ? 'provisional' : 'completed',
+        model: clipText(state.analysis.model, AUDIT_TITLE_MAX),
+        dropped: result.dropped,
+        tokens: callUsage.totalTokens,
+        inputTokens: callUsage.inputTokens,
+        outputTokens: callUsage.outputTokens,
+        costUsd,
+        source,
+        provisional,
+        generationId: data.generationId,
+        messageId: data.messageId,
+        timestamp: now,
+      })
       return saveState(state)
     } catch (error) {
       if (controller.signal.aborted || runtime.runToken !== token) return state
@@ -443,15 +612,21 @@ export function apply(ctx, rawConfig = {}) {
   }
 
   const scheduleAutomatic = (session, runtime, snapshot = null, onFire = null) => {
-    clearTimer(String(session.id))
+    const sessionId = String(session.id)
+    clearTimer(sessionId)
+    const state = getState(sessionId)
+    if (budgetStatus(state).exceeded && state.status === 'budget_blocked') {
+      if (onFire) onFire()
+      return
+    }
     const delay = Math.max(0, store.settings.debounceMs)
     const timer = setTimeout(() => {
-      timers.delete(String(session.id))
+      timers.delete(sessionId)
       if (disposed || !store.settings.enabled) return
       if (onFire) onFire()
       void kick(session, runtime, { manual: false, snapshot })
     }, delay)
-    timers.set(String(session.id), timer)
+    timers.set(sessionId, timer)
   }
 
   ctx.on('session/event', (session, event) => {
@@ -698,6 +873,21 @@ export function apply(ctx, rawConfig = {}) {
           saveState(state)
           throw error
         }
+        addAuditEntry(state, {
+          event: 'revision.submitted',
+          status: 'submitted',
+          changeCount: changeSet.changes.length,
+          changes: changeSet.changes.map(change => ({
+            decisionId: change.decisionId,
+            title: clipText(change.title, AUDIT_TITLE_MAX),
+            previousValues: (change.previousValues || []).map(value => clipText(value, AUDIT_TITLE_MAX)),
+            nextValues: (change.nextValues || []).map(value => clipText(value, AUDIT_TITLE_MAX)),
+          })),
+          hasExtraNote: Boolean(changeSet.extraNote),
+          generationId: changeSet.generationId,
+          messageId: changeSet.messageId,
+          timestamp: Date.now(),
+        })
         state.status = 'applied'
         const saved = saveState(state)
         return jsonResponse({ ok: true, state: publicState(saved, store.settings, preferences), settings: store.settings })
@@ -716,6 +906,16 @@ export function apply(ctx, rawConfig = {}) {
           userModified: false,
           status: 'detected',
         }))
+        addAuditEntry(state, {
+          event: 'decisions.reset',
+          status: 'reset',
+          decisionCount: state.decisions.length,
+          decisions: state.decisions.map(decision => ({
+            decisionId: decision.id,
+            title: clipText(decision.title, AUDIT_TITLE_MAX),
+          })),
+          timestamp: Date.now(),
+        })
         return jsonResponse({ ok: true, state: publicState(saveState(state), store.settings, preferences), settings: store.settings })
       }
       if (path === `${ROUTE_PREFIX}/settings` && request.method === 'POST') {

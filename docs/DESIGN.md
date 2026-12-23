@@ -65,6 +65,15 @@ agent/assistant-stream(start → text-delta chunks → end)
 - `autoOpenSidebar` 从 localStorage 迁移为持久化设置，默认关闭；只有显式开启且阶段策略允许时才自动展开侧栏。
 - 提醒关闭记录保存在 `localStorage` 的 `dsh.decision.reminderDismissed`，最多保留 50 条，避免无限增长。
 
+## 治理基础（1.4）
+
+- **证据导航**：通过 `conversation.chat.assistant-actions` 注册每个助手消息的 `data-dsh-decision-anchor` 按钮；卡片“定位原文”滚动到锚点，消息按钮可打开侧栏。
+- **审计记录**：`src/host/audit.js` 维护每会话最多 200 条审计，记录 `decision.detected`、`analysis.completed`、`analysis.blocked`、`revision.submitted`、`decision.verified`、`decision.not_followed`、`decision.applied`、`policy.evaluated`、`decisions.reset`。`publicState` 暴露最近 50 条与 `auditSummary`；不保存完整聊天记录、额外备注原文或凭证。
+- **硬性预算**：设置 `budgetUsd` / `budgetTokens`（0 表示不限）。`analyzeOnce` 在模型调用前用当前累计用量检查，超限时写入 `status = budget_blocked`、`analysis.code = BUDGET_EXCEEDED` 与 `analysis.blocked` 审计，自动与手动分析均不调用模型。
+- **决策契约**：`src/host/policy.js` 读取工作区 `.dsh-decision.policy.yml` 或 `.json`（最小 YAML 子集，零依赖），按 `kind/category/categories/tag/tags` 与维度评估 `allow/remind/require_approval/block`，结果写入决策的 `policyAction/policyReasons/policyId` 与审计。当前仅为建议性评估，不宣称强制拦截；真正的 `tools/pre-execute` gate 留待 v1.5 集成。
+- **独立评测**：`tools/decision-benchmark.mjs` 使用 16 个中英文合成案例计算 Decision Precision / Recall、Evidence Accuracy、Alternative Validity、Revision Success Rate、Interruption Cost、Token Overhead、Task Success Rate，并支持阈值检查与回放。
+- **路线与宿主核对**：长期路线、12 项能力、已验证宿主接口与未验证限制见 `docs/GOVERNANCE-ROADMAP.md`。
+
 ## 评分
 
 `P = 0.40·I + 0.25·A + 0.20·R + 0.15·U`，各值 0–100，结果保留一位小数。默认按优先级降序展示前 `maxVisibleDecisions` 项。

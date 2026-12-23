@@ -127,6 +127,14 @@ export function sanitizeDecision(raw, context) {
     dimension: ['value', 'preference', 'epistemic', 'practical'].includes(raw?.dimension)
       ? raw.dimension
       : 'practical',
+    kind: text(raw?.kind),
+    category: text(raw?.category),
+    categories: Array.isArray(raw?.categories)
+      ? raw.categories.filter(item => typeof item === 'string' && item.trim()).map(item => item.trim())
+      : [],
+    tags: Array.isArray(raw?.tags)
+      ? raw.tags.filter(item => typeof item === 'string' && item.trim()).map(item => item.trim())
+      : [],
     mode,
     title: text(raw?.title),
     explanation: text(raw?.explanation),

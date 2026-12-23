@@ -35,6 +35,7 @@ export const EXTRACT_SYSTEM = `你是一个独立的 AI 决策观察器。你只
 每个有效决策输出：
 - title：用用户的语言写，简短具体（不超过 16 个汉字），不要用内部术语。
 - dimension：value / preference / epistemic / practical 之一。
+- kind：可选，稳定的英文标识（例如 architecture_change、new_dependency、data_storage），用于决策契约匹配；不确定时可省略。
 - mode：互斥选择用 single，功能范围等非互斥选择用 multiple。
 - explanation：这个选择如何影响结果，一两句话。
 - justification：一句给用户直接读的第一人称说明，称呼用户为“你”。按这个形状写：“我选了 X，因为 Y。如果更看重 Z，W 会给出不同建议。” Y 必须是绑定本次请求的具体理由，不写泛泛理由；最多 60 个汉字（英文最多 30 词）。它只解释当前选择，不是证据，不参与证据校验。
@@ -61,6 +62,7 @@ export const EXTRACT_SYSTEM = `你是一个独立的 AI 决策观察器。你只
     {
       "title": "产品定位",
       "dimension": "value",
+      "kind": "product_positioning",
       "mode": "single",
       "explanation": "选择快速 MVP 会压缩功能范围，优先验证市场。",
       "justification": "我选了快速 MVP，因为你要求先验证市场。如果第一版就要直接售卖，完整商业化产品更合适。",

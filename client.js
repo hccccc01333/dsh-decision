@@ -59,6 +59,13 @@ window.__ModuleLoader__.load({
       return String(value.decisionId)
     }
 
+    function findDecisionAnchor(messageId) {
+      const target = String(messageId || '')
+      if (!target) return null
+      return [...document.querySelectorAll('[data-dsh-decision-anchor]')]
+        .find(element => element.getAttribute('data-dsh-decision-anchor') === target) || null
+    }
+
     const CSS = `
       .dsh-decision-panel{--dsh-border-subtle:var(--dsw-alias-border-l1,rgba(128,128,128,.24));--dsh-border-strong:color-mix(in srgb,var(--dsw-alias-label-secondary,currentColor) 48%,var(--dsw-alias-border-l1,transparent));--dsh-surface-subtle:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.06));--dsh-bg-primary:var(--dsw-alias-bg-base,Canvas);--dsh-text-secondary:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 64%,transparent));--dsh-accent-bg:var(--dsw-alias-link,#2f6fed);--dsh-accent-bg-hover:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 84%,#000);display:flex;flex-direction:column;gap:12px;padding:14px 14px 96px;color:var(--dsw-alias-label-primary,inherit);font-family:inherit;font-size:var(--dsh-content-font-size,13px);line-height:1.55;overflow:auto;height:100%;box-sizing:border-box}
       .dsh-decision-panel *{box-sizing:border-box}
@@ -136,6 +143,8 @@ window.__ModuleLoader__.load({
       .ddp-reminder-btn{appearance:none;border:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.28));background:transparent;color:inherit;border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}
       .ddp-reminder-btn:hover{background:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.09))}
       .ddp-reminder-btn.primary{background:var(--dsw-alias-link,#2f6fed);border-color:transparent;color:#fff;font-weight:600}
+      .ddp-msg-action{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 62%,transparent));font:inherit;font-size:11px;cursor:pointer;padding:2px 6px;border-radius:6px}
+      .ddp-msg-action:hover{color:inherit;background:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.12))}
       @keyframes ddp-pulse{0%,100%{opacity:.45}50%{opacity:1}}
       @media (prefers-reduced-motion:reduce){.ddp-dot{animation:none!important}}
     `
@@ -225,6 +234,7 @@ window.__ModuleLoader__.load({
       not_followed: '未落实',
       dismissed: '已忽略',
       stale: '已过期',
+      budget_blocked: '预算已用尽',
     }
 
     function Badge({ children, tone }) {
@@ -262,7 +272,7 @@ window.__ModuleLoader__.load({
         option.tradeoff ? h('div', { className: 'ddp-option-tradeoff' }, `代价：${option.tradeoff}`) : null))
     }
 
-    function DecisionCard({ decision, edit, dirty, onSelect, onToggleCustom, onCustomText, onEvidence, evidenceOpen, onExplore, exploreOpen }) {
+    function DecisionCard({ decision, edit, dirty, onSelect, onToggleCustom, onCustomText, onEvidence, onJump, evidenceOpen, onExplore, exploreOpen }) {
       const selectedIds = edit.optionIds || []
       const edited = isChanged(edit, decision)
       const statusLabel = STATUS_LABEL[decision.status] || ''
@@ -278,6 +288,9 @@ window.__ModuleLoader__.load({
         h('div', { className: 'ddp-card-title' }, decision.title),
         h('div', { className: 'ddp-actions' },
           statusLabel ? h(Badge, { tone: decision.status }, statusLabel) : null,
+          decision.policyAction === 'block' ? h(Badge, { tone: 'error' }, '策略禁止') : null,
+          decision.policyAction === 'require_approval' ? h(Badge, { tone: 'default' }, '策略需确认') : null,
+          decision.policyAction === 'remind' ? h(Badge, { tone: 'default' }, '策略提醒') : null,
           decision.status === 'not_followed' ? h(Badge, { tone: 'error' }, '未落实') : null)),
       decision.explanation ? h('p', { className: 'ddp-explain' }, decision.explanation) : null,
       decision.justification ? h('p', { className: 'ddp-justify' }, decision.justification) : null,
@@ -310,6 +323,12 @@ window.__ModuleLoader__.load({
         decision.mode === 'multiple' ? h('div', { className: 'ddp-option-tradeoff' }, '可多选；未选中的能力会被排除。') : null),
       h('div', { className: 'ddp-meta' },
         h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => onEvidence(decision) }, `原文证据 · ${DIMENSION_LABEL[decision.dimension] || '执行'}`),
+        h('button', {
+          type: 'button',
+          className: 'ddp-btn ghost',
+          onClick: () => onJump?.(decision),
+          title: '滚动到原回答所在消息',
+        }, '定位原文'),
         decision.explorationQuestion ? h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => onExplore(decision) }, '探索此决策') : null,
         h('span', { className: 'ddp-history' }, priorityLabel),
       ),
@@ -358,6 +377,11 @@ window.__ModuleLoader__.load({
           h('label', { className: 'ddp-field' }, '输出价 $/百万 Token（可选）',
             h('input', { className: 'ddp-input', type: 'number', min: 0, step: '0.01', value: draft.outputPricePerMillion ?? 0, onChange: event => set('outputPricePerMillion', Number(event.target.value)) }))),
         h('div', { className: 'ddp-row' },
+          h('label', { className: 'ddp-field' }, '总费用预算 USD（0 不限）',
+            h('input', { className: 'ddp-input', type: 'number', min: 0, step: '0.01', value: draft.budgetUsd ?? 0, onChange: event => set('budgetUsd', Number(event.target.value)) })),
+          h('label', { className: 'ddp-field' }, '总 Token 预算（0 不限）',
+            h('input', { className: 'ddp-input', type: 'number', min: 0, step: '1000', value: draft.budgetTokens ?? 0, onChange: event => set('budgetTokens', Number(event.target.value)) }))),
+        h('div', { className: 'ddp-row' },
           h('label', { className: 'ddp-field' }, '观察器 Provider（留空跟随会话）',
             h('input', { className: 'ddp-input', value: draft.provider || '', placeholder: 'deepseek-official', onChange: event => set('provider', event.target.value) })),
           h('label', { className: 'ddp-field' }, '观察器 Model（留空跟随会话）',
@@ -382,6 +406,8 @@ window.__ModuleLoader__.load({
               minNewCharacters: draft.minNewCharacters ?? 800,
               inputPricePerMillion: draft.inputPricePerMillion ?? 0,
               outputPricePerMillion: draft.outputPricePerMillion ?? 0,
+              budgetUsd: draft.budgetUsd ?? 0,
+              budgetTokens: draft.budgetTokens ?? 0,
               provider: draft.provider || '',
               model: draft.model || '',
               reminderMode: draft.reminderMode || 'ask',
@@ -507,6 +533,17 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'ddp-reminder-btn', onClick: () => dismiss(view.key) }, '稍后')))
     }
 
+    function MessageAnchorAction({ messageId, open }) {
+      if (!messageId) return null
+      return h('button', {
+        type: 'button',
+        className: 'ddp-msg-action',
+        'data-dsh-decision-anchor': messageId,
+        title: '打开 Decision 侧栏',
+        onClick: open,
+      }, 'Decision')
+    }
+
     function DecisionPanel({ sessionId }) {
       const [payload, setPayload] = useState(null)
       const [loading, setLoading] = useState(true)
@@ -588,6 +625,16 @@ window.__ModuleLoader__.load({
         [decisions, edits],
       )
       const hasSubmit = changedCount > 0 || extraNote.trim().length > 0
+
+      const jumpEvidence = decision => {
+        const anchor = findDecisionAnchor(decision?.evidence?.messageId)
+        if (!anchor) {
+          setNotice('未在当前可见消息中找到原文定位点（可能来自计划段或已被折叠）。')
+          return
+        }
+        anchor.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+        setNotice('已定位到原文消息。')
+      }
 
       useEffect(() => {
         if (!payload || !sessionId) return
@@ -734,6 +781,8 @@ window.__ModuleLoader__.load({
           ? '修改已提交，等待 Agent 落实'
           : status === 'error'
             ? '分析失败'
+            : status === 'budget_blocked'
+              ? '已达费用或 Token 预算，观察已暂停'
             : decisions.length > 0
               ? `当前回答分析完成 · ${decisions.length} 项`
               : '当前没有重要隐性决策'
@@ -771,6 +820,7 @@ window.__ModuleLoader__.load({
           onToggleCustom: toggleCustom,
           onCustomText: setCustomText,
           onEvidence: item => setEvidence(previous => ({ ...previous, [item.id]: !previous[item.id] })),
+          onJump: jumpEvidence,
           evidenceOpen: Boolean(evidence[decision.id]),
           onExplore: item => setExplore(previous => ({ ...previous, [item.id]: !previous[item.id] })),
           exploreOpen: Boolean(explore[decision.id]),
@@ -846,6 +896,15 @@ window.__ModuleLoader__.load({
           saveSettings: patch => request('settings', { body: patch }).then(payload => payload.settings),
         }),
       }, DecisionReminder))
+
+      ctx.slots.inject('conversation.chat.assistant-actions', () => ctx.slots.register({
+        name: 'conversation.chat.assistant-actions',
+        id: 'dsh-decision.anchor',
+        order: 120,
+        inject: sessionId => ({
+          open: () => ctx.sidebarRight?.openTabIn?.(sessionId, KIND),
+        }),
+      }, MessageAnchorAction))
 
       // Open the panel once per analysed generation so new implicit decisions
       // are visible without requiring the user to hunt for the sidebar entry.

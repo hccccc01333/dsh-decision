@@ -399,6 +399,64 @@ test('visible todo plan triggers a plan-scoped observation', async () => {
   }
 })
 
+test('workspace decision policy annotates decisions and writes policy audit', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const workspace = path.join(dir, 'workspace')
+  fs.mkdirSync(workspace, { recursive: true })
+  fs.writeFileSync(path.join(workspace, '.dsh-decision.policy.yml'), [
+    'decision_policy:',
+    '  id: project-rules',
+    '  prohibited:',
+    '    - architecture_change',
+    '  require_approval:',
+    '    - new_dependency',
+    '',
+  ].join('\n'), 'utf8')
+  const reply = JSON.stringify({
+    decisions: [{
+      title: '技术架构',
+      dimension: 'practical',
+      kind: 'architecture_change',
+      mode: 'single',
+      explanation: '决定前端实现方式。',
+      options: [
+        { label: 'React Web', isDefault: true },
+        { label: 'Vue Web', isDefault: false },
+      ],
+      evidenceQuote: '数据先放云端数据库',
+      scores: { impact: 85, autonomy: 90, revisionCost: 70, uncertainty: 50 },
+    }],
+    verifications: [],
+  })
+  const harness = makeHarness(dir, [reply])
+  harness.session.header = { cwd: workspace }
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2, type: 'user/message', surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    harness.emit({
+      seq: 3, type: 'assistant/message', surfaceOp: 'append',
+      data: {
+        turn: 1, step: 1,
+        message: { id: 'a1', role: 'assistant', content: [{ type: 'text', text: '数据先放云端数据库，后面再考虑本地化和跨平台方案。' }] },
+      },
+    })
+    harness.emit({ seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'done' } } })
+    await wait(120)
+    const response = await harness.call('/session', { query: { sessionId: 's1' } })
+    const payload = await response.json()
+    assert.equal(payload.state.decisions[0].policyAction, 'block')
+    assert.ok(payload.state.decisions[0].policyReasons.includes('prohibited:architecture_change'))
+    assert.equal(payload.state.policy.policyId, 'project-rules')
+    assert.ok(payload.state.audit.some(entry => entry.event === 'policy.evaluated' && entry.status === 'block'))
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('maxCallsPerResponse=1 reserves the only call for final completion', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
   const harness = makeHarness(dir, [firstReply], {

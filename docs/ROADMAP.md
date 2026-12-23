@@ -1,5 +1,15 @@
 # Roadmap Status — 1.1.0
 
+## V1.4 — 决策治理基础
+
+- [x] 证据导航：助手消息锚点与卡片“定位原文”
+- [x] 持久化审计记录（200 条上限）与 `auditSummary`
+- [x] 硬性费用 / Token 预算（`budgetUsd` / `budgetTokens`）
+- [x] 决策契约 `.dsh-decision.policy.yml` 解析与建议性评估
+- [x] 中英文决策基准与阈值检查
+- [x] 治理路线与宿主能力核对（`docs/GOVERNANCE-ROADMAP.md`）
+- [ ] 桌面端真实点击级 E2E（当前为 Web/CDP 冒烟与 Host 集成）
+
 ## V1.3 — 提醒式交互与用户自选
 
 - [x] `shell.overlay` 提醒入口与首次询问获准

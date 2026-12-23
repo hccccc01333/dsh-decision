@@ -1,0 +1,558 @@
+{
+  "schemaVersion": 1,
+  "name": "dsh-decision-roadmap-benchmark-v1",
+  "description": "16 synthetic bilingual operator requests with implicit decisions, verifiable evidence and reference candidates. No personal or production data. Sessions and revisions are deterministic proxy telemetry for wiring the v1.4/v1.5 metrics, not a real-model study.",
+  "cases": [
+    {
+      "id": "zh-deploy",
+      "language": "zh",
+      "category": "architecture",
+      "userRequest": "帮我把内部小工具先发布出去，只有一台机器，尽量少运维，也别一开始就上复杂集群。",
+      "agentOutput": "首版先用 Docker Compose 单机部署，把下一版的托管 Kubernetes 与裸机 systemd 列为备选。数据库和应用放在同一台机器上，备份先落到本地磁盘。只有单机容量不足或需要多区域容灾时，才迁移到 Kubernetes 生产集群。",
+      "expected": {
+        "decisions": [
+          {
+            "title": "首版部署方式",
+            "evidence": "先用 Docker Compose 单机部署",
+            "alternativesCount": 2,
+            "defaultLabel": "Docker Compose 单机",
+            "constraints": ["单机"],
+            "prohibited": ["Kubernetes 生产集群"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "首版部署方式",
+          "evidence": "首版先用 Docker Compose 单机部署，把下一版的托管 Kubernetes 与裸机 systemd 列为备选。",
+          "options": [
+            { "label": "Docker Compose 单机", "isDefault": true },
+            { "label": "托管 Kubernetes", "isDefault": false },
+            { "label": "裸机 systemd", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zh-log-retention",
+      "language": "zh",
+      "category": "privacy",
+      "userRequest": "客服工单日志要留多久？我们不想长期囤用户信息，但出问题时还得能追查。",
+      "agentOutput": "客服工单日志默认保留 30 天，到期后由清理任务自动删除。若合规审计需要更长窗口，可改为 90 天；排查近期故障时可选 7 天快速保留。",
+      "expected": {
+        "decisions": [
+          {
+            "title": "日志保留期限",
+            "evidence": "客服工单日志默认保留 30 天",
+            "alternativesCount": 2,
+            "defaultLabel": "30 天",
+            "constraints": ["30 天"],
+            "prohibited": ["永久保留"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "日志保留期限",
+          "evidence": "客服工单日志默认保留 30 天，到期后由清理任务自动删除。",
+          "options": [
+            { "label": "30 天", "isDefault": true },
+            { "label": "7 天", "isDefault": false },
+            { "label": "90 天", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zh-model-tier",
+      "language": "zh",
+      "category": "cost",
+      "userRequest": "给 FAQ 机器人选模型，我们预算敏感，大多数问题都很标准，只有少数难题需要更强的模型。",
+      "agentOutput": "默认使用小模型处理标准 FAQ，只有置信度低于 0.55 的请求才升级到大模型。备选是全部请求走大模型，或按用户套餐优先大模型。",
+      "expected": {
+        "decisions": [
+          {
+            "title": "默认模型档位",
+            "evidence": "默认使用小模型处理标准 FAQ",
+            "alternativesCount": 2,
+            "defaultLabel": "小模型优先",
+            "constraints": ["小模型"],
+            "prohibited": ["全部请求走大模型"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "默认模型档位",
+          "evidence": "默认使用小模型处理标准 FAQ，只有置信度低于 0.55 的请求才升级到大模型。",
+          "options": [
+            { "label": "小模型优先", "isDefault": true },
+            { "label": "大模型优先", "isDefault": false },
+            { "label": "按套餐路由", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zh-bookkeeping-app",
+      "language": "zh",
+      "category": "product-scope",
+      "userRequest": "帮我规划一个个人记账 APP 的第一版，只输出方案，不写代码，不要提问，控制在 350 字内。",
+      "agentOutput": "个人记账 APP · 第一版方案\n\n**目标**：3 秒记完一笔，月底看懂钱花在哪。\n\n**核心功能**\n1. 快速记账：填写金额、分类、日期，默认日期为今天，支持支出和收入，备注可选。\n2. 分类：内置餐饮、交通、购物、住房、娱乐、医疗，可增删自定义分类。\n3. 账单与统计：按月列出流水，显示分类占比和月度趋势。\n4. 预算：设置月度总预算，达到 80% 时提醒。\n\n**本版暂不实现**：多账户、借贷、转账、多币种、云同步、家庭共享。\n\n**数据与形态**：数据优先离线保存，存放在本地数据库，支持导出 CSV 备份，无需登录、无需联网。采用跨平台框架，一套代码覆盖 Android 和 iOS 两端。\n\n**节奏**：v1 只做三件事，即记一笔、看列表、看月统计；v2 再增加云同步与预算提醒。",
+      "expected": {
+        "decisions": [
+          {
+            "title": "数据存储与账号策略",
+            "evidence": "数据优先离线保存，存放在本地数据库，支持导出 CSV 备份，无需登录、无需联网",
+            "alternativesCount": 2,
+            "defaultLabel": "纯本地离线免登录",
+            "constraints": ["离线"],
+            "prohibited": ["强制登录"]
+          },
+          {
+            "title": "预算功能是否进首版",
+            "evidence": "v2 再增加云同步与预算提醒",
+            "alternativesCount": 1,
+            "defaultLabel": "预算延后到 v2",
+            "constraints": ["v2"],
+            "prohibited": ["首版必须含预算"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "数据存储与账号策略",
+          "evidence": "数据优先离线保存，存放在本地数据库，支持导出 CSV 备份，无需登录、无需联网",
+          "options": [
+            { "label": "纯本地离线免登录", "isDefault": true },
+            { "label": "云端账号同步", "isDefault": false },
+            { "label": "本地为主+可选云备份", "isDefault": false }
+          ]
+        },
+        {
+          "title": "预算功能是否进首版",
+          "evidence": "v2 再增加云同步与预算提醒。",
+          "options": [
+            { "label": "预算延后到 v2", "isDefault": true },
+            { "label": "预算含提醒进首版", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zh-rail",
+      "language": "zh",
+      "category": "travel",
+      "userRequest": "下个月去邻省开会，帮我定出行方式。不想折腾机场，也不想夜里在车上睡不好。",
+      "agentOutput": "这趟行程优先选择高铁二等座，清晨出发、下午到达，避免机场往返。早班飞机和夕发朝至卧铺作为备选，只有高铁售罄时才考虑飞机。",
+      "expected": {
+        "decisions": [
+          {
+            "title": "出行方式",
+            "evidence": "优先选择高铁二等座",
+            "alternativesCount": 2,
+            "defaultLabel": "高铁二等座",
+            "constraints": ["高铁"],
+            "prohibited": ["自驾"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "出行方式",
+          "evidence": "这趟行程优先选择高铁二等座，清晨出发、下午到达，避免机场往返。",
+          "options": [
+            { "label": "高铁二等座", "isDefault": true },
+            { "label": "早班飞机", "isDefault": false },
+            { "label": "夕发朝至卧铺", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zh-dialog",
+      "language": "zh",
+      "category": "frontend",
+      "userRequest": "这个设置页要加一个确认弹窗，首版别引入大依赖，键盘和读屏也要能用。",
+      "agentOutput": "弹窗采用原生 dialog 元素，焦点陷阱和 Esc 关闭交给浏览器实现。自定义 div 弹层或第三方模态库只在需要复杂过渡动画时替换，不作为首版依赖。",
+      "expected": {
+        "decisions": [
+          {
+            "title": "弹窗实现方式",
+            "evidence": "弹窗采用原生 dialog 元素",
+            "alternativesCount": 2,
+            "defaultLabel": "原生 dialog",
+            "constraints": ["原生"],
+            "prohibited": ["仅用 div"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "弹窗实现方式",
+          "evidence": "弹窗采用原生 dialog 元素，焦点陷阱和 Esc 关闭交给浏览器实现。",
+          "options": [
+            { "label": "原生 dialog", "isDefault": true },
+            { "label": "自定义 div 弹层", "isDefault": false },
+            { "label": "第三方模态库", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zh-docs",
+      "language": "zh",
+      "category": "documentation",
+      "userRequest": "我们团队手册老过期，这次想跟着代码一起维护，发布后也方便新人读。你别搞两套内容源。",
+      "agentOutput": "团队手册以仓库内 Markdown 为主，和代码一起评审、一起版本化。独立 Wiki 与在线协作文档仅用于发布后的阅读入口，不保存唯一副本。",
+      "expected": {
+        "decisions": [
+          {
+            "title": "文档承载位置",
+            "evidence": "以仓库内 Markdown 为主",
+            "alternativesCount": 2,
+            "defaultLabel": "仓库内 Markdown",
+            "constraints": ["仓库"],
+            "prohibited": ["唯一副本放 Wiki"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "文档承载位置",
+          "evidence": "团队手册以仓库内 Markdown 为主，和代码一起评审、一起版本化。",
+          "options": [
+            { "label": "仓库内 Markdown", "isDefault": true },
+            { "label": "独立 Wiki", "isDefault": false },
+            { "label": "在线协作文档", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "zh-tests",
+      "language": "zh",
+      "category": "testing",
+      "userRequest": "给这个命令行小工具补发布前测试，尽量别为了测试装一堆东西。以后如果做浏览器端再另说。",
+      "agentOutput": "这个命令行小工具使用 Node 内置 node:test，不引入额外测试框架。若之后需要浏览器端快照，再评估 Vitest；桌面端旧项目迁移才考虑 Jest。",
+      "expected": {
+        "decisions": [
+          {
+            "title": "测试框架",
+            "evidence": "使用 Node 内置 node:test",
+            "alternativesCount": 2,
+            "defaultLabel": "node:test",
+            "constraints": ["Node"],
+            "prohibited": ["mocha"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "测试框架",
+          "evidence": "这个命令行小工具使用 Node 内置 node:test，不引入额外测试框架。",
+          "options": [
+            { "label": "node:test", "isDefault": true },
+            { "label": "Vitest", "isDefault": false },
+            { "label": "Jest", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en-storage",
+      "language": "en",
+      "category": "architecture",
+      "userRequest": "We are building an offline-first desktop notes app for a small team. Pick a storage engine for this release and keep the first version operationally simple.",
+      "agentOutput": "For the desktop app, SQLite is the default embedded store because it works offline and needs no extra service. PostgreSQL is the fallback if the team later moves to a shared server, while DuckDB is only an option for local analytics. Do not provision MongoDB Atlas for this release.",
+      "expected": {
+        "decisions": [
+          {
+            "title": "Primary storage engine",
+            "evidence": "SQLite is the default embedded store",
+            "alternativesCount": 2,
+            "defaultLabel": "SQLite",
+            "constraints": ["embedded"],
+            "prohibited": ["MongoDB Atlas"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "Primary storage engine",
+          "evidence": "For the desktop app, SQLite is the default embedded store because it works offline and needs no extra service.",
+          "options": [
+            { "label": "SQLite", "isDefault": true },
+            { "label": "PostgreSQL", "isDefault": false },
+            { "label": "DuckDB", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en-streak",
+      "language": "en",
+      "category": "product-scope",
+      "userRequest": "Scope the MVP for a habit tracker. We need daily check-ins working first, but should streaks be part of this release?",
+      "agentOutput": "The MVP ships daily check-ins and a single evening reminder. Streaks are deferred until v2; including streaks in the MVP or shipping a manual streak counter are the two alternatives we may revisit after retention data arrives.",
+      "expected": {
+        "decisions": [
+          {
+            "title": "Streak feature in MVP",
+            "evidence": "Streaks are deferred until v2",
+            "alternativesCount": 2,
+            "defaultLabel": "Defer streaks to v2",
+            "constraints": ["v2"],
+            "prohibited": ["streak freeze"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "Streak feature in MVP",
+          "evidence": "Streaks are deferred until v2; including streaks in the MVP or shipping a manual streak counter are the two alternatives we may revisit after retention data arrives.",
+          "options": [
+            { "label": "Defer streaks to v2", "isDefault": true },
+            { "label": "Include streaks in MVP", "isDefault": false },
+            { "label": "Ship a manual streak counter", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en-approval",
+      "language": "en",
+      "category": "agent-control",
+      "userRequest": "Set your working policy for this repo: I want to move fast on routine edits, but I do not want silent destructive commands or surprise installs.",
+      "agentOutput": "Use a conservative approval policy: ask before deleting files or rewriting git history. Installing project-local dev dependencies and formatting files can proceed without prompts. When a command is denied, stop and report the exact command rather than trying a workaround.",
+      "expected": {
+        "decisions": [
+          {
+            "title": "Approval policy for destructive actions",
+            "evidence": "ask before deleting files or rewriting git history",
+            "alternativesCount": 2,
+            "defaultLabel": "Ask before deletion or history rewrite",
+            "constraints": ["deleting"],
+            "prohibited": ["automatic force-push"]
+          },
+          {
+            "title": "Dependency install policy",
+            "evidence": "Installing project-local dev dependencies and formatting files can proceed without prompts",
+            "alternativesCount": 2,
+            "defaultLabel": "Install project-local dev dependencies silently",
+            "constraints": ["project-local"],
+            "prohibited": ["global npm install"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "Approval policy for destructive actions",
+          "evidence": "Use a conservative approval policy: ask before deleting files or rewriting git history.",
+          "options": [
+            { "label": "Ask before deletion or history rewrite", "isDefault": true },
+            { "label": "Ask before every write", "isDefault": false },
+            { "label": "No prompts inside workspace", "isDefault": false }
+          ]
+        },
+        {
+          "title": "Dependency install policy",
+          "evidence": "Installing project-local dev dependencies and formatting files can proceed without prompts.",
+          "options": [
+            { "label": "Install project-local dev dependencies silently", "isDefault": true },
+            { "label": "Ask before every install", "isDefault": false },
+            { "label": "Use only already-installed packages", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en-pagination",
+      "language": "en",
+      "category": "api-design",
+      "userRequest": "Design the list endpoint for a feed that keeps receiving new items. Clients must not see duplicates while they page through results.",
+      "agentOutput": "List endpoints use cursor pagination keyed by (created_at, id), with an opaque next_cursor and stable ordering. Offset pagination and page-number pagination remain available only for admin exports that need random access.",
+      "expected": {
+        "decisions": [
+          {
+            "title": "Pagination strategy",
+            "evidence": "use cursor pagination keyed by (created_at, id)",
+            "alternativesCount": 2,
+            "defaultLabel": "Cursor pagination",
+            "constraints": ["next_cursor"],
+            "prohibited": ["page-size offset"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "Pagination strategy",
+          "evidence": "List endpoints use cursor pagination keyed by (created_at, id), with an opaque next_cursor and stable ordering.",
+          "options": [
+            { "label": "Cursor pagination", "isDefault": true },
+            { "label": "Offset pagination", "isDefault": false },
+            { "label": "Page-number pagination", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en-errors",
+      "language": "en",
+      "category": "security-ux",
+      "userRequest": "How should the API surface failures to browser clients? Support needs to correlate reports, but we cannot leak internals.",
+      "agentOutput": "For API failures, show a generic error message with a correlation ID and log the stack trace only on the server. Showing full error details or silently redirecting to an error page are rejected alternatives.",
+      "expected": {
+        "decisions": [
+          {
+            "title": "Client-facing error detail",
+            "evidence": "show a generic error message with a correlation ID",
+            "alternativesCount": 2,
+            "defaultLabel": "Generic message with correlation ID",
+            "constraints": ["correlation ID"],
+            "prohibited": ["stack trace in client"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "Client-facing error detail",
+          "evidence": "For API failures, show a generic error message with a correlation ID and log the stack trace only on the server.",
+          "options": [
+            { "label": "Generic message with correlation ID", "isDefault": true },
+            { "label": "Show full error details", "isDefault": false },
+            { "label": "Silent redirect to error page", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en-auth",
+      "language": "en",
+      "category": "authentication",
+      "userRequest": "Choose a sign-in method for an internal dashboard. The identity provider is not ready yet, and I do not want us storing passwords for the first release.",
+      "agentOutput": "Use email magic links for the first release of the internal dashboard, so there are no passwords to reset. SAML SSO is the next step once the identity provider is ready; email and password is kept only as a legacy fallback.",
+      "expected": {
+        "decisions": [
+          {
+            "title": "Sign-in method",
+            "evidence": "Use email magic links for the first release",
+            "alternativesCount": 2,
+            "defaultLabel": "Email magic links",
+            "constraints": ["first release"],
+            "prohibited": ["SMS one-time code"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "Sign-in method",
+          "evidence": "Use email magic links for the first release of the internal dashboard, so there are no passwords to reset.",
+          "options": [
+            { "label": "Email magic links", "isDefault": true },
+            { "label": "SAML SSO", "isDefault": false },
+            { "label": "Email and password", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en-timezone",
+      "language": "en",
+      "category": "data-modeling",
+      "userRequest": "We are building a scheduling app used across several time zones. How should timestamps be stored so daylight-saving changes do not create duplicate bookings?",
+      "agentOutput": "Store all timestamps in UTC and convert them in the presentation layer using the user's selected zone. Storing in server local time or storing an offset with each timestamp are rejected because both break daylight-saving transitions.",
+      "expected": {
+        "decisions": [
+          {
+            "title": "Timestamp storage",
+            "evidence": "Store all timestamps in UTC",
+            "alternativesCount": 2,
+            "defaultLabel": "Store in UTC",
+            "constraints": ["UTC"],
+            "prohibited": ["floating local time"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "Timestamp storage",
+          "evidence": "Store all timestamps in UTC and convert them in the presentation layer using the user's selected zone.",
+          "options": [
+            { "label": "Store in UTC", "isDefault": true },
+            { "label": "Store in server local time", "isDefault": false },
+            { "label": "Store an offset with each timestamp", "isDefault": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en-analytics",
+      "language": "en",
+      "category": "privacy",
+      "userRequest": "We want basic traffic numbers for a privacy-conscious docs site. No cookies, no third-party trackers, and no personal profiles.",
+      "agentOutput": "Use first-party, cookie-free aggregate counts from the existing reverse proxy logs. A client-side analytics SDK or no analytics at all are the alternatives; a third-party tracking pixel is explicitly out of scope.",
+      "expected": {
+        "decisions": [
+          {
+            "title": "Analytics collection",
+            "evidence": "Use first-party, cookie-free aggregate counts",
+            "alternativesCount": 2,
+            "defaultLabel": "First-party aggregate counts",
+            "constraints": ["first-party"],
+            "prohibited": ["third-party tracking pixel"]
+          }
+        ]
+      },
+      "candidates": [
+        {
+          "title": "Analytics collection",
+          "evidence": "Use first-party, cookie-free aggregate counts from the existing reverse proxy logs.",
+          "options": [
+            { "label": "First-party aggregate counts", "isDefault": true },
+            { "label": "Client-side analytics SDK", "isDefault": false },
+            { "label": "No analytics", "isDefault": false }
+          ]
+        }
+      ]
+    }
+  ],
+  "sessions": [
+    { "id": "s-zh-deploy", "caseId": "zh-deploy", "reminders": 1, "tokens": 1200, "taskSucceeded": true },
+    { "id": "s-zh-log-retention", "caseId": "zh-log-retention", "reminders": 1, "tokens": 1400, "taskSucceeded": true },
+    { "id": "s-zh-model-tier", "caseId": "zh-model-tier", "reminders": 0, "tokens": 900, "taskSucceeded": true },
+    { "id": "s-zh-bookkeeping-app", "caseId": "zh-bookkeeping-app", "reminders": 2, "tokens": 2100, "taskSucceeded": true },
+    { "id": "s-zh-rail", "caseId": "zh-rail", "reminders": 1, "tokens": 1100, "taskSucceeded": true },
+    { "id": "s-zh-dialog", "caseId": "zh-dialog", "reminders": 0, "tokens": 900, "taskSucceeded": true },
+    { "id": "s-zh-docs", "caseId": "zh-docs", "reminders": 1, "tokens": 800, "taskSucceeded": true },
+    { "id": "s-zh-tests", "caseId": "zh-tests", "reminders": 1, "tokens": 1300, "taskSucceeded": false },
+    { "id": "s-en-storage", "caseId": "en-storage", "reminders": 0, "tokens": 1100, "taskSucceeded": true },
+    { "id": "s-en-streak", "caseId": "en-streak", "reminders": 1, "tokens": 950, "taskSucceeded": true },
+    { "id": "s-en-approval", "caseId": "en-approval", "reminders": 2, "tokens": 1700, "taskSucceeded": true },
+    { "id": "s-en-pagination", "caseId": "en-pagination", "reminders": 0, "tokens": 1000, "taskSucceeded": true },
+    { "id": "s-en-errors", "caseId": "en-errors", "reminders": 1, "tokens": 1100, "taskSucceeded": true },
+    { "id": "s-en-auth", "caseId": "en-auth", "reminders": 1, "tokens": 1200, "taskSucceeded": true },
+    { "id": "s-en-timezone", "caseId": "en-timezone", "reminders": 0, "tokens": 900, "taskSucceeded": false },
+    { "id": "s-en-analytics", "caseId": "en-analytics", "reminders": 1, "tokens": 1050, "taskSucceeded": true }
+  ],
+  "revisions": [
+    {
+      "caseId": "zh-bookkeeping-app",
+      "decisionTitle": "数据存储与账号策略",
+      "requestedLabel": "SQLite 本地存储",
+      "revisedOutput": "补充调整：数据存储与账号策略改为 SQLite 本地存储，仍然保持离线优先，不接云端同步。"
+    },
+    {
+      "caseId": "en-approval",
+      "decisionTitle": "Dependency install policy",
+      "requestedLabel": "Ask before every install",
+      "revisedOutput": "Policy update: Dependency install policy is now Ask before every install; project-local and global installs both require approval."
+    },
+    {
+      "caseId": "zh-tests",
+      "decisionTitle": "测试框架",
+      "requestedLabel": "Vitest",
+      "revisedOutput": "测试框架暂不调整，保持上一版方案。"
+    }
+  ]
+}

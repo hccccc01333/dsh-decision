@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { normalizeSettings, resolveStateDir } from './config.js'
 import { normalizeJustification } from './validate.js'
+import { AUDIT_LIMIT } from './audit.js'
 
 /** 1.1 sessions predate `justification`; fill it in without touching other fields. */
 function withJustification(decision) {
@@ -35,6 +36,7 @@ export function emptySession(sessionId) {
     decisions: [],
     history: [],
     revisionHistory: [],
+    audit: [],
     pendingRevision: null,
     usage: {
       calls: 0,
@@ -101,13 +103,22 @@ export class DecisionStore {
       decisions: Array.isArray(value.decisions) ? value.decisions.map(withJustification) : [],
       history: Array.isArray(value.history) ? value.history.map(withJustification) : [],
       revisionHistory: Array.isArray(value.revisionHistory) ? value.revisionHistory : [],
+      audit: Array.isArray(value.audit)
+        ? value.audit.filter(entry => entry && typeof entry === 'object').slice(-AUDIT_LIMIT)
+        : [],
       usage: value.usage && typeof value.usage === 'object' ? value.usage : emptySession(sessionId).usage,
       analysis: { ...emptySession(sessionId).analysis, ...(value.analysis || {}) },
     }
   }
 
   saveSession(state) {
-    const next = { ...state, updatedAt: Date.now() }
+    const next = {
+      ...state,
+      audit: Array.isArray(state.audit)
+        ? state.audit.filter(entry => entry && typeof entry === 'object').slice(-AUDIT_LIMIT)
+        : [],
+      updatedAt: Date.now(),
+    }
     writeJsonAtomic(this.sessionFile(next.sessionId), next)
     return next
   }

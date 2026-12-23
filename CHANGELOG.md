@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0 — 2026-12-24
+
+### Added
+
+- Decision Preview (execution-time prediction): opt-in `previewEnabled` triggers a preview model call on user messages before the assistant answer, predicts 2–6 likely decisions with alternatives, justification, confidence and scores, stores the result in `state.preview`, and shows an inferred-decision section in the sidebar.
+- Adaptive Intervention: `evaluateIntervention` implements `U = P_m * L_m - C_i - C_d`; each decision gets `decision.intervention = { utility, action, threshold, components }`; reminder selection prefers `block` / `require_approval` and suppresses low-utility reminders.
+- New settings: `previewEnabled` (default false), `interruptionCost` (20), `confirmationDelayCost` (5), `interventionThreshold` (0); all exposed in the sidebar settings panel.
+- Preview audit event `preview.created` and preview usage added to the shared hard budget.
+- New tests for preview parsing/normalization, intervention utility and host preview lifecycle; full suite 138/138.
+
+### Notes
+
+- Preview is explicitly marked as inference (`推断`), not evidence-backed fact; displayed decision cards still require verbatim evidence.
+- v1.5 P0 capabilities now include Contract evaluation, deterministic constraint checks, Decision Gate, Decision Preview and Adaptive Intervention. Decision Drift remains v2.0.
+
 ## 1.4.0 — 2026-12-23
 
 ### Added

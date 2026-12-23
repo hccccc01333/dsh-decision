@@ -9,6 +9,8 @@
 - [x] 中英文决策基准与阈值检查
 - [x] 治理路线与宿主能力核对（`docs/GOVERNANCE-ROADMAP.md`）
 - [x] v1.5 起步：`tools/pre-execute` Decision Gate（deny / ask / allow）与策略规则映射
+- [x] v1.5 Decision Preview：`previewEnabled`、预判解析、侧栏推断区与 `preview.created` 审计
+- [x] v1.5 Adaptive Intervention：`U = P_m × L_m - C_i - C_d` 与提醒候选筛选
 - [ ] 桌面端真实点击级 E2E（当前为 Web/CDP 冒烟与 Host 集成）
 
 ## V1.3 — 提醒式交互与用户自选

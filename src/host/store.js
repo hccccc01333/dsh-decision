@@ -38,6 +38,7 @@ export function emptySession(sessionId) {
     revisionHistory: [],
     audit: [],
     pendingRevision: null,
+    preview: null,
     usage: {
       calls: 0,
       inputTokens: 0,

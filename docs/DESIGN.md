@@ -81,6 +81,13 @@ agent/assistant-stream(start → text-delta chunks → end)
 - 设置 `gateEnabled` 默认开启；没有工作区策略文件时监听器完全透传。门控结果写入 `gate.blocked` / `gate.approval_requested` 审计，不记录工具参数。
 - Decision Preview、自适应干预与漂移检测仍属于 v1.5/v2.0 的后续实现范围。
 
+## Decision Preview 与 Adaptive Intervention（1.5）
+
+- `previewEnabled` 默认关闭。开启后，用户消息事件在 Agent 回答前触发一次 `preview` 模型调用；`src/host/preview.js` 解析 2–6 个预判决策（无 `evidenceQuote`，明确标注为推断），存入 `state.preview` 并在侧栏显示。预判调用计入同一费用/Token 预算，并写 `preview.created` 审计。
+- `src/host/intervention.js` 实现 `U = P_m × L_m - C_i - C_d`。每个决策附加 `intervention = { utility, action, threshold, components }`；`policyAction` 为 `block` / `require_approval` 时保留强制语义，否则按阈值决定是否 `remind`。
+- 侧栏设置新增 `previewEnabled`、`interruptionCost`（默认 20）、`confirmationDelayCost`（默认 5）、`interventionThreshold`（默认 0）。提醒候选优先选择 `block` / `require_approval`，并抑制低效用提醒。
+- 限制：Preview 是模型推断，不是已发生事实；它不替代证据校验。v2.0 的 Decision Drift / Graph 仍未实现。
+
 ## 评分
 
 `P = 0.40·I + 0.25·A + 0.20·R + 0.15·U`，各值 0–100，结果保留一位小数。默认按优先级降序展示前 `maxVisibleDecisions` 项。

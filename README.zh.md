@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v1.4.1"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v1.5.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
   <img alt="Tests" src="https://img.shields.io/badge/tests-125%20passed-2eaa72?style=flat-square">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
@@ -64,11 +64,11 @@ https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.jso
 
 ### 2. 安装 release tarball
 
-下载 [`dsh-decision-1.4.1.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v1.4.1/dsh-decision-1.4.1.tgz)，然后安装到 profile：
+下载 [`dsh-decision-1.5.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v1.5.0/dsh-decision-1.5.0.tgz)，然后安装到 profile：
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-1.4.1.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-1.5.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -101,7 +101,9 @@ node $dsh plugin --profile web add "D:\Projects\dsh-decision"
 | 证据导航 | 每条助手消息带 Decision 锚点；卡片可滚动回原文所在消息。 |
 | 审计记录 | 每会话持久化审计：发现、分析、策略评估、修订提交、核验、重置、预算阻断。 |
 | 硬性预算 | `budgetUsd` / `budgetTokens` 在下次模型调用前阻断，自动与手动分析都遵守上限。 |
-| 决策契约 | 工作区 `.dsh-decision.policy.yml` / `.json` 将决策分类为 allow / remind / require_approval / block；当前为建议性执行。 |
+| 决策契约 | 工作区 `.dsh-decision.policy.yml` / `.json` 对决策分类，并通过 `tools/pre-execute` 对工具调用执行 deny / ask 门控。 |
+| 执行前预判 | 可选的 `previewEnabled` 在回答前预测待定决策，侧栏标注为推断而非证据。 |
+| 自适应干预 | `U = P_m × L_m - C_i - C_d` 为决策打分；提醒优先策略强制项并抑制低效用打断。 |
 | 独立评测 | 中英文决策基准输出精确率、召回率、证据准确率、替代方案有效性、修订成功率、打断成本、Token 开销与任务成功率。 |
 | 隐私 | 只保存决策状态、用户选择、修订历史和 Token 用量；不复制完整聊天记录或项目源码；模型凭证留在宿主。 |
 
@@ -198,7 +200,7 @@ detected → modified → applying → applied → verified | not_followed
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-当前 npm 仍为 `1.3.0`，`1.4.1` release 已构建、等待 npm 发布。发布新版本时：升级 `package.json`、重建 release、更新 `market/index.json` 中的版本和来源、推送仓库并更新 GitHub Release 资产。
+当前 npm 仍为 `1.3.0`，`1.5.0` release 已构建、等待 npm 发布。发布新版本时：升级 `package.json`、重建 release、更新 `market/index.json` 中的版本和来源、推送仓库并更新 GitHub Release 资产。
 
 ## 开发
 
@@ -231,10 +233,10 @@ node tools/study/analyze-study.mjs
 
 ## 验证结果
 
-- **132/132 测试通过**：单元、Host fake 集成、60 个固定回归场景、研究分析管线、卡片质量报告、提醒设置、治理策略、审计、硬性预算、基准与证据导航。
+- **138/138 测试通过**：单元、Host fake 集成、60 个固定回归场景、研究分析管线、卡片质量报告、提醒设置、治理策略、审计、硬性预算、基准与证据导航。
 - **真实模型基线**：opendesign-go 的 `deepseek-v4-flash` 提取 5 个候选，4 个通过证据校验、1 个因证据不匹配被拒绝；第二轮修改核验返回 `fulfilled: true`。
 - **发布冒烟**：在全新 web profile 安装 tarball、启动 Web、检查 token 登录、页面 boot payload、client bundle、`/api/decision/health` 200、移除插件并清理 profile。
-- **市场安装**：npm 包 `@rainfun/dsh-decision 1.3.0` 已发布到 npmjs；1.4.1 release 已构建，等待 npm 发布。
+- **市场安装**：npm 包 `@rainfun/dsh-decision 1.3.0` 已发布到 npmjs；1.5.0 release 已构建，等待 npm 发布。
 
 真实模型评估脚本见 [`tools/real-model-eval.mjs`](tools/real-model-eval.mjs)，密钥只从 `OPENDESIGN_GO_API_KEY` 环境变量读取，不落盘。
 

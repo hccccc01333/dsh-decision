@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v1.4.1"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v1.5.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
   <img alt="Tests" src="https://img.shields.io/badge/tests-125%20passed-2eaa72?style=flat-square">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
@@ -64,11 +64,11 @@ Search for `Decision`, confirm the source is `hccccc01333/dsh-decision`, and ins
 
 ### 2. Install the release tarball
 
-Download [`dsh-decision-1.4.1.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v1.4.1/dsh-decision-1.4.1.tgz), then install it into a profile:
+Download [`dsh-decision-1.5.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v1.5.0/dsh-decision-1.5.0.tgz), then install it into a profile:
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-1.4.1.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-1.5.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -101,8 +101,10 @@ After installation, open any conversation. **Decision** appears in the right sid
 | Evidence navigation | A message action anchors each assistant message; cards can scroll back to the original answer. |
 | Audit trail | Persistent per-session audit records cover detection, analysis, policy evaluation, revision submission, verification, reset, and budget blocks. |
 | Hard budget | `budgetUsd` and `budgetTokens` stop observer calls before the next model request; automatic and manual analysis both respect the cap. |
-| Decision policy | Workspace `.dsh-decision.policy.yml` / `.json` contracts classify decisions as allow / remind / require_approval / block; current enforcement is advisory. |
+| Decision policy | Workspace `.dsh-decision.policy.yml` / `.json` contracts classify decisions and gate tool calls through `tools/pre-execute` (deny / ask). |
 | Benchmark | Deterministic bilingual decision benchmark reports precision, recall, evidence accuracy, alternative validity, revision success, interruption cost, token overhead, and task success. |
+| Decision Preview | Opt-in execution-time prediction (`previewEnabled`) runs before the assistant answer; inferred decisions are shown in the sidebar and marked as inference, not evidence. |
+| Adaptive Intervention | `U = P_m × L_m - C_i - C_d` scores each decision; reminders prefer policy-required items and suppress low-utility interruptions. |
 | Privacy | Stores decision state, user selections, revision history, and token usage only. Does not copy full transcripts or project source; model credentials stay in the host. |
 
 ## UI Surfaces
@@ -198,7 +200,7 @@ The repository ships a static DSH plugin market index at [`market/index.json`](m
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-The npm package currently lists `1.3.0`; release `1.4.1` is built and awaiting npm publish. To publish a new version, bump `package.json`, rebuild the release, update the version and source in `market/index.json`, push, and update the GitHub Release asset.
+The npm package currently lists `1.3.0`; release `1.5.0` is built and awaiting npm publish. To publish a new version, bump `package.json`, rebuild the release, update the version and source in `market/index.json`, push, and update the GitHub Release asset.
 
 ## Development
 
@@ -231,10 +233,10 @@ Project layout:
 
 ## Verification
 
-- **132/132 tests pass**: unit, Host fake integration, 60 fixed regression scenarios, study analysis pipeline, card-quality report, reminder settings, governance policy, audit, hard budget, benchmark, and evidence navigation.
+- **138/138 tests pass**: unit, Host fake integration, 60 fixed regression scenarios, study analysis pipeline, card-quality report, reminder settings, governance policy, audit, hard budget, benchmark, and evidence navigation.
 - **Real-model baseline**: `deepseek-v4-flash` via opendesign-go extracted 5 candidates, accepted 4 with valid evidence, and rejected 1 evidence mismatch; the modification verification returned `fulfilled: true`.
 - **Release smoke**: install tarball into a fresh web profile, boot Web, check token login, page boot payload, client bundle, `/api/decision/health` 200, remove plugin, and clean the profile.
-- **Market install**: npm package `@rainfun/dsh-decision 1.3.0` is published on npmjs; the 1.4.1 release is built and awaiting npm publish.
+- **Market install**: npm package `@rainfun/dsh-decision 1.3.0` is published on npmjs; the 1.5.0 release is built and awaiting npm publish.
 
 The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-eval.mjs). It reads `OPENDESIGN_GO_API_KEY` from the environment and never stores credentials.
 

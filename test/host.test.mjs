@@ -449,8 +449,48 @@ test('workspace decision policy annotates decisions and writes policy audit', as
     const payload = await response.json()
     assert.equal(payload.state.decisions[0].policyAction, 'block')
     assert.ok(payload.state.decisions[0].policyReasons.includes('prohibited:architecture_change'))
+    assert.equal(typeof payload.state.decisions[0].intervention?.utility, 'number')
+    assert.ok(['allow', 'remind', 'require_approval', 'block'].includes(payload.state.decisions[0].intervention?.action))
     assert.equal(payload.state.policy.policyId, 'project-rules')
     assert.ok(payload.state.audit.some(entry => entry.event === 'policy.evaluated' && entry.status === 'block'))
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('previewEnabled predicts decisions before the assistant answers', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const previewReply = JSON.stringify({
+    decisions: [{
+      title: '数据存储',
+      dimension: 'practical',
+      kind: 'data_storage',
+      mode: 'single',
+      justification: '我倾向 SQLite，因为你要离线使用。',
+      options: [
+        { label: 'SQLite 本地存储', isDefault: true },
+        { label: '云端账号同步', isDefault: false },
+      ],
+      scores: { impact: 80, autonomy: 80, revisionCost: 70, uncertainty: 60 },
+      confidence: 0.7,
+    }],
+  })
+  const harness = makeHarness(dir, [previewReply], { previewEnabled: true })
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2, type: 'user/message', surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个离线优先的个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    await wait(120)
+    const response = await harness.call('/session', { query: { sessionId: 's1' } })
+    const payload = await response.json()
+    assert.equal(payload.state.preview.status, 'completed')
+    assert.equal(payload.state.preview.decisions.length, 1)
+    assert.equal(payload.state.preview.decisions[0].title, '数据存储')
+    assert.equal(payload.state.preview.decisions[0].options[0].isDefault, true)
+    assert.ok(payload.state.audit.some(entry => entry.event === 'preview.created'))
   } finally {
     for (const dispose of harness.cleanups) dispose()
     fs.rmSync(dir, { recursive: true, force: true })

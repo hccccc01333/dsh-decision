@@ -97,6 +97,15 @@ window.__ModuleLoader__.load({
       .ddp-badge.not_followed,.ddp-badge.error{border-color:rgba(229,83,83,.45);color:#d94b4b}
       .ddp-explain{margin:4px 0 9px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent));font-size:12px}
       .ddp-justify{margin:4px 0 9px;padding:6px 8px;border-left:2px solid var(--dsh-border-subtle,rgba(128,128,128,.3));color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 72%,transparent));font-size:12px;font-style:italic}
+      .ddp-preview{margin:0 0 12px;padding:10px;border:1px dashed var(--dsh-border-subtle,rgba(128,128,128,.3));border-radius:11px;background:var(--dsh-surface-subtle,rgba(128,128,128,.05))}
+      .ddp-preview-title{font-size:12px;font-weight:650;margin-bottom:2px}
+      .ddp-preview-sub{font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent));margin-bottom:6px}
+      .ddp-preview-item{padding:7px 8px;border-radius:8px;background:var(--dsh-bg-primary,Canvas);margin-top:5px}
+      .ddp-preview-item strong{font-size:12px}
+      .ddp-preview-item p{margin:3px 0;font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 66%,transparent))}
+      .ddp-preview-options{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+      .ddp-preview-option{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--dsh-surface-subtle,rgba(128,128,128,.1));color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 70%,transparent))}
+      .ddp-preview-option.default{color:var(--dsh-text-primary,inherit);background:var(--dsh-surface-subtle,rgba(128,128,128,.18));font-weight:600}
       .ddp-options{display:flex;flex-direction:column;gap:4px}
       .ddp-option{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;appearance:none;border:1px solid transparent;background:transparent;color:inherit;padding:7px 8px;border-radius:8px;cursor:pointer;font:inherit}
       .ddp-option:hover{background:var(--dsh-surface-subtle,rgba(128,128,128,.09))}
@@ -393,6 +402,20 @@ window.__ModuleLoader__.load({
             onChange: event => set('autoOpenSidebar', event.target.checked),
           }),
           '发现新决策时自动展开侧栏（默认关闭）'),
+        h('label', { className: 'ddp-switch' },
+          h('input', {
+            type: 'checkbox',
+            checked: draft.previewEnabled === true,
+            onChange: event => set('previewEnabled', event.target.checked),
+          }),
+          '启用执行前决策预判（额外模型调用，默认关闭）'),
+        h('div', { className: 'ddp-row' },
+          h('label', { className: 'ddp-field' }, '打断成本（0-100）',
+            h('input', { className: 'ddp-input', type: 'number', min: 0, max: 100, value: draft.interruptionCost ?? 20, onChange: event => set('interruptionCost', Number(event.target.value)) })),
+          h('label', { className: 'ddp-field' }, '确认延迟成本（0-100）',
+            h('input', { className: 'ddp-input', type: 'number', min: 0, max: 100, value: draft.confirmationDelayCost ?? 5, onChange: event => set('confirmationDelayCost', Number(event.target.value)) })),
+          h('label', { className: 'ddp-field' }, '干预阈值',
+            h('input', { className: 'ddp-input', type: 'number', min: -100, max: 100, value: draft.interventionThreshold ?? 0, onChange: event => set('interventionThreshold', Number(event.target.value)) }))),
         h('div', { className: 'ddp-actions', style: { justifyContent: 'flex-end' } },
           h('button', {
             type: 'button',
@@ -413,6 +436,10 @@ window.__ModuleLoader__.load({
               reminderMode: draft.reminderMode || 'ask',
               reminderMinPriority: draft.reminderMinPriority ?? 60,
               autoOpenSidebar: draft.autoOpenSidebar === true,
+              previewEnabled: draft.previewEnabled === true,
+              interruptionCost: draft.interruptionCost ?? 20,
+              confirmationDelayCost: draft.confirmationDelayCost ?? 5,
+              interventionThreshold: draft.interventionThreshold ?? 0,
             }),
           }, saving ? '保存中…' : '保存设置')))
     }
@@ -440,7 +467,8 @@ window.__ModuleLoader__.load({
             }
             const mode = REMINDER_MODES.has(settings.reminderMode) ? settings.reminderMode : 'ask'
             const state = payload?.state || {}
-            const top = (state.decisions || [])[0]
+            const allDecisions = state.decisions || []
+            const top = allDecisions.find(item => ['block', 'require_approval', 'remind'].includes(item.intervention?.action)) || allDecisions[0]
             if (mode === 'sidebar') {
               setView(null)
               return
@@ -454,7 +482,16 @@ window.__ModuleLoader__.load({
               return
             }
             const minPriority = Number(settings.reminderMinPriority) || 0
-            if (top && Number(top.priority || 0) >= minPriority) {
+            const interventionAction = top?.intervention?.action
+            const urgent = interventionAction === 'block' || interventionAction === 'require_approval'
+            const shouldRemind = top && (
+              urgent
+                ? true
+                : interventionAction === 'allow'
+                  ? false
+                  : Number(top.priority || 0) >= minPriority
+            )
+            if (shouldRemind) {
               const key = `${sessionId}:${state.activeGenerationId}:${top.id}:${top.updatedAt}`
               if (wasDismissed(key)) {
                 setView(null)
@@ -775,6 +812,8 @@ window.__ModuleLoader__.load({
       const analysis = payload?.state?.analysis
       const stageInfo = payload?.state?.stagePolicy
       const personalization = payload?.state?.personalization
+      const preview = payload?.state?.preview
+      const previewDecisions = Array.isArray(preview?.decisions) ? preview.decisions : []
       const statusText = status === 'analyzing'
         ? (analysis?.source === 'plan' ? '正在分析可见计划…' : analysis?.source === 'stream' ? '正在增量分析回答…' : '正在发现隐性决策…')
         : status === 'applying' || status === 'applied'
@@ -804,6 +843,17 @@ window.__ModuleLoader__.load({
           h('div', { className: 'ddp-actions' },
             h('button', { type: 'button', className: 'ddp-btn', onClick: () => analyze(), disabled: analyzing || loading }, analyzing ? '分析中…' : '重新分析'),
             h('button', { type: 'button', className: 'ddp-btn', onClick: () => setSettingsOpen(value => !value) }, '设置'))),
+        preview && (previewDecisions.length > 0 || preview.status === 'analyzing') ? h('section', { className: 'ddp-preview' },
+          h('div', { className: 'ddp-preview-title' }, preview.status === 'analyzing' ? '正在预判执行前决策…' : `执行前预判 · ${previewDecisions.length} 项（推断）`),
+          h('div', { className: 'ddp-preview-sub' }, '这些是执行前的推断，不是已经发生的事实；可在下方补充要求中提前指定。'),
+          ...previewDecisions.map(item => h('div', { key: item.id, className: 'ddp-preview-item' },
+            h('strong', null, item.title),
+            item.justification ? h('p', null, item.justification) : null,
+            h('div', { className: 'ddp-preview-options' },
+              ...(item.options || []).map(option => h('span', {
+                key: option.id,
+                className: `ddp-preview-option${option.isDefault ? ' default' : ''}`,
+              }, option.isDefault ? `${option.label} · 默认` : option.label)))))) : null,
         error ? h('p', { className: 'ddp-error' }, error) : null,
         notice ? h('p', { className: 'ddp-notice' }, notice) : null,
         settingsOpen ? h(Settings, { settings: payload?.settings || {}, onSave: saveSettings, onClose: () => setSettingsOpen(false), saving: savingSettings }) : null,

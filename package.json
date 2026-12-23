@@ -1,6 +1,6 @@
 {
   "name": "@rainfun/dsh-decision",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "type": "module",
   "description": "DSH Decision: observe implicit Agent decisions, edit them in the native right sidebar, and send the changed choices back into the running session.",
   "license": "MIT",

@@ -4,7 +4,9 @@ import { DecisionStore } from './store.js'
 import { appendAudit, auditSummary } from './audit.js'
 import { evaluatePolicy, loadPolicy } from './policy.js'
 import { evaluateToolPolicy, toPreToolDecision } from './gate.js'
-import { runObserver } from './observer.js'
+import { PREVIEW_SYSTEM, buildPreviewUser, parsePreviewResponse } from './preview.js'
+import { evaluateIntervention } from './intervention.js'
+import { callObserverModel, runObserver } from './observer.js'
 import { buildChangeSet, buildRevisionText } from './revision.js'
 import { isUserConfirmed } from './deduplicate.js'
 import { addUsage, estimateCostUsd, normalizeUsage } from './budget.js'
@@ -82,6 +84,7 @@ function publicState(state, settings, preferences) {
     revisionHistory: state.revisionHistory.slice(-10),
     audit: audit.slice(-50),
     auditSummary: auditSummary(state),
+    preview: state.preview || null,
     policy: state.policy || null,
     pendingRevision: state.pendingRevision
       ? {
@@ -219,6 +222,8 @@ export function apply(ctx, rawConfig = {}) {
         busy: false,
         requested: false,
         manual: false,
+        previewAbort: null,
+        previewToken: 0,
       }
       runtimes.set(sessionId, runtime)
     }
@@ -513,6 +518,7 @@ export function apply(ctx, rawConfig = {}) {
         decision.policyAction = evaluation.action
         decision.policyReasons = evaluation.reasons
         decision.policyId = evaluation.policyId
+        decision.intervention = evaluateIntervention(decision, store.settings)
       }
       for (const decision of state.decisions) {
         if (previousIds.has(decision.id)) continue
@@ -588,6 +594,111 @@ export function apply(ctx, rawConfig = {}) {
     }
   }
 
+  const runPreview = async (session, runtime) => {
+    if (disposed || !store.settings.enabled || !store.settings.previewEnabled) return
+    const sessionId = String(session.id)
+    const state = getState(sessionId)
+    const budget = budgetStatus(state)
+    if (budget.exceeded) return
+    const route = resolveRoute(sessionId)
+    if (!route.provider || !route.model) return
+    const userRequest = runtime.userRequest || state.lastUserRequest || ''
+    if (userRequest.trim().length < 4) return
+    runtime.previewAbort?.abort()
+    const controller = new AbortController()
+    runtime.previewAbort = controller
+    const token = ++runtime.previewToken
+    const timeout = setTimeout(() => controller.abort(), store.settings.requestTimeoutMs)
+    const generationId = `preview:${runtime.turn ?? 'turn'}:${runtime.latestSeq ?? 0}`
+    state.preview = {
+      generationId,
+      messageId: runtime.latestMessageId || '',
+      status: 'analyzing',
+      model: `${route.provider}/${route.model}`,
+      startedAt: Date.now(),
+      completedAt: 0,
+      decisions: [],
+      error: '',
+    }
+    saveState(state)
+    try {
+      const history = historyBefore(session, runtime.latestMessageId, store.settings.contextMessages)
+      const stage = resolveConversationStage({
+        turnCount: state.turnCount,
+        historyCount: state.history?.length,
+        revisionCount: state.revisionHistory?.length,
+      })
+      const stageInfo = stagePolicy(stage, store.settings, {
+        decisions: state.decisions,
+        pendingRevision: state.pendingRevision,
+      })
+      const response = await callObserverModel({
+        llm: ctx.llm,
+        provider: route.provider,
+        model: route.model,
+        system: PREVIEW_SYSTEM,
+        user: buildPreviewUser({
+          userRequest,
+          history,
+          confirmed: confirmedFromState(state),
+          existing: state.decisions,
+          stage: stageInfo,
+        }),
+        signal: controller.signal,
+        maxTokens: 2500,
+      })
+      if (disposed || runtime.previewToken !== token || controller.signal.aborted) return
+      const decisions = parsePreviewResponse(response.text, { limit: 6 })
+      const workspaceDir = session?.header?.cwd || ''
+      let policyInfo = { policy: null, path: null, error: null }
+      if (workspaceDir) {
+        try {
+          policyInfo = loadPolicy(workspaceDir)
+        } catch {
+          policyInfo = { policy: null, path: null, error: null }
+        }
+      }
+      for (const preview of decisions) {
+        const evaluation = evaluatePolicy({ ...preview, policyAction: 'allow' }, policyInfo.policy)
+        preview.policyAction = evaluation.action
+        preview.policyReasons = evaluation.reasons
+        preview.policyId = evaluation.policyId
+        preview.intervention = evaluateIntervention(preview, store.settings)
+      }
+      const callUsage = { ...normalizeUsage(response.usage), calls: 1 }
+      state.usage = addUsage(state.usage, callUsage)
+      state.usage.costUsd = estimateCostUsd(state.usage, store.settings)
+      state.preview = {
+        ...state.preview,
+        status: 'completed',
+        completedAt: Date.now(),
+        decisions,
+        error: '',
+      }
+      addAuditEntry(state, {
+        event: 'preview.created',
+        status: 'completed',
+        generationId,
+        count: decisions.length,
+        titles: decisions.slice(0, 6).map(item => clipText(item.title, AUDIT_TITLE_MAX)),
+        timestamp: Date.now(),
+      })
+      return saveState(state)
+    } catch (error) {
+      if (controller.signal.aborted || runtime.previewToken !== token) return state
+      state.preview = {
+        ...state.preview,
+        status: 'error',
+        completedAt: Date.now(),
+        error: error?.message || String(error),
+      }
+      return saveState(state)
+    } finally {
+      clearTimeout(timeout)
+      if (runtime.previewAbort === controller) runtime.previewAbort = null
+    }
+  }
+
   const kick = async (session, runtime, options = {}) => {
     if (runtime.busy) {
       runtime.requested = true
@@ -635,6 +746,9 @@ export function apply(ctx, rawConfig = {}) {
     const runtime = ensureRuntime(sessionId)
     if (event.type === 'turn/start') {
       runtime.abort?.abort()
+      runtime.previewAbort?.abort()
+      runtime.previewAbort = null
+      runtime.previewToken += 1
       runtime.runToken += 1
       runtime.turn = event.data?.turn
       runtime.segments = []
@@ -648,6 +762,11 @@ export function apply(ctx, rawConfig = {}) {
       runtime.queuedSnapshot = null
       runtime.stream.resetCallsForTurn()
       clearTimer(sessionId)
+      const previewState = getState(sessionId)
+      if (previewState.preview) {
+        previewState.preview = null
+        saveState(previewState)
+      }
       const turnNumber = Number(event.data?.turn)
       if (Number.isFinite(turnNumber) && turnNumber > 0) {
         const state = getState(sessionId)
@@ -661,6 +780,9 @@ export function apply(ctx, rawConfig = {}) {
     if (event.type === 'user/message' && event.surfaceOp !== 'replace') {
       if (event.data?.source?.kind === 'user') {
         runtime.userRequest = extractText(event.data.content)
+        if (store.settings.enabled && store.settings.previewEnabled) {
+          void runPreview(session, runtime)
+        }
       }
       return
     }
@@ -742,6 +864,8 @@ export function apply(ctx, rawConfig = {}) {
     clearTimer(id)
     const runtime = runtimes.get(id)
     runtime?.abort?.abort()
+    runtime?.previewAbort?.abort()
+    if (runtime) runtime.previewToken += 1
     if (runtime) runtime.runToken += 1
   })
 

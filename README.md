@@ -234,7 +234,7 @@ Project layout:
 - **125/125 tests pass**: unit, Host fake integration, 60 fixed regression scenarios, study analysis pipeline, card-quality report, reminder settings, governance policy, audit, hard budget, benchmark, and evidence navigation.
 - **Real-model baseline**: `deepseek-v4-flash` via opendesign-go extracted 5 candidates, accepted 4 with valid evidence, and rejected 1 evidence mismatch; the modification verification returned `fulfilled: true`.
 - **Release smoke**: install tarball into a fresh web profile, boot Web, check token login, page boot payload, client bundle, `/api/decision/health` 200, remove plugin, and clean the profile.
-- **Market install**: npm package `@rainfun/dsh-decision 1.4.0` is published on npmjs; the DSH market index lists the npm source.
+- **Market install**: npm package `@rainfun/dsh-decision 1.3.0` is published on npmjs; the 1.4.0 release is built and awaiting npm publish.
 
 The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-eval.mjs). It reads `OPENDESIGN_GO_API_KEY` from the environment and never stores credentials.
 

@@ -234,7 +234,7 @@ node tools/study/analyze-study.mjs
 - **125/125 测试通过**：单元、Host fake 集成、60 个固定回归场景、研究分析管线、卡片质量报告、提醒设置、治理策略、审计、硬性预算、基准与证据导航。
 - **真实模型基线**：opendesign-go 的 `deepseek-v4-flash` 提取 5 个候选，4 个通过证据校验、1 个因证据不匹配被拒绝；第二轮修改核验返回 `fulfilled: true`。
 - **发布冒烟**：在全新 web profile 安装 tarball、启动 Web、检查 token 登录、页面 boot payload、client bundle、`/api/decision/health` 200、移除插件并清理 profile。
-- **市场安装**：npm 包 `@rainfun/dsh-decision 1.4.0` 已发布到 npmjs，DSH 市场索引使用 npm 来源。
+- **市场安装**：npm 包 `@rainfun/dsh-decision 1.3.0` 已发布到 npmjs；1.4.0 release 已构建，等待 npm 发布。
 
 真实模型评估脚本见 [`tools/real-model-eval.mjs`](tools/real-model-eval.mjs)，密钥只从 `OPENDESIGN_GO_API_KEY` 环境变量读取，不落盘。
 

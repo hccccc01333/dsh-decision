@@ -74,6 +74,13 @@ agent/assistant-stream(start → text-delta chunks → end)
 - **独立评测**：`tools/decision-benchmark.mjs` 使用 16 个中英文合成案例计算 Decision Precision / Recall、Evidence Accuracy、Alternative Validity、Revision Success Rate、Interruption Cost、Token Overhead、Task Success Rate，并支持阈值检查与回放。
 - **路线与宿主核对**：长期路线、12 项能力、已验证宿主接口与未验证限制见 `docs/GOVERNANCE-ROADMAP.md`。
 
+## 主动决策控制（1.4.1 / v1.5 起步）
+
+- `src/host/gate.js` 把规范化策略映射为工具调用动作：直接匹配工具名，并使用 `delete_existing_files`、`expose_credentials`、`new_dependency`、`architecture_change` 的确定性参数规则。
+- `index.js` 注册 `tools/pre-execute` waterfall：`block -> deny`、`require_approval -> ask`、`allow/remind -> next()`；`ask` 由宿主 approval 服务解析，缺失时宿主降级为拒绝；不修改工具参数。
+- 设置 `gateEnabled` 默认开启；没有工作区策略文件时监听器完全透传。门控结果写入 `gate.blocked` / `gate.approval_requested` 审计，不记录工具参数。
+- Decision Preview、自适应干预与漂移检测仍属于 v1.5/v2.0 的后续实现范围。
+
 ## 评分
 
 `P = 0.40·I + 0.25·A + 0.20·R + 0.15·U`，各值 0–100，结果保留一位小数。默认按优先级降序展示前 `maxVisibleDecisions` 项。

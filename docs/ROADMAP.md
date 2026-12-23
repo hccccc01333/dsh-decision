@@ -8,6 +8,7 @@
 - [x] 决策契约 `.dsh-decision.policy.yml` 解析与建议性评估
 - [x] 中英文决策基准与阈值检查
 - [x] 治理路线与宿主能力核对（`docs/GOVERNANCE-ROADMAP.md`）
+- [x] v1.5 起步：`tools/pre-execute` Decision Gate（deny / ask / allow）与策略规则映射
 - [ ] 桌面端真实点击级 E2E（当前为 Web/CDP 冒烟与 Host 集成）
 
 ## V1.3 — 提醒式交互与用户自选

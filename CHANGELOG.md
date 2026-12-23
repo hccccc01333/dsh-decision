@@ -18,6 +18,12 @@
 - `node tools/decision-benchmark.mjs --check` passes (precision/recall/evidence = 1.0 on the included fixture).
 - Governance research verified `tools/pre-execute` (allow/deny/cancel/ask), `ctx.tools.guard`, `agent/pre-step`, `agent.steer`, session log events, and absence of a public transaction-level rollback API in the installed DSH packages.
 
+### 1.4.1 — 2026-12-23
+
+- Added real `tools/pre-execute` Decision Gate: prohibited policy rules return `deny`; require_approval rules return `ask` through the host approval service; allow/remind pass through; gate audits `gate.blocked` / `gate.approval_requested` without arguments.
+- Added `src/host/gate.js` deterministic tool-call mapping and `gateEnabled` setting.
+- Added 7 gate tests; full suite now 132/132.
+
 ## 1.3.0 — 2026-12-22
 
 ### Added

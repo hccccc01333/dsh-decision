@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_ALLOWLIST } from './confi
 import { DecisionStore } from './store.js'
 import { appendAudit, auditSummary } from './audit.js'
 import { evaluatePolicy, loadPolicy } from './policy.js'
+import { evaluateToolPolicy, toPreToolDecision } from './gate.js'
 import { runObserver } from './observer.js'
 import { buildChangeSet, buildRevisionText } from './revision.js'
 import { isUserConfirmed } from './deduplicate.js'
@@ -700,6 +701,40 @@ export function apply(ctx, rawConfig = {}) {
       if (runtime.segments.length === 0) return
       scheduleAutomatic(session, runtime)
     }
+  })
+
+  // True pre-dispatch gate: a workspace decision policy can deny or ask before
+  // any tool body runs. With no policy file the listener is a pass-through.
+  ctx.on('tools/pre-execute', async (exec, next) => {
+    if (!store.settings.enabled || store.settings.gateEnabled === false) return next()
+    const session = exec?.agent?.session
+    const workspaceDir = session?.header?.cwd || ''
+    if (!session || !workspaceDir) return next()
+    let policyInfo
+    try {
+      policyInfo = loadPolicy(workspaceDir)
+    } catch {
+      return next()
+    }
+    if (!policyInfo.policy) return next()
+    const evaluation = evaluateToolPolicy(exec, policyInfo.policy)
+    if (evaluation.action === 'allow' || evaluation.action === 'remind') return next()
+    const sessionId = String(session.id)
+    const state = getState(sessionId)
+    try {
+      addAuditEntry(state, {
+        event: evaluation.action === 'block' ? 'gate.blocked' : 'gate.approval_requested',
+        status: evaluation.action,
+        toolName: clipText(exec?.name, 80),
+        policyId: evaluation.policyId,
+        reasons: Array.isArray(evaluation.reasons) ? evaluation.reasons : [],
+        timestamp: Date.now(),
+      })
+      saveState(state)
+    } catch {
+      // Audit persistence must never prevent a gate decision from being returned.
+    }
+    return toPreToolDecision(evaluation, exec)
   })
 
   ctx.on('session/disposed', (session) => {

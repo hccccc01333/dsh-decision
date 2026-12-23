@@ -8,7 +8,7 @@
 
 The module is pure apart from the read-only file access in `loadPolicy`: parsing and evaluation do not mutate their inputs, read globals, touch the filesystem, call a model, or execute code. Evaluation is synchronous and deterministic.
 
-> **Enforcement boundary:** `block`, `require_approval`, `remind`, and `allow` are evaluation results, not enforced host gates. Nothing in this module intercepts a tool call, cancels a turn, shows a prompt, or prevents a file edit. Binding this evaluator to a host gate at `tools/pre-execute` is future integration work and is not implemented or claimed here. Until a host gate calls this module and acts on its result, every action is only a recommendation for UI, prompts, or a future gate.
+> **Enforcement boundary:** `evaluatePolicy()` itself is pure and advisory for decision records. Host-side enforcement is implemented in `src/host/gate.js` and `src/host/index.js`: when `gateEnabled` is true and a workspace policy exists, a `tools/pre-execute` waterfall maps tool calls to policy actions. `block` returns `deny`, `require_approval` returns `ask` (resolved by the host approval service; without one the host turns `ask` into denial), and `allow` / `remind` call `next()`. The gate cannot rewrite tool arguments.
 
 ## Exports
 
@@ -317,14 +317,25 @@ The following table is the contract boundary for v1.5. None of these are host-en
 | Part | Status in this module | Host status |
 | --- | --- | --- |
 | YAML/JSON syntax validation, schema checks, canonicalization | Implemented, tested, side-effect free | Runs only when a caller invokes `parsePolicy` or `loadPolicy`. |
-| Locating `.dsh-decision.policy.yml` / `.json` | Implemented, read-only | Nothing loads a policy automatically at session start yet. |
-| Matching categories/tags/kinds/dimensions and constraints | Implemented as deterministic evaluation | No session observer or host gate calls it yet. |
+| Locating `.dsh-decision.policy.yml` / `.json` | Implemented, read-only | Loaded per-analysis and per-tool-gate when workspace `header.cwd` is known; no session-start watcher. |
+| Matching categories/tags/kinds/dimensions and constraints | Implemented as deterministic evaluation | Observer annotates decisions; `src/host/gate.js` evaluates tool calls on `tools/pre-execute`. |
 | `allow` | Evaluation recommendation | Does not itself allow or execute a host action. |
 | `remind` | Evaluation recommendation | Does not itself render UI, inject a prompt, or pause a turn. |
 | `require_approval` | Evaluation recommendation | Does not itself open an approval dialog, block a tool, or bind user consent. |
 | `block` | Evaluation recommendation | Does **not** itself prevent a tool call, cancel a turn, revert an edit, or secure a secret. |
 | `scope`, `id` | Informational policy metadata | Not an authorization scope or identity check. |
-| `tools/pre-execute` binding | Not implemented here | Future integration: a host-side gate would need to invoke this evaluator before execution and genuinely honor its result. |
+| `tools/pre-execute` binding | Implemented in `src/host/gate.js` + `src/host/index.js` | Waterfall returns `deny` for prohibited tool calls and `ask` for require_approval; `ask` requires the host approval service and otherwise degrades to denial. |
+
+### Gate rule mapping (1.4.1)
+
+- Direct policy tokens match the normalized tool name (for example `prohibited: [bash]` blocks every `bash` call).
+- Built-in heuristics map policy categories to tool/argument patterns:
+  - `delete_existing_files`: recursive/plain `rm`, `Remove-Item`, `del`, `rmdir`, `shutil.rmtree`, `os.remove`, `fs.unlink`.
+  - `expose_credentials`: `.env`, `.npmrc`, `.ssh`, `id_rsa`, credential files, API key/token/password references.
+  - `new_dependency`: package install/add commands (`npm/pnpm/yarn/bun install|add`, `pip install`, `cargo add`, `go get`, `composer require`).
+  - `architecture_change`: `package.json`, `tsconfig*.json`, Dockerfiles, compose files, bundler configs, `.github/workflows`.
+- `gateEnabled` defaults to `true`; with no policy file the listener is a pass-through and does not alter tool behavior.
+- Gate decisions are audited as `gate.blocked` / `gate.approval_requested` without storing tool arguments.
 
 The contractual guarantee is bounded: given the same normalized policy and decision values, the evaluator returns the same `{ action, reasons, policyId }` every time without side effects. Actual enforcement, user-interface behavior, approval state, logging, and policy hot-reload require a separate host integration and tests against the real host API. No host API is invented or assumed by this module.
 
@@ -338,4 +349,4 @@ The contractual guarantee is bounded: given the same normalized policy and decis
 - `loadPolicy`: missing files, YAML-first precedence, JSON fallback, malformed first-existing file without fallthrough, absolute paths, and argument validation.
 - Classification for `allow`, `remind`, `require_approval`, and `block`, direct category/tag/kind matching, dimension defaults and overrides, `kind_actions`, precedence, conservative fallback, constraint hints, no-policy evaluation, determinism, and input validation.
 
-Synthetic tests establish this module's behavior only. They are not evidence of an end-to-end host enforcement gate.
+Synthetic tests establish module behavior; `test/gate.test.mjs` and the host integration test cover the gate mapping and `tools/pre-execute` listener path. Real-host behavior still depends on the host approval service being composed.

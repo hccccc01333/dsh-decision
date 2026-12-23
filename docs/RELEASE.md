@@ -1,13 +1,13 @@
-# DSH Decision 1.4.0 — Release Notes
+# DSH Decision 1.4.1 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-1.4.0.tgz`
+- Tarball: `release/dsh-decision-1.4.1.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 1.4.0
+## What's new in 1.4.1
 
 - Evidence navigation between assistant messages and Decision cards.
 - Persistent audit trail and bounded audit summary.
@@ -19,7 +19,7 @@
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-1.4.0.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-1.4.1.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -43,7 +43,7 @@ profile it created.
 
 ## Test evidence
 
-- `node --test test/*.test.mjs`: 125 tests, 125 pass, 0 fail.
+- `node --test test/*.test.mjs`: 132 tests, 132 pass, 0 fail.
 - `test/scenarios.test.mjs`: 60 fixed regression scenarios.
 - Real model baseline: opendesign-go `deepseek-v4-flash` — 1.1 extraction
   5 candidates/4 accepted/1 evidence rejected; 1.2 quality report keeps the

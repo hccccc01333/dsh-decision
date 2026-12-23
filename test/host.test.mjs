@@ -457,6 +457,48 @@ test('workspace decision policy annotates decisions and writes policy audit', as
   }
 })
 
+test('tools/pre-execute gate denies prohibited tools and asks for new dependencies', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const workspace = path.join(dir, 'workspace')
+  fs.mkdirSync(workspace, { recursive: true })
+  fs.writeFileSync(path.join(workspace, '.dsh-decision.policy.yml'), [
+    'decision_policy:',
+    '  id: project-rules',
+    '  prohibited:',
+    '    - delete_existing_files',
+    '  require_approval:',
+    '    - new_dependency',
+    '',
+  ].join('\n'), 'utf8')
+  const harness = makeHarness(dir, [])
+  try {
+    const listeners = [...(harness.listeners.get('tools/pre-execute') || [])]
+    assert.equal(listeners.length, 1)
+    const next = async () => ({ kind: 'allow' })
+    const exec = command => ({
+      name: 'bash',
+      arguments: { command },
+      agent: { session: { id: 's1', header: { cwd: workspace } } },
+    })
+    const blocked = await listeners[0](exec('rm -rf ./build'), next)
+    assert.equal(blocked.kind, 'deny')
+    assert.match(blocked.reason, /delete_existing_files/)
+    const approval = await listeners[0](exec('pnpm add zod'), next)
+    assert.equal(approval.kind, 'ask')
+    assert.match(approval.reason, /new_dependency/)
+    const allowed = await listeners[0](exec('echo hello'), next)
+    assert.equal(allowed.kind, 'allow')
+    const response = await harness.call('/session', { query: { sessionId: 's1' } })
+    const payload = await response.json()
+    const events = payload.state.audit.map(entry => entry.event)
+    assert.ok(events.includes('gate.blocked'))
+    assert.ok(events.includes('gate.approval_requested'))
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('maxCallsPerResponse=1 reserves the only call for final completion', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
   const harness = makeHarness(dir, [firstReply], {

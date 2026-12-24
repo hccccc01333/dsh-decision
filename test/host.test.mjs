@@ -605,7 +605,7 @@ test('route registration matches the HTTP methods each endpoint serves', async (
     const expectedMethods = {
       '/session': ['GET'],
       '/policy': ['GET', 'POST'],
-      '/memory': ['GET'],
+      '/memory': ['GET', 'POST'],
       '/analyze': ['POST'],
       '/apply': ['POST'],
       '/reset': ['POST'],
@@ -620,6 +620,7 @@ test('route registration matches the HTTP methods each endpoint serves', async (
     assert.ok(harness.routeDefs.get('/api/decision/policy').methods.includes('GET'))
     assert.ok(harness.routeDefs.get('/api/decision/policy').methods.includes('POST'))
     assert.ok(harness.routeDefs.get('/api/decision/memory').methods.includes('GET'))
+    assert.ok(harness.routeDefs.get('/api/decision/memory').methods.includes('POST'))
 
     const policyResponse = await harness.call('/policy', { query: { sessionId: 's1' } })
     assert.equal(policyResponse.status, 200)
@@ -724,6 +725,221 @@ test('abandoned stream cancels the queued provisional analysis', async () => {
     assert.equal(payload.state.usage.calls, 0)
     assert.equal(payload.state.status, 'idle')
     assert.equal(payload.state.analysis.error, '生成已停止')
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('memory controls remember default choices, dedupe, accept explicit choices and delete', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const workspace = path.join(dir, 'workspace')
+  fs.mkdirSync(workspace, { recursive: true })
+  const harness = makeHarness(dir, [firstReply])
+  harness.session.header = { cwd: workspace }
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2, type: 'user/message', surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    harness.emit({
+      seq: 3, type: 'assistant/message', surfaceOp: 'append',
+      data: {
+        turn: 1, step: 1,
+        message: { id: 'a1', role: 'assistant', content: [{ type: 'text', text: '我会使用 React，数据先放云端数据库。' }] },
+      },
+    })
+    harness.emit({ seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'done' } } })
+    await wait(120)
+
+    const sessionPayload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    const decision = sessionPayload.state.decisions[0]
+    assert.equal(decision.title, '数据存储')
+
+    const remembered = await (await harness.call('/memory', {
+      body: { sessionId: 's1', action: 'remember', decisionId: decision.id },
+    })).json()
+    assert.equal(remembered.ok, true)
+    assert.equal(remembered.entry.title, '数据存储')
+    assert.deepEqual(remembered.entry.selected, ['云端数据库'])
+    assert.equal(remembered.entry.source, 'user_saved_choice')
+    assert.equal(remembered.entry.workspace, workspace.normalize('NFKC').trim().toLowerCase())
+    assert.equal(remembered.memory.length, 1)
+    const defaultMemoryId = remembered.entry.id
+
+    const listed = await (await harness.call('/memory', { query: { sessionId: 's1' } })).json()
+    assert.equal(listed.memory.length, 1)
+    assert.equal(listed.memory[0].id, defaultMemoryId)
+    assert.deepEqual(listed.memory[0].selected, ['云端数据库'])
+
+    const duplicated = await (await harness.call('/memory', {
+      body: { sessionId: 's1', action: 'remember', decisionId: decision.id },
+    })).json()
+    assert.equal(duplicated.ok, true)
+    assert.equal(duplicated.memory.length, 1)
+    assert.equal(duplicated.memory[0].id, defaultMemoryId)
+
+    const explicit = await (await harness.call('/memory', {
+      body: { sessionId: 's1', action: 'remember', decisionId: decision.id, selected: ['SQLite 本地存储'] },
+    })).json()
+    assert.equal(explicit.ok, true)
+    assert.deepEqual(explicit.entry.selected, ['SQLite 本地存储'])
+    assert.equal(explicit.memory.length, 2)
+    const explicitMemoryId = explicit.entry.id
+    assert.notEqual(explicitMemoryId, defaultMemoryId)
+
+    const removed = await (await harness.call('/memory', {
+      body: { sessionId: 's1', action: 'delete', id: defaultMemoryId },
+    })).json()
+    assert.equal(removed.ok, true)
+    assert.equal(removed.removed.id, defaultMemoryId)
+    assert.equal(removed.memory.length, 1)
+    assert.equal(removed.memory[0].id, explicitMemoryId)
+
+    const afterDelete = await (await harness.call('/memory', { query: { sessionId: 's1' } })).json()
+    assert.equal(afterDelete.memory.length, 1)
+    assert.equal(afterDelete.memory[0].id, explicitMemoryId)
+
+    const auditPayload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    const rememberedEvents = auditPayload.state.audit.filter(entry => entry.event === 'memory.remembered')
+    assert.equal(rememberedEvents.length, 3)
+    assert.ok(rememberedEvents.every(entry => entry.status === 'saved' && entry.decisionId === decision.id && entry.title === '数据存储'))
+    const removedEvents = auditPayload.state.audit.filter(entry => entry.event === 'memory.removed')
+    assert.equal(removedEvents.length, 1)
+    assert.equal(removedEvents[0].status, 'removed')
+    assert.equal(removedEvents[0].memoryId, defaultMemoryId)
+    assert.equal(removedEvents[0].title, '数据存储')
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('memory controls reject invalid actions, unknown decisions and missing workspace', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const workspace = path.join(dir, 'workspace')
+  fs.mkdirSync(workspace, { recursive: true })
+  const harness = makeHarness(dir, [])
+  try {
+    const noWorkspace = await harness.call('/memory', {
+      body: { sessionId: 's1', action: 'remember', decisionId: 'd1' },
+    })
+    assert.equal(noWorkspace.status, 400)
+    assert.equal((await noWorkspace.json()).error.code, 'NO_WORKSPACE')
+
+    harness.session.header = { cwd: workspace }
+    const badAction = await harness.call('/memory', {
+      body: { sessionId: 's1', action: 'forget', decisionId: 'd1' },
+    })
+    assert.equal(badAction.status, 400)
+    assert.equal((await badAction.json()).error.code, 'INVALID_MEMORY_ACTION')
+
+    const unknownDecision = await harness.call('/memory', {
+      body: { sessionId: 's1', action: 'remember', decisionId: 'missing' },
+    })
+    assert.equal(unknownDecision.status, 400)
+    assert.equal((await unknownDecision.json()).error.code, 'DECISION_NOT_FOUND')
+
+    const missingId = await harness.call('/memory', {
+      body: { sessionId: 's1', action: 'delete' },
+    })
+    assert.equal(missingId.status, 400)
+    assert.equal((await missingId.json()).error.code, 'MISSING_MEMORY_ID')
+
+    const unknownMemory = await harness.call('/memory', {
+      body: { sessionId: 's1', action: 'delete', id: 'mem_missing' },
+    })
+    assert.equal(unknownMemory.status, 400)
+    assert.equal((await unknownMemory.json()).error.code, 'MEMORY_NOT_FOUND')
+
+    const memoryPayload = await (await harness.call('/memory', { query: { sessionId: 's1' } })).json()
+    assert.deepEqual(memoryPayload.memory, [])
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('auto-verified memory is promoted once and stays deleted across later analysis', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const workspace = path.join(dir, 'workspace')
+  fs.mkdirSync(workspace, { recursive: true })
+  const replies = [firstReply, '{"decisions":[],"verifications":[]}', '{"decisions":[],"verifications":[]}']
+  const harness = makeHarness(dir, replies)
+  harness.session.header = { cwd: workspace }
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2, type: 'user/message', surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    harness.emit({
+      seq: 3, type: 'assistant/message', surfaceOp: 'append',
+      data: {
+        turn: 1, step: 1,
+        message: { id: 'a1', role: 'assistant', content: [{ type: 'text', text: '我会使用 React，数据先放云端数据库。' }] },
+      },
+    })
+    harness.emit({ seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'done' } } })
+    await wait(120)
+
+    const sessionPayload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    const decision = sessionPayload.state.decisions[0]
+    const applied = await harness.call('/apply', {
+      body: { sessionId: 's1', selections: [{ decisionId: decision.id, optionIds: ['o2'] }] },
+    })
+    assert.equal(applied.status, 200)
+    assert.equal((await applied.json()).ok, true)
+
+    replies[1] = JSON.stringify({
+      decisions: [],
+      verifications: [{ decisionId: decision.id, fulfilled: true, reason: '新输出已改用 SQLite。' }],
+    })
+    harness.emit({ seq: 5, type: 'turn/start', data: { turn: 2 } })
+    harness.emit({
+      seq: 6, type: 'assistant/message', surfaceOp: 'append',
+      data: {
+        turn: 2, step: 1,
+        message: { id: 'a2', role: 'assistant', content: [{ type: 'text', text: '已改用 SQLite 本地存储，并保留原有记账目标。' }] },
+      },
+    })
+    harness.emit({ seq: 7, type: 'turn/end', data: { turn: 2, reason: { kind: 'done' } } })
+    await wait(120)
+
+    const afterVerify = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    const verified = afterVerify.state.history.at(-1)
+    assert.equal(verified.status, 'verified')
+    assert.equal(verified.id, decision.id)
+    assert.equal(verified.memoryPromoted, true)
+
+    const promoted = await (await harness.call('/memory', { query: { sessionId: 's1' } })).json()
+    assert.equal(promoted.memory.length, 1)
+    assert.equal(promoted.memory[0].source, 'verified_user_choice')
+    assert.deepEqual(promoted.memory[0].selected, ['SQLite 本地存储'])
+    const memoryId = promoted.memory[0].id
+
+    const removed = await (await harness.call('/memory', {
+      body: { sessionId: 's1', action: 'delete', id: memoryId },
+    })).json()
+    assert.equal(removed.ok, true)
+    assert.deepEqual(removed.memory, [])
+
+    harness.emit({ seq: 8, type: 'turn/start', data: { turn: 3 } })
+    harness.emit({
+      seq: 9, type: 'assistant/message', surfaceOp: 'append',
+      data: {
+        turn: 3, step: 1,
+        message: { id: 'a3', role: 'assistant', content: [{ type: 'text', text: '继续使用 SQLite 本地存储，并补充导出功能。' }] },
+      },
+    })
+    harness.emit({ seq: 10, type: 'turn/end', data: { turn: 3, reason: { kind: 'done' } } })
+    await wait(120)
+
+    const afterSecondAnalysis = await (await harness.call('/memory', { query: { sessionId: 's1' } })).json()
+    assert.deepEqual(afterSecondAnalysis.memory, [])
+    const finalSession = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.equal(finalSession.state.history.at(-1).memoryPromoted, true)
   } finally {
     for (const dispose of harness.cleanups) dispose()
     fs.rmSync(dir, { recursive: true, force: true })

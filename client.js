@@ -12,6 +12,7 @@ window.__ModuleLoader__.load({
     const REMINDER_MODES = new Set(['ask', 'sidebar', 'toast', 'both'])
     const REMINDER_ASKED_KEY = 'dsh.decision.reminderAsked'
     const REMINDER_DISMISSED_KEY = 'dsh.decision.reminderDismissed'
+    const REMINDER_ACK_KEY = 'dsh.decision.reminderAck.v2'
     const REMINDER_FOCUS_KEY = 'dsh.decision.focus'
     const NOT_FOUND_MESSAGE = '该功能接口不可用（HTTP 404），请重启 DSH 或确认插件已更新。'
 
@@ -37,6 +38,33 @@ window.__ModuleLoader__.load({
         localStorage.setItem(REMINDER_DISMISSED_KEY, JSON.stringify(next))
       } catch {
         // Dismissal is best-effort; the reminder still stops for this page view.
+      }
+    }
+
+    function reminderAckKey(sessionId, generationId) {
+      return sessionId && generationId ? `${sessionId}:${generationId}` : ''
+    }
+
+    function reminderGenerationId(state) {
+      if (!state) return ''
+      const turn = Number(state.turnCount) || 0
+      if (turn > 0) return `turn:${turn}`
+      return String(state.activeGenerationId || state.analysis?.generationId || '')
+    }
+
+    function wasGenerationAcked(key) {
+      return Boolean(key && readStoredJson(REMINDER_ACK_KEY, {})[key])
+    }
+
+    function ackGeneration(key) {
+      if (!key) return
+      const entries = Object.entries(readStoredJson(REMINDER_ACK_KEY, {}))
+      const next = Object.fromEntries(entries.slice(-49))
+      next[key] = Date.now()
+      try {
+        localStorage.setItem(REMINDER_ACK_KEY, JSON.stringify(next))
+      } catch {
+        // Acknowledgement is best-effort; the in-memory view still closes immediately.
       }
     }
 
@@ -152,6 +180,48 @@ window.__ModuleLoader__.load({
       .ddp-panel-actions{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
       .ddp-panel-msg{font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent));overflow-wrap:anywhere}
       .ddp-panel-error{font-size:11px;color:#d94b4b;overflow-wrap:anywhere}
+      .ddp-rule-wizard{gap:10px}
+      .ddp-scope-note{border-color:rgba(47,111,237,.28)}
+      .ddp-rule-step{border-top:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));padding-top:9px}
+      .ddp-rule-step h4{margin:0 0 6px;font-size:12px}
+      .ddp-rule-presets{display:flex;flex-direction:column;gap:6px}
+      .ddp-rule-preset{display:block;width:100%;text-align:left;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.24));border-radius:10px;padding:8px 9px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+      .ddp-rule-preset:hover{background:var(--dsh-surface-subtle,rgba(128,128,128,.08))}
+      .ddp-rule-preset[data-active=true]{border-color:var(--dsw-alias-link,#2f6fed);background:var(--dsh-surface-subtle,rgba(47,111,237,.07));box-shadow:0 0 0 1px var(--dsw-alias-link,#2f6fed)}
+      .ddp-rule-preset-head{display:flex;align-items:center;gap:6px;margin-bottom:2px}
+      .ddp-rule-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--dsh-border-subtle,rgba(128,128,128,.14))}
+      .ddp-rule-copy{min-width:0;flex:1}
+      .ddp-rule-copy strong{font-size:11px}
+      .ddp-rule-copy .meta{font-size:10px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 64%,transparent));line-height:1.4}
+      .ddp-rule-seg{display:inline-flex;flex:none;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.28));border-radius:8px;overflow:hidden}
+      .ddp-rule-seg-btn{appearance:none;border:0;background:transparent;padding:3px 6px;min-height:28px;font:inherit;font-size:10px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 70%,transparent));cursor:pointer;white-space:nowrap}
+      .ddp-rule-seg-btn[data-active=true]{background:var(--dsw-alias-link,#2f6fed);color:#fff}
+      .ddp-rule-summary{display:flex;flex-direction:column;gap:3px;padding:8px 9px;border-radius:9px;background:var(--dsh-surface-subtle,rgba(128,128,128,.06));font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+      .ddp-impact-map{gap:9px}
+      .ddp-map-goal{padding:9px 10px;border-radius:10px;background:var(--dsh-surface-subtle,rgba(47,111,237,.08));border:1px solid rgba(47,111,237,.22)}
+      .ddp-map-eyebrow{font-size:10px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent));margin-bottom:2px}
+      .ddp-map-goal-text{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+      .ddp-map-section-title{font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 64%,transparent));margin-top:2px}
+      .ddp-map-list{display:flex;flex-direction:column;gap:8px;padding-left:14px;border-left:2px solid var(--dsh-border-subtle,rgba(128,128,128,.28));margin-left:4px}
+      .ddp-map-card{position:relative;padding:8px 9px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.22));border-radius:10px;background:var(--dsh-bg-primary,Canvas);overflow-wrap:anywhere}
+      .ddp-map-card::before{content:'';position:absolute;left:-19px;top:15px;width:8px;height:8px;border-radius:50%;background:var(--dsw-alias-link,#2f6fed);box-shadow:0 0 0 2px var(--dsh-bg-primary,Canvas)}
+      .ddp-map-card-head{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap}
+      .ddp-map-card-head strong{font-size:12px;flex:1;min-width:0}
+      .ddp-map-index{font-size:10px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 60%,transparent));padding-top:2px}
+      .ddp-map-choice{font-size:11px;margin-top:4px;color:var(--dsh-text-primary,inherit)}
+      .ddp-map-why{font-size:10px;margin:4px 0 0;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent));line-height:1.45}
+      .ddp-map-links{margin-top:5px;padding-top:5px;border-top:1px dashed var(--dsh-border-subtle,rgba(128,128,128,.2));font-size:10px;line-height:1.5}
+      .ddp-map-links.none{color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 58%,transparent));border-top:0;padding-top:2px}
+      .ddp-map-link-row b{font-weight:600}
+      .ddp-map-infer{color:#b45309;margin-top:3px}
+      .ddp-map-conflict{padding:8px 9px;border-radius:10px;border:1px solid rgba(229,83,83,.35);background:rgba(229,83,83,.06);font-size:11px;line-height:1.5}
+      .ddp-map-conflict strong{color:#d94b4b}
+      .ddp-map-replan{padding:8px 9px;border-radius:10px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));font-size:11px;line-height:1.5}
+      .ddp-map-card-actions{display:flex;justify-content:flex-end;margin-top:5px}
+      .ddp-memory-group{margin-top:6px}
+      .ddp-memory-group h4{margin:0 0 5px;font-size:12px}
+      .ddp-memory-policy{border-color:rgba(47,111,237,.28)}
+      .ddp-future-view{display:flex;flex-direction:column;gap:8px;min-width:0}
       .ddp-options{display:flex;flex-direction:column;gap:4px}
       .ddp-option{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;appearance:none;border:1px solid transparent;background:transparent;color:inherit;padding:7px 8px;border-radius:8px;cursor:pointer;font:inherit}
       .ddp-option:hover{background:var(--dsh-surface-subtle,rgba(128,128,128,.09))}
@@ -348,6 +418,116 @@ window.__ModuleLoader__.load({
       remind: '规则提醒',
     }
 
+    const RULE_ACTIONS = [
+      { id: 'write_files', label: '写代码、改文件', desc: '创建或修改项目里的文件（对应写文件/改文件工具）' },
+      { id: 'new_dependency', label: '安装新依赖', desc: '安装或添加新的第三方依赖包' },
+      { id: 'architecture_change', label: '改项目结构或构建配置', desc: '调整目录结构、构建配置、Dockerfile、package.json 等' },
+      { id: 'delete_existing_files', label: '删除已有文件', desc: '删除、清空或移除已有文件' },
+      { id: 'expose_credentials', label: '读取密钥或凭证', desc: '.env、.npmrc、.ssh、token 等敏感信息' },
+    ]
+
+    const RULE_PRESETS = [
+      {
+        id: 'careful',
+        label: '谨慎改动',
+        badge: '推荐',
+        desc: '写文件、装依赖、改项目结构前都先问你；删除文件、读取密钥一律禁止。',
+        actions: {
+          write_files: 'ask', new_dependency: 'ask', architecture_change: 'ask',
+          delete_existing_files: 'block', expose_credentials: 'block',
+        },
+      },
+      {
+        id: 'readonly',
+        label: '只看不改',
+        desc: '只允许查看和分析，不修改项目文件；写文件、装依赖、改结构、删除、读取密钥都禁止。',
+        actions: {
+          write_files: 'block', new_dependency: 'block', architecture_change: 'block',
+          delete_existing_files: 'block', expose_credentials: 'block',
+        },
+      },
+      {
+        id: 'balanced',
+        label: '平衡协作',
+        desc: '写代码、改文件直接做；装依赖、改项目结构先问你；删除文件和读取密钥禁止。',
+        actions: {
+          write_files: 'auto', new_dependency: 'ask', architecture_change: 'ask',
+          delete_existing_files: 'block', expose_credentials: 'block',
+        },
+      },
+      {
+        id: 'free',
+        label: '放手执行',
+        desc: '大部分改动直接做；删除文件和读取密钥仍然禁止。',
+        actions: {
+          write_files: 'auto', new_dependency: 'auto', architecture_change: 'auto',
+          delete_existing_files: 'block', expose_credentials: 'block',
+        },
+      },
+    ]
+
+    const RULE_STATE_LABEL = { auto: '直接做', ask: '先问我', block: '禁止' }
+    const RULE_STATE_OPTIONS = ['auto', 'ask', 'block']
+    const RULE_TOKEN_LIST = { auto: 'autonomous', ask: 'require_approval', block: 'prohibited' }
+
+    function buildPolicyTextFromActions(actions, id = 'workspace_rules') {
+      const buckets = { auto: [], ask: [], block: [] }
+      for (const action of RULE_ACTIONS) {
+        const state = actions?.[action.id] || 'ask'
+        buckets[state].push(action.id)
+      }
+      const lines = ['decision_policy:', `  id: ${id}`, '  scope: current_project']
+      for (const state of ['auto', 'ask', 'block']) {
+        const key = RULE_TOKEN_LIST[state]
+        if (buckets[state].length === 0) {
+          lines.push(`  ${key}: []`)
+        } else {
+          lines.push(`  ${key}:`)
+          for (const token of buckets[state]) lines.push(`    - ${token}`)
+        }
+      }
+      return `${lines.join('\n')}\n`
+    }
+
+    function inferRuleActions(policy) {
+      if (!policy || typeof policy !== 'object') return null
+      const actions = {}
+      for (const action of RULE_ACTIONS) {
+        if (Array.isArray(policy.prohibited) && policy.prohibited.includes(action.id)) actions[action.id] = 'block'
+        else if (Array.isArray(policy.require_approval) && policy.require_approval.includes(action.id)) actions[action.id] = 'ask'
+        else if (Array.isArray(policy.autonomous) && policy.autonomous.includes(action.id)) actions[action.id] = 'auto'
+        else actions[action.id] = 'ask'
+      }
+      return actions
+    }
+
+    function policyHasExtras(policy) {
+      if (!policy || typeof policy !== 'object') return false
+      const known = new Set(RULE_ACTIONS.map(action => action.id))
+      const assigned = new Set()
+      for (const key of ['autonomous', 'require_approval', 'prohibited']) {
+        if (Array.isArray(policy[key])) {
+          for (const token of policy[key]) {
+            if (!known.has(token)) return true
+            assigned.add(token)
+          }
+        }
+      }
+      if (RULE_ACTIONS.some(action => !assigned.has(action.id))) return true
+      if (Array.isArray(policy.remind) && policy.remind.length > 0) return true
+      for (const key of ['constraints', 'kind_actions', 'dimension_actions']) {
+        if (policy[key] && typeof policy[key] === 'object' && Object.keys(policy[key]).length > 0) return true
+      }
+      return false
+    }
+
+    function presetForActions(actions) {
+      if (!actions) return ''
+      const match = RULE_PRESETS.find(preset =>
+        RULE_ACTIONS.every(action => (preset.actions[action.id] || 'ask') === (actions[action.id] || 'ask')))
+      return match?.id || ''
+    }
+
     const NODE_TYPE_LABEL = {
       goal: '目标',
       decision: '决定',
@@ -375,6 +555,8 @@ window.__ModuleLoader__.load({
       'preview.created': '生成执行前预判',
       'drift.detected': '发现偏离',
       'decisions.reset': '已重置决策',
+      'memory.remembered': '记住了一个选择',
+      'memory.removed': '删除了记住的选择',
     }
 
     const AUDIT_STATUS_LABEL = {
@@ -399,6 +581,7 @@ window.__ModuleLoader__.load({
       reset: '已撤销修改',
       error: '失败',
       failed: '失败',
+      removed: '已删除',
     }
 
     const SEVERITY_LABEL = {
@@ -461,7 +644,7 @@ window.__ModuleLoader__.load({
         option.tradeoff ? h('div', { className: 'ddp-option-tradeoff' }, `代价：${option.tradeoff}`) : null))
     }
 
-    function DecisionCard({ decision, edit, dirty, onSelect, onToggleCustom, onCustomText, onEvidence, onJump, evidenceOpen, onExplore, exploreOpen }) {
+    function DecisionCard({ decision, edit, dirty, remembered, onRemember, onSelect, onToggleCustom, onCustomText, onEvidence, onJump, evidenceOpen, onExplore, exploreOpen }) {
       const selectedIds = edit.optionIds || []
       const edited = isChanged(edit, decision)
       const statusLabel = STATUS_LABEL[decision.status] || ''
@@ -530,6 +713,12 @@ window.__ModuleLoader__.load({
           title: '滚动到这句原话所在的消息',
         }, '跳到原话'),
         decision.explorationQuestion ? h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => onExplore(decision) }, '看看其他选择') : null,
+        h('button', {
+          type: 'button',
+          className: 'ddp-btn ghost',
+          onClick: () => onRemember?.(decision),
+          title: '只记录你当前看到的选择，不会自动发出修改',
+        }, remembered ? '已记住 ✓' : '记住这个选择'),
         h('span', { className: 'ddp-history', title: `决策维度（dimension）：${decision.dimension || 'practical'}` }, `关注点：${dimensionLabel}`),
         h('span', { className: 'ddp-history', title: '优先级分数越高，越值得你确认。' }, priorityLabel),
       ),
@@ -640,9 +829,10 @@ window.__ModuleLoader__.load({
           }, saving ? '保存中…' : '保存设置')))
     }
 
-    function DecisionReminder({ getSessionId, openDecision, saveSettings }) {
+    function DecisionReminder({ getSessionId, openDecision, saveSettings, isPanelOpen }) {
       const [view, setView] = useState(null)
       const aliveRef = useRef(true)
+      const latestGenerationRef = useRef({ sessionId: '', key: '' })
 
       useEffect(() => {
         aliveRef.current = true
@@ -663,8 +853,30 @@ window.__ModuleLoader__.load({
             }
             const mode = REMINDER_MODES.has(settings.reminderMode) ? settings.reminderMode : 'ask'
             const state = payload?.state || {}
-            const allDecisions = state.decisions || []
-            const top = allDecisions.find(item => ['block', 'require_approval', 'remind'].includes(item.intervention?.action)) || allDecisions[0]
+            const generationId = reminderGenerationId(state)
+            const generationKey = reminderAckKey(sessionId, generationId)
+            latestGenerationRef.current = { sessionId, key: generationKey }
+            if (isPanelOpen?.()) {
+              if (generationKey) ackGeneration(generationKey)
+              if (mode === 'ask' && localStorage.getItem(REMINDER_ASKED_KEY) !== '1') {
+                try {
+                  await saveSettings({ reminderMode: 'both' })
+                  try {
+                    localStorage.setItem(REMINDER_ASKED_KEY, '1')
+                  } catch {
+                    // Storage failure only means the first-run choice may be asked again.
+                  }
+                } catch {
+                  // Saving failed: leave the question unanswered rather than silently disabling reminders.
+                }
+              }
+              setView(null)
+              return
+            }
+            if (generationKey && wasGenerationAcked(generationKey)) {
+              setView(null)
+              return
+            }
             if (mode === 'sidebar') {
               setView(null)
               return
@@ -677,6 +889,12 @@ window.__ModuleLoader__.load({
               setView({ kind: 'ask', sessionId })
               return
             }
+            if (state.pendingRevision) {
+              setView({ kind: 'pending', sessionId, key: generationKey })
+              return
+            }
+            const allDecisions = state.decisions || []
+            const top = allDecisions.find(item => ['block', 'require_approval', 'remind'].includes(item.intervention?.action)) || allDecisions[0]
             const minPriority = Number(settings.reminderMinPriority) || 0
             const interventionAction = top?.intervention?.action
             const urgent = interventionAction === 'block' || interventionAction === 'require_approval'
@@ -688,21 +906,7 @@ window.__ModuleLoader__.load({
                   : Number(top.priority || 0) >= minPriority
             )
             if (shouldRemind) {
-              const key = `${sessionId}:${state.activeGenerationId}:${top.id}:${top.updatedAt}`
-              if (wasDismissed(key)) {
-                setView(null)
-                return
-              }
-              setView({ kind: 'reminder', sessionId, key, decision: top })
-              return
-            }
-            if (state.pendingRevision) {
-              const key = `${sessionId}:${state.activeGenerationId}:pending`
-              if (wasDismissed(key)) {
-                setView(null)
-                return
-              }
-              setView({ kind: 'pending', sessionId, key })
+              setView({ kind: 'reminder', sessionId, key: generationKey, decision: top })
               return
             }
             setView(null)
@@ -711,16 +915,24 @@ window.__ModuleLoader__.load({
           }
         }
         tick()
-        const timer = setInterval(tick, 2500)
+        const timer = setInterval(tick, 1200)
         return () => {
           aliveRef.current = false
           clearInterval(timer)
         }
-      }, [getSessionId])
+      }, [getSessionId, isPanelOpen])
 
-      const dismiss = key => {
-        rememberDismissed(key)
+      const dismiss = () => {
+        const key = latestGenerationRef.current.key
+        if (key) ackGeneration(key)
         setView(null)
+      }
+
+      const ackAndOpen = (sessionId, decisionId) => {
+        const key = latestGenerationRef.current.key
+        if (key) ackGeneration(key)
+        setView(null)
+        openDecision(sessionId, decisionId)
       }
 
       const chooseMode = async mode => {
@@ -753,8 +965,8 @@ window.__ModuleLoader__.load({
           h('strong', null, '修改已提交'),
           h('p', { className: 'ddp-reminder-body' }, '后续回答出来后，会自动确认修改有没有体现。'),
           h('div', { className: 'ddp-reminder-actions' },
-            h('button', { type: 'button', className: 'ddp-reminder-btn primary', onClick: () => { setView(null); openDecision(view.sessionId, '') } }, '查看并修改'),
-            h('button', { type: 'button', className: 'ddp-reminder-btn', onClick: () => dismiss(view.key) }, '稍后')))
+            h('button', { type: 'button', className: 'ddp-reminder-btn primary', onClick: () => ackAndOpen(view.sessionId, '') }, '查看并修改'),
+            h('button', { type: 'button', className: 'ddp-reminder-btn', onClick: () => dismiss() }, '知道了')))
       }
       const decision = view.decision
       const defaultOption = (decision.options || []).find(option => option.isDefault)
@@ -773,8 +985,8 @@ window.__ModuleLoader__.load({
         h('p', { className: 'ddp-reminder-body' }, decision.justification || decision.explanation || 'AI 在这里自主做出了选择。'),
         meta ? h('div', { className: 'ddp-reminder-meta', title: `提醒价值（intervention utility）：${hasUtility ? utilityValue : '无'}` }, meta) : null,
         h('div', { className: 'ddp-reminder-actions' },
-          h('button', { type: 'button', className: 'ddp-reminder-btn primary', onClick: () => { setView(null); openDecision(view.sessionId, decision.id) } }, '查看并修改'),
-          h('button', { type: 'button', className: 'ddp-reminder-btn', onClick: () => dismiss(view.key) }, '稍后')))
+          h('button', { type: 'button', className: 'ddp-reminder-btn primary', onClick: () => ackAndOpen(view.sessionId, decision.id) }, '查看并修改'),
+          h('button', { type: 'button', className: 'ddp-reminder-btn', onClick: () => dismiss() }, '知道了')))
     }
 
     function MessageAnchorAction({ sessionId, messageId, open }) {
@@ -906,6 +1118,11 @@ window.__ModuleLoader__.load({
       const [policyErr, setPolicyErr] = useState('')
       const [policyErrDetail, setPolicyErrDetail] = useState('')
       const [policyUndo, setPolicyUndo] = useState(null)
+      const [ruleActions, setRuleActions] = useState(() => ({ ...RULE_PRESETS[0].actions }))
+      const [rulePreset, setRulePreset] = useState('careful')
+      const [ruleExtrasPresent, setRuleExtrasPresent] = useState(false)
+      const [ruleWizardEnabled, setRuleWizardEnabled] = useState(true)
+      const [policyAdvancedDirty, setPolicyAdvancedDirty] = useState(false)
       const [memory, setMemory] = useState([])
       const [memoryBusy, setMemoryBusy] = useState(false)
       const [memoryLoaded, setMemoryLoaded] = useState(false)
@@ -971,6 +1188,11 @@ window.__ModuleLoader__.load({
         setPolicyErr('')
         setPolicyErrDetail('')
         setPolicyUndo(null)
+        setRuleActions({ ...RULE_PRESETS[0].actions })
+        setRulePreset('careful')
+        setRuleExtrasPresent(false)
+        setRuleWizardEnabled(true)
+        setPolicyAdvancedDirty(false)
         setMemory([])
         setMemoryBusy(false)
         setMemoryLoaded(false)
@@ -992,21 +1214,7 @@ window.__ModuleLoader__.load({
         }
       }, [sessionId, refresh])
 
-      const defaultPolicyText = `decision_policy:
-  id: decision_policy
-  scope: current_project
-  autonomous:
-    - variable_naming
-    - code_formatting
-  require_approval:
-    - new_dependency
-  prohibited:
-    - delete_existing_files
-    - expose_credentials
-  constraints:
-    max_extra_cost_usd: 0.5
-    preserve_public_api: true
-`
+      const defaultPolicyText = buildPolicyTextFromActions(RULE_PRESETS[0].actions)
 
       const POLICY_TEMPLATES = [
         {
@@ -1048,6 +1256,13 @@ window.__ModuleLoader__.load({
           if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== policyRequestRef.current) return
           setPolicyData(next)
           setPolicyText(typeof next.text === 'string' && next.text.length > 0 ? next.text : defaultPolicyText)
+          const inferred = inferRuleActions(next.policy) || { ...RULE_PRESETS[0].actions }
+          setRuleActions(inferred)
+          setRulePreset(next.policy ? presetForActions(inferred) : 'careful')
+          const hasExtras = policyHasExtras(next.policy) || (Boolean(next.error) && next.policy === null)
+          setRuleExtrasPresent(hasExtras)
+          setRuleWizardEnabled(!hasExtras)
+          setPolicyAdvancedDirty(false)
           setPolicyUndo(null)
           setPolicyErr(next.error ? `工作区规则有误：${next.error}` : '')
           setPolicyErrDetail(next.error || '')
@@ -1090,6 +1305,10 @@ window.__ModuleLoader__.load({
       }, [tab, loadPolicy, loadMemory])
 
       useEffect(() => {
+        if (sessionId) void loadMemory()
+      }, [sessionId, loadMemory])
+
+      useEffect(() => {
         const onTab = event => {
           if (['decisions', 'graph', 'audit', 'policy', 'memory'].includes(event?.detail)) setTab(event.detail)
         }
@@ -1108,6 +1327,16 @@ window.__ModuleLoader__.load({
           const next = await request('policy', { body: { sessionId, text: policyText } })
           if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== policyRequestRef.current) return
           setPolicyData(next)
+          const inferred = inferRuleActions(next.policy)
+          if (inferred) {
+            setRuleActions(inferred)
+            setRulePreset(presetForActions(inferred) || 'custom')
+          }
+          if (typeof next.text === 'string') setPolicyText(next.text)
+          const hasExtras = policyHasExtras(next.policy)
+          setRuleExtrasPresent(hasExtras)
+          setRuleWizardEnabled(!hasExtras)
+          setPolicyAdvancedDirty(false)
           setPolicyUndo(null)
           setPolicyMsg('规则已保存并生效：之后的工具调用和决策判断会按它处理。')
           refresh(true)
@@ -1118,6 +1347,69 @@ window.__ModuleLoader__.load({
           window.setTimeout(() => policyErrorRef.current?.focus(), 0)
         } finally {
           if (aliveRef.current && activeSessionRef.current === requestSessionId && requestId === policyRequestRef.current) setPolicyBusy(false)
+        }
+      }
+
+      const currentChoiceLabels = decision => {
+        const edit = editFor(edits, decision)
+        if (edit.useCustom && String(edit.custom || '').trim()) return [String(edit.custom).trim()]
+        const picked = (edit.optionIds || [])
+          .map(id => (decision.options || []).find(option => option.id === id)?.label)
+          .filter(Boolean)
+        if (picked.length) return picked
+        const defaults = (decision.defaultOptionIds || [])
+          .map(id => (decision.options || []).find(option => option.id === id)?.label)
+          .filter(Boolean)
+        if (defaults.length) return defaults
+        return (decision.options || []).filter(option => option.isDefault).map(option => option.label)
+      }
+
+      const isRemembered = decision => {
+        const labels = currentChoiceLabels(decision)
+        if (!labels.length) return false
+        const key = labels.map(label => String(label).trim().toLowerCase()).sort().join('|')
+        return memory.some(entry =>
+          String(entry.title || '').trim().toLowerCase() === String(decision.title || '').trim().toLowerCase()
+          && (entry.selected || []).map(label => String(label).trim().toLowerCase()).sort().join('|') === key)
+      }
+
+      const rememberDecision = async decision => {
+        const labels = currentChoiceLabels(decision)
+        if (!labels.length) {
+          setNotice('这个选择还没有可记住的方案。')
+          return
+        }
+        const requestSessionId = sessionId
+        const requestId = ++memoryRequestRef.current
+        try {
+          const next = await request('memory', {
+            body: { sessionId, action: 'remember', decisionId: decision.id, selected: labels },
+          })
+          if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== memoryRequestRef.current) return
+          setMemory(Array.isArray(next.memory) ? next.memory : [])
+          setMemoryLoaded(true)
+          setMemoryErr('')
+          setNotice(`已记住：${decision.title} → ${labels.join('、')}（只记录，不会自动发出修改）`)
+        } catch (cause) {
+          if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== memoryRequestRef.current) return
+          setMemoryErr(cause.message || String(cause))
+        }
+      }
+
+      const removeMemory = async entry => {
+        const requestSessionId = sessionId
+        const requestId = ++memoryRequestRef.current
+        try {
+          const next = await request('memory', {
+            body: { sessionId, action: 'delete', id: entry.id },
+          })
+          if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== memoryRequestRef.current) return
+          setMemory(Array.isArray(next.memory) ? next.memory : [])
+          setMemoryLoaded(true)
+          setNotice('已删除这条记忆。')
+        } catch (cause) {
+          if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== memoryRequestRef.current) return
+          setMemoryErr(cause.message || String(cause))
         }
       }
 
@@ -1301,228 +1593,170 @@ window.__ModuleLoader__.load({
               ? `当前回答检查完成 · ${decisions.length} 项`
               : '当前没有需要确认的选择'
 
-      const TABS = [
-        ['decisions', '决策', decisions.length, '哪些选择需要你确认'],
-        ['graph', '关系', graphSummary?.nodes || 0, '决定之间如何互相影响'],
-        ['audit', '记录', audit.length, '系统发现、拦截、修改的历史'],
-        ['policy', '规则', 0, '工作区规则：可直接做/需确认/禁止'],
-        ['memory', '记忆', memory.length, '之前已确认的选择'],
+      const futureActive = ['policy', 'memory', 'audit'].includes(tab)
+      const topActive = tab === 'decisions' ? 'decisions' : tab === 'graph' ? 'graph' : 'future'
+      const buildTabs = (items, activeId, onPick, idPrefix, panelPrefix, ariaLabel) => h('div', {
+        className: 'ddp-tabs',
+        role: 'tablist',
+        'aria-label': ariaLabel,
+      }, items.map(([id, label, count, title], index) => h('button', {
+        key: id,
+        id: `${idPrefix}${id}`,
+        type: 'button',
+        role: 'tab',
+        className: 'ddp-tab',
+        title,
+        'aria-controls': activeId === id ? `${panelPrefix}${id === 'future' ? 'future' : id}` : undefined,
+        'aria-label': `${label}：${title}`,
+        tabIndex: activeId === id ? 0 : -1,
+        'data-active': activeId === id ? 'true' : 'false',
+        'aria-selected': activeId === id,
+        onKeyDown: event => {
+          let nextIndex = null
+          if (event.key === 'ArrowRight') nextIndex = (index + 1) % items.length
+          else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + items.length) % items.length
+          else if (event.key === 'Home') nextIndex = 0
+          else if (event.key === 'End') nextIndex = items.length - 1
+          if (nextIndex === null) return
+          event.preventDefault()
+          const nextId = items[nextIndex][0]
+          onPick(nextId)
+          window.setTimeout(() => document.getElementById(`${idPrefix}${nextId}`)?.focus(), 0)
+        },
+        onClick: () => onPick(id),
+      }, label, typeof count === 'number' && count > 0 ? h('span', { className: 'ddp-tab-count' }, String(count)) : null)))
+      const TOP_TABS = [
+        ['decisions', '这次的选择', decisions.length, 'AI 这次替你做了哪些选择，要不要改'],
+        ['graph', '改动影响', (graph?.edges || []).filter(edge => edge.type === 'depends_on').length, '如果改一项，可能牵连哪些决定'],
+        ['future', '以后怎么做', 0, '规定 AI 以后怎么做事，查看记住的选择和操作记录'],
       ]
-      const tabsNode = h('div', { className: 'ddp-tabs', role: 'tablist', 'aria-label': '决策治理页面' },
-        TABS.map(([id, label, count, title], index) => h('button', {
-          key: id,
-          id: `ddp-tab-${id}`,
-          type: 'button',
-          role: 'tab',
-          className: 'ddp-tab',
-          title,
-          'aria-controls': `ddp-tabpanel-${id}`,
-          'aria-label': `${label}：${title}`,
-          tabIndex: tab === id ? 0 : -1,
-          'data-active': tab === id ? 'true' : 'false',
-          'aria-selected': tab === id,
-          onKeyDown: event => {
-            let nextIndex = null
-            if (event.key === 'ArrowRight') nextIndex = (index + 1) % TABS.length
-            else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + TABS.length) % TABS.length
-            else if (event.key === 'Home') nextIndex = 0
-            else if (event.key === 'End') nextIndex = TABS.length - 1
-            if (nextIndex === null) return
-            event.preventDefault()
-            const nextId = TABS[nextIndex][0]
-            setTab(nextId)
-            window.setTimeout(() => document.getElementById(`ddp-tab-${nextId}`)?.focus(), 0)
-          },
-          onClick: () => setTab(id),
-        }, label, typeof count === 'number' && count > 0 ? h('span', { className: 'ddp-tab-count' }, String(count)) : null)))
+      const FUTURE_TABS = [
+        ['policy', '做事规则', 0, '规定 AI 哪些可以直接做、哪些要先问你、哪些禁止'],
+        ['memory', '记住的选择', memory.length, '你明确记住或修改后被确认的选择'],
+        ['audit', '最近记录', audit.length, '系统刚刚检查、拦截和修改的历史'],
+      ]
+      const tabsNode = buildTabs(TOP_TABS, topActive, id => {
+        if (id === 'decisions') setTab('decisions')
+        else if (id === 'graph') setTab('graph')
+        else setTab(futureActive ? tab : 'policy')
+      }, 'ddp-tab-', 'ddp-tabpanel-', '主要页面')
+      const futureTabsNode = buildTabs(FUTURE_TABS, futureActive ? tab : 'policy', id => setTab(id), 'ddp-subtab-', 'ddp-tabpanel-', '以后怎么做')
 
       const renderGraphTab = () => {
         if (!graph || !Array.isArray(graph.nodes) || !graph.nodes.length) {
           return h('div', { className: 'ddp-panel' },
-            h('h3', null, '决策关系图（Decision Graph）'),
-            h('div', { className: 'ddp-panel-empty' }, '还没有足够的内容生成关系图。完成一次检查后，这里会显示目标、决定和规则之间的关系。'))
+            h('h3', null, '改动影响'),
+            h('div', { className: 'ddp-panel-empty' }, '还没有足够的内容生成影响清单。完成一次检查后，这里会说明每个决定会影响哪些后续决定。'))
         }
-        const allNodes = graph.nodes
-        const MAX_GRAPH_NODES = 12
-        let visibleNodes = allNodes.slice(0, MAX_GRAPH_NODES)
-        if (allNodes.length > MAX_GRAPH_NODES && selectedGraphNode) {
-          const byId = new Map(allNodes.map(node => [node.id, node]))
-          const edges = graph.edges || []
-          const prioritized = []
-          const seen = new Set()
-          const add = id => {
-            const node = byId.get(id)
-            if (node && !seen.has(id)) {
-              seen.add(id)
-              prioritized.push(node)
-            }
-          }
-          add(selectedGraphNode)
-          for (const edge of edges) if (edge.from === selectedGraphNode) add(edge.to)
-          for (const edge of edges) if (edge.to === selectedGraphNode) add(edge.from)
-          for (const edge of edges) {
-            if (seen.has(edge.from)) add(edge.to)
-            if (seen.has(edge.to)) add(edge.from)
-          }
-          for (const node of allNodes) add(node.id)
-          visibleNodes = prioritized.slice(0, MAX_GRAPH_NODES)
-        }
-        const visibleIds = new Set(visibleNodes.map(node => node.id))
-        const hiddenNodes = allNodes.filter(node => !visibleIds.has(node.id))
-        const groups = { goal: [], decision: [], constraint: [] }
-        for (const node of visibleNodes) (groups[node.type] || groups.decision).push(node)
-        const NODE_WIDTH = 108
-        const NODE_HEIGHT = 44
-        const NODE_STEP = 128
-        const maxCount = Math.max(1, groups.goal.length, groups.decision.length, groups.constraint.length)
-        const viewWidth = Math.max(420, maxCount * NODE_STEP + 40)
-        const viewHeight = 260
-        const positions = new Map()
-        const place = (list, y) => {
-          if (!list.length) return
-          const rowWidth = (list.length - 1) * NODE_STEP + NODE_WIDTH
-          const startX = (viewWidth - rowWidth) / 2
-          list.forEach((node, index) => positions.set(node.id, {
-            x: startX + index * NODE_STEP + NODE_WIDTH / 2,
-            y,
-          }))
-        }
-        place(groups.goal, 46)
-        place(groups.decision, 130)
-        place(groups.constraint, 214)
-        const selected = allNodes.find(node => node.id === selectedGraphNode) || null
-        const impacted = new Set()
-        if (selected) {
-          const queue = [selected.id]
+        const nodes = graph.nodes
+        const decisionNodes = nodes.filter(node => node.type === 'decision')
+        const constraintNodes = nodes.filter(node => node.type === 'constraint')
+        const edges = Array.isArray(graph.edges) ? graph.edges : []
+        const nodeById = new Map(nodes.map(node => [node.id, node]))
+        const labelOf = id => nodeById.get(id)?.label || id
+        const downstream = id => {
+          const found = new Set()
+          const queue = [id]
           while (queue.length) {
             const current = queue.shift()
-            for (const edge of graph.edges || []) {
-              if (edge.type !== 'depends_on' || edge.from !== current || impacted.has(edge.to)) continue
-              impacted.add(edge.to)
+            for (const edge of edges) {
+              if (edge.type !== 'depends_on' || edge.from !== current || found.has(edge.to)) continue
+              found.add(edge.to)
               queue.push(edge.to)
             }
           }
+          return [...found]
         }
-        const edgeAnchor = (from, to) => {
-          const dx = to.x - from.x
-          const dy = to.y - from.y
-          if (dx === 0 && dy === 0) return { x: from.x, y: from.y }
-          const scale = 1 / Math.max(Math.abs(dx) / (NODE_WIDTH / 2), Math.abs(dy) / (NODE_HEIGHT / 2))
-          return { x: from.x + dx * scale, y: from.y + dy * scale }
+        const upstream = id => {
+          const found = new Set()
+          const queue = [id]
+          while (queue.length) {
+            const current = queue.shift()
+            for (const edge of edges) {
+              if (edge.type !== 'depends_on' || edge.to !== current || found.has(edge.from)) continue
+              found.add(edge.from)
+              queue.push(edge.from)
+            }
+          }
+          return [...found]
         }
-        const lines = (graph.edges || []).map((edge, index) => {
-          const from = positions.get(edge.from)
-          const to = positions.get(edge.to)
-          if (!from || !to) return null
-          const start = edgeAnchor(from, to)
-          const end = edgeAnchor(to, from)
-          const color = edge.type === 'conflicts_with' ? '#d94b4b' : edge.type === 'constrains' ? '#b45309' : edge.type === 'depends_on' ? '#2eaa72' : '#2f6fed'
-          const active = !selected || edge.from === selected.id || edge.to === selected.id || (impacted.has(edge.from) && impacted.has(edge.to))
-          return h('line', {
-            key: `e${index}`, x1: start.x, y1: start.y, x2: end.x, y2: end.y,
-            stroke: color, strokeWidth: edge.type === 'depends_on' ? 1.8 : 1.2,
-            strokeDasharray: edge.confidence === 'explicit' ? undefined : '4 3',
-            opacity: active ? 0.9 : 0.15,
-          })
-        })
-        const nodes = visibleNodes.map(node => {
-          const point = positions.get(node.id) || { x: viewWidth / 2, y: 130 }
-          const fill = NODE_COLORS[node.type] || NODE_COLORS.decision
-          const label = String(node.label || node.id)
-          const shortLabel = truncateLabel(label, 9)
-          const isSelected = selected?.id === node.id
-          const dimmed = selected && !isSelected && !impacted.has(node.id)
-          const toggle = () => setSelectedGraphNode(isSelected ? '' : node.id)
-          return h('g', {
-            key: node.id,
-            className: 'ddp-graph-node',
-            tabIndex: 0,
-            role: 'button',
-            'aria-label': `${NODE_TYPE_LABEL[node.type] || node.type}：${label}`,
-            'aria-pressed': isSelected,
-            style: { cursor: 'pointer', opacity: dimmed ? 0.28 : 1 },
-            onClick: toggle,
-            onKeyDown: event => {
-              if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
-                event.preventDefault()
-                toggle()
-              }
-            },
-          },
-            h('title', null, label),
-            h('rect', {
-              x: point.x - NODE_WIDTH / 2,
-              y: point.y - NODE_HEIGHT / 2,
-              width: NODE_WIDTH,
-              height: NODE_HEIGHT,
-              rx: 12,
-              ry: 12,
-              fill,
-              opacity: 1,
-              stroke: isSelected ? '#f59e0b' : 'rgba(255,255,255,.24)',
-              strokeWidth: isSelected ? 3 : 1,
-            }),
-            h('text', {
-              x: point.x,
-              y: point.y + 4,
-              textAnchor: 'middle',
-              fontSize: '11',
-              fontWeight: 650,
-              fill: '#ffffff',
-            }, shortLabel))
-        })
-        return h('div', { className: 'ddp-panel' },
-          h('h3', null, '决策关系图（Decision Graph）'),
-          h('div', { className: 'ddp-graph-legend' },
-            Object.entries(NODE_TYPE_LABEL).map(([type, label]) => h('span', { key: type, className: 'ddp-graph-legend-item' },
-              h('i', { className: 'ddp-graph-legend-dot', style: { background: NODE_COLORS[type] } }),
-              label))),
-          h('div', { className: 'ddp-panel-empty' }, '实线=明确写出，虚线=系统推测；仅表示插件建模的关系'),
-          h('div', { className: 'ddp-graph-scroll' },
-            h('svg', {
-              className: 'ddp-graph-svg',
-              width: viewWidth,
-              height: viewHeight,
-              viewBox: `0 0 ${viewWidth} ${viewHeight}`,
-              role: 'group',
-              'aria-label': '决策关系图',
-              style: { width: `${viewWidth}px`, height: `${viewHeight}px` },
-            }, ...lines, ...nodes)),
-          hiddenNodes.length > 0 ? h('div', { className: 'ddp-panel-empty' },
-            `还有 ${hiddenNodes.length} 项未显示：${hiddenNodes.slice(0, 8).map(node => node.label || node.id).join('、')}${hiddenNodes.length > 8 ? ' 等' : ''}`) : null,
-          h('div', { className: 'ddp-panel-empty' }, '点一个节点，查看它会影响哪些决定；再点一次取消。'),
-          selected ? h('div', { className: 'ddp-panel-item' },
-            h('strong', null, selected.label || selected.id),
-            h('div', { className: 'meta' }, [
-              `类型：${NODE_TYPE_LABEL[selected.type] || selected.type}`,
-              selected.dimension ? `关注点：${DIMENSION_LABEL[selected.dimension] || selected.dimension}` : '',
-              selected.policyAction ? `规则：${policyActionLabel(selected.policyAction)}` : '',
-            ].filter(Boolean).join(' · ')),
-            h('div', { className: 'meta' }, impacted.size
-              ? `影响下游：${[...impacted].map(id => graph.nodes.find(node => node.id === id)?.label || id).join('、')}`
-              : '没有其他决定依赖它。'),
-            selected.type === 'decision' ? h('div', { className: 'ddp-panel-actions' },
-              h('button', {
-                type: 'button',
-                className: 'ddp-btn',
-                onClick: () => { requestFocus(sessionId, selected.id); setTab('decisions') },
-              }, '定位决策卡片')) : null) : null,
-          graph.conflicts?.length > 0 ? h('div', { className: 'ddp-panel-item' },
-            h('strong', null, `发现 ${graph.conflicts.length} 个冲突`),
-            ...graph.conflicts.map((conflict, index) => {
-              const labelOf = id => graph.nodes.find(node => node.id === id)?.label || id
-              const reason = conflict.reason === 'same_category_different_choice' ? '同类决定的选择不一致' : conflict.reason
-              return h('div', {
-                key: `c${index}`,
-                className: 'meta',
-                title: `原始冲突：${conflict.a} ↔ ${conflict.b} · ${conflict.reason}`,
-              }, `${labelOf(conflict.a)} ↔ ${labelOf(conflict.b)} · ${reason}`)
-            })) : null,
-          graph.replan ? h('div', { className: 'ddp-panel-item' },
-            h('strong', null, '连带影响复核清单（局部重规划）'),
-            h('div', { className: 'meta' }, graph.replan.reviewNodes.length
-              ? `这些决定会受到上面改动的影响：${graph.replan.reviewNodes.map(node => node.label || node.id).join('、')}`
-              : '没有其他决定受影响。')) : null)
+        const valueLabel = {
+          delete_existing_files: '删除已有文件',
+          expose_credentials: '读取密钥或凭证',
+          new_dependency: '安装新依赖',
+          architecture_change: '改项目结构或构建配置',
+          write_files: '写代码、改文件',
+          edit_files: '修改文件',
+          modify_files: '修改文件',
+          schema_change: '改数据结构',
+          public_api_change: '改对外接口',
+          code_formatting: '整理格式、改名字',
+        }
+        const actionLabel = { block: '不能做', require_approval: '要先问你', remind: '只会提醒', allow: '可以直接做' }
+        const constraintText = node => {
+          const [action, ...rest] = String(node.label || '').split(':')
+          const token = rest.join(':')
+          return `${valueLabel[token] || token || node.label}：${actionLabel[action] || action}`
+        }
+        const choiceFor = nodeId => {
+          const decision = decisions.find(item => item.id === nodeId)
+          if (!decision) return '还没有选定方案'
+          const labels = currentChoiceLabels(decision)
+          return labels.length ? labels.join('、') : '还没有选定方案'
+        }
+        const goalText = graph.goal || nodes.find(node => node.type === 'goal')?.label || ''
+        return h('div', { className: 'ddp-panel ddp-impact-map' },
+          h('h3', null, '改动影响'),
+          h('div', { className: 'ddp-panel-empty' }, '如果改了某项选择，哪些后续决定也要重新看？下面按卡片列出来，不需要读节点图。'),
+          goalText ? h('div', { className: 'ddp-map-goal' },
+            h('div', { className: 'ddp-map-eyebrow' }, '你这次要做的'),
+            h('div', { className: 'ddp-map-goal-text' }, goalText)) : null,
+          constraintNodes.length > 0 ? h('div', { className: 'ddp-panel-item ddp-map-rules' },
+            h('strong', null, '当前规则对这些决定的要求'),
+            ...constraintNodes.map(node => h('div', { key: node.id, className: 'meta' }, constraintText(node)))) : null,
+          graph.conflicts?.length > 0 ? h('div', { className: 'ddp-map-conflict', role: 'note' },
+            h('strong', null, '这两项选择可能对不上'),
+            ...graph.conflicts.map((conflict, index) => h('div', { key: `conflict-${index}`, className: 'meta' },
+              `${labelOf(conflict.a)} ↔ ${labelOf(conflict.b)}：同一类事情选了不同做法，请核对是否符合你的本意。`))) : null,
+          h('div', { className: 'ddp-map-section-title' },
+            `共 ${decisionNodes.length} 个决定，${edges.filter(edge => edge.type === 'depends_on').length} 条影响关系`),
+          h('div', { className: 'ddp-map-list' },
+            ...decisionNodes.map((node, index) => {
+              const decision = decisions.find(item => item.id === node.id)
+              const down = downstream(node.id)
+              const up = upstream(node.id)
+              const outgoing = edges.filter(edge => edge.from === node.id && edge.type === 'depends_on')
+              const incoming = edges.filter(edge => edge.to === node.id && edge.type === 'depends_on')
+              const inferred = outgoing.some(edge => edge.confidence === 'inferred') || incoming.some(edge => edge.confidence === 'inferred')
+              const policyLabel = decision && ['block', 'require_approval', 'remind'].includes(decision.policyAction)
+                ? POLICY_ACTION_LABEL[decision.policyAction]
+                : ''
+              return h('article', { key: node.id, className: 'ddp-map-card' },
+                h('div', { className: 'ddp-map-card-head' },
+                  h('span', { className: 'ddp-map-index' }, String(index + 1)),
+                  h('strong', null, labelOf(node.id)),
+                  policyLabel ? h('span', { className: 'ddp-badge default' }, policyLabel) : null),
+                h('div', { className: 'ddp-map-choice' }, `现在选的是：${choiceFor(node.id)}`),
+                decision?.justification ? h('p', { className: 'ddp-map-why' }, decision.justification) : null,
+                (up.length > 0 || down.length > 0) ? h('div', { className: 'ddp-map-links' },
+                  up.length > 0 ? h('div', { className: 'ddp-map-link-row' },
+                    h('b', null, '受这些影响：'), up.map(labelOf).join('、')) : null,
+                  down.length > 0 ? h('div', { className: 'ddp-map-link-row' },
+                    h('b', null, '改了它还要重看：'), down.map(labelOf).join('、')) : null,
+                  inferred ? h('div', { className: 'ddp-map-infer' }, '其中“提到另一项”的关系是系统推测的，请核对是否符合你的本意。') : null) : h('div', { className: 'ddp-map-links none' }, '目前没有和其他决定连在一起。'),
+                h('div', { className: 'ddp-map-card-actions' },
+                  h('button', {
+                    type: 'button',
+                    className: 'ddp-btn ghost',
+                    onClick: () => {
+                      requestFocus(sessionId, node.id)
+                      setTab('decisions')
+                    },
+                  }, '去改这个选择')))
+            })),
+          graph.replan?.reviewNodes?.length ? h('div', { className: 'ddp-map-replan' },
+            h('strong', null, '如果改动前面的选择，需要重新检查：'),
+            graph.replan.reviewNodes.map(node => node.label || node.id).join('、')) : null)
       }
 
       const AUDIT_FILTERS = [['all', '全部'], ['gate', '工具拦截'], ['drift', '发现偏离'], ['revision', '修改核验'], ['budget', '预算'], ['policy', '规则']]
@@ -1604,13 +1838,38 @@ window.__ModuleLoader__.load({
               ].filter(Boolean).join(' · '))) : null)))
       }
 
+      const selectRulePreset = preset => {
+        if (!preset || !ruleWizardEnabled || policyBusy || !policyData) return
+        const nextActions = { ...preset.actions }
+        setRuleActions(nextActions)
+        setRulePreset(preset.id)
+        setPolicyText(buildPolicyTextFromActions(nextActions))
+        setPolicyUndo(null)
+        setPolicyErr('')
+        setPolicyErrDetail('')
+        setPolicyAdvancedDirty(false)
+        setPolicyMsg(`已填入「${preset.label}」：${preset.desc} 还需要点“保存规则”才会生效。`)
+      }
+
+      const setRuleActionState = (actionId, state) => {
+        if (!ruleWizardEnabled || policyBusy || !policyData) return
+        const next = { ...ruleActions, [actionId]: state }
+        setRuleActions(next)
+        setRulePreset(presetForActions(next) || 'custom')
+        setPolicyText(buildPolicyTextFromActions(next))
+        setPolicyMsg('已更新选择；还需要点“保存规则”才会生效。')
+        setPolicyErr('')
+        setPolicyErrDetail('')
+        setPolicyAdvancedDirty(false)
+      }
+
       const renderPolicyTab = () => {
-        const heading = h('h3', null, '工作区规则（Decision Contract）')
-        const hint = h('div', { className: 'ddp-panel-empty' }, '哪些事可以直接做、哪些需要先问你、哪些禁止')
+        const heading = h('h3', null, '做事规则（Decision Contract）')
+        const hint = h('div', { className: 'ddp-panel-empty' }, '这里规定 AI 在这个项目里能做什么：哪些可以直接做，哪些要先问你，哪些一律禁止。')
         if (!policyData && !policyErr) {
           return h('div', { className: 'ddp-panel' },
             heading, hint,
-            h('div', { className: 'ddp-panel-empty', role: 'status', 'aria-live': 'polite' }, '正在读取当前工作区规则…'))
+            h('div', { className: 'ddp-panel-empty', role: 'status', 'aria-live': 'polite' }, '正在读取当前项目规则…'))
         }
         if (!policyData) {
           return h('div', { className: 'ddp-panel' },
@@ -1631,61 +1890,120 @@ window.__ModuleLoader__.load({
           policyErrDetail ? h('details', { className: 'ddp-details' },
             h('summary', null, '技术详情'),
             h('div', { className: 'meta' }, policyErrDetail)) : null) : null
-        return h('div', { className: 'ddp-panel' },
+        const currentPreset = RULE_PRESETS.find(preset => preset.id === rulePreset) || null
+        const summary = { auto: [], ask: [], block: [] }
+        for (const action of RULE_ACTIONS) {
+          const state = ruleActions[action.id] || 'ask'
+          summary[state].push(action.label)
+        }
+        const pathText = policyData?.path ? `：${policyData.path}` : ''
+        const scopeNote = policyData?.workspace === false
+          ? '当前会话没有可用工作区，暂时不能保存规则。'
+          : `只作用于当前工作区${pathText}；换到别的项目不会生效。`
+        return h('div', { className: 'ddp-panel ddp-rule-wizard' },
           heading, hint,
-          h('div', { className: 'ddp-panel-empty' }, policyData?.path ? `仅影响当前工作区。规则文件：${policyData.path}` : '仅影响当前工作区；保存后会写入 .dsh-decision.policy.yml。'),
-          h('div', { className: 'ddp-panel-empty' }, '点一个模板填入下方文本，仍需保存后才生效；会替换编辑框内容。'),
-          h('div', { className: 'ddp-tabs' },
-            POLICY_TEMPLATES.map(template => h('button', {
-              key: template.id,
-              type: 'button',
-              className: 'ddp-tab',
-              title: template.description,
-              disabled: policyBusy || !policyData,
-              onClick: () => {
-                const current = policyText.trim()
-                if (current && policyText.trim() !== template.text.trim() && !window.confirm('当前规则内容与模板不同，替换会覆盖编辑框内容。继续吗？')) return
-                setPolicyUndo(current ? policyText : null)
-                setPolicyText(template.text)
-                setPolicyErr('')
-                setPolicyErrDetail('')
-                setPolicyMsg(`已填入模板「${template.label}」，尚未保存。确认内容后点击“保存规则”。`)
-              },
-            }, template.label))),
-          typeof policyUndo === 'string' ? h('div', { className: 'ddp-panel-actions' },
-            h('button', {
-              type: 'button',
-              className: 'ddp-btn ghost',
-              disabled: policyBusy,
-              onClick: () => {
-                setPolicyText(policyUndo)
-                setPolicyUndo(null)
-                setPolicyErr('')
-                setPolicyErrDetail('')
-                setPolicyMsg('已撤销模板替换。')
-              },
-            }, '撤销模板替换')) : null,
-          h('div', { className: 'ddp-template-list' },
-            POLICY_TEMPLATES.map(template => h('div', { key: `help-${template.id}`, className: 'ddp-template-help' },
-              h('strong', null, `${template.label}：`), template.description))),
-          h('textarea', {
-            className: 'ddp-input ddp-policy-text',
-            value: typeof policyText === 'string' ? policyText : '',
-            spellCheck: false,
-            disabled: policyBusy,
-            'aria-label': '工作区规则文本（YAML 格式）',
-            onChange: event => setPolicyText(event.target.value),
-          }),
-          policyErrorNode,
-          policyMsg ? h('div', { className: 'ddp-panel-msg', role: 'status', 'aria-live': 'polite' }, policyMsg) : null,
-          h('div', { className: 'ddp-panel-actions' },
-            h('button', { type: 'button', className: 'ddp-btn primary', disabled: policyBusy || !policyData, onClick: savePolicy }, policyBusy ? '保存中…' : '保存规则'),
-            h('button', { type: 'button', className: 'ddp-btn', disabled: policyBusy || !policyData, onClick: loadPolicy }, '重新读取')),
-          h('div', { className: 'ddp-panel-empty' }, '可设置四类动作：自动放行 / 仅提醒 / 需先确认 / 禁止；还可限制额外费用与公共 API 变更。保存后对后续工具调用生效。'),
+          h('div', { className: 'ddp-panel-item ddp-scope-note' },
+            h('strong', null, '只影响当前项目（工作区）'),
+            h('div', { className: 'meta' }, scopeNote)),
+          !ruleWizardEnabled ? h('div', { className: 'ddp-panel-item' },
+            h('strong', null, '当前规则包含高级设置'),
+            h('div', { className: 'meta' }, '这份规则里有向导不认识的条目（例如只提醒、费用限制或自定义分类）。为避免误删，向导暂时只读；请用下方高级编辑修改并保存。'),
+            policyErrorNode,
+            h('div', { className: 'ddp-panel-actions' },
+              h('button', {
+                type: 'button',
+                className: 'ddp-btn primary',
+                disabled: policyBusy || !policyData || policyData.workspace === false,
+                onClick: savePolicy,
+              }, policyBusy ? '保存中…' : '保存原文修改'),
+              h('button', { type: 'button', className: 'ddp-btn', disabled: policyBusy || !policyData, onClick: loadPolicy }, '重新读取'),
+              h('button', {
+                type: 'button',
+                className: 'ddp-btn ghost',
+                disabled: policyBusy,
+                onClick: () => {
+                  const preset = RULE_PRESETS[0]
+                  const nextActions = { ...preset.actions }
+                  setRuleWizardEnabled(true)
+                  setRuleExtrasPresent(false)
+                  setRuleActions(nextActions)
+                  setRulePreset(preset.id)
+                  setPolicyText(buildPolicyTextFromActions(nextActions))
+                  setPolicyAdvancedDirty(false)
+                  setPolicyErr('')
+                  setPolicyErrDetail('')
+                  setPolicyMsg('已改为「谨慎改动」，其他高级项会被移除；保存后才会生效。')
+                },
+              }, '用向导重新设置（会去掉高级项）'))) : h('div', { className: 'ddp-rule-steps' },
+            h('section', { className: 'ddp-rule-step' },
+              h('h4', null, '第 1 步：先选一种整体风格'),
+              h('div', { className: 'ddp-rule-presets' },
+                RULE_PRESETS.map(preset => h('button', {
+                  key: preset.id,
+                  type: 'button',
+                  className: 'ddp-rule-preset',
+                  'data-active': rulePreset === preset.id ? 'true' : 'false',
+                  'aria-pressed': rulePreset === preset.id,
+                  disabled: policyBusy || !policyData || policyAdvancedDirty,
+                  onClick: () => selectRulePreset(preset),
+                },
+                h('div', { className: 'ddp-rule-preset-head' },
+                  h('strong', null, preset.label),
+                  preset.badge ? h('span', { className: 'ddp-badge default' }, preset.badge) : null),
+                h('div', { className: 'meta' }, preset.desc))))),
+            h('section', { className: 'ddp-rule-step' },
+              h('h4', null, '第 2 步：逐项决定 AI 可以怎么做'),
+              h('div', { className: 'ddp-panel-empty' }, '直接做 = 不用问你；先问我 = 停下来等你同意；禁止 = 直接拦下。这里五项都能在工具调用前生效。改完记得在下一步保存。'),
+              ...RULE_ACTIONS.map(action => h('div', { key: action.id, className: 'ddp-rule-row' },
+                h('div', { className: 'ddp-rule-copy' },
+                  h('strong', null, action.label),
+                  h('div', { className: 'meta' }, action.desc)),
+                h('div', { className: 'ddp-rule-seg', role: 'group', 'aria-label': `${action.label}怎么处理` },
+                  RULE_STATE_OPTIONS.map(state => h('button', {
+                    key: state,
+                    type: 'button',
+                    className: 'ddp-rule-seg-btn',
+                    'data-active': (ruleActions[action.id] || 'ask') === state ? 'true' : 'false',
+                    'aria-pressed': (ruleActions[action.id] || 'ask') === state,
+                    disabled: policyBusy || !policyData || policyAdvancedDirty,
+                    onClick: () => setRuleActionState(action.id, state),
+                  }, RULE_STATE_LABEL[state])))))),
+            h('section', { className: 'ddp-rule-step' },
+              h('h4', null, '第 3 步：核对并保存'),
+              h('div', { className: 'ddp-rule-summary' },
+                h('div', null, h('b', null, '可以直接做：'), summary.auto.join('、') || '（没有）'),
+                h('div', null, h('b', null, '会先问你：'), summary.ask.join('、') || '（没有）'),
+                h('div', null, h('b', null, '禁止：'), summary.block.join('、') || '（没有）')),
+              policyAdvancedDirty ? h('div', { className: 'ddp-panel-error', role: 'alert' }, '高级原文已被手动修改，上面的摘要与原文可能不一致；保存会以原文为准。要用向导请点“恢复推荐设置”。') : null,
+              h('div', { className: 'ddp-panel-empty' }, '规则只决定 AI 能不能直接做；不会替它写代码，也不会自动修改项目。保存后，后续新的操作按这套规则检查。'),
+              policyErrorNode,
+              policyMsg ? h('div', { className: 'ddp-panel-msg', role: 'status', 'aria-live': 'polite' }, policyMsg) : null,
+              h('div', { className: 'ddp-panel-actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'ddp-btn primary',
+                  disabled: policyBusy || !policyData || policyData.workspace === false,
+                  onClick: savePolicy,
+                }, policyBusy ? '保存中…' : '保存规则'),
+                h('button', { type: 'button', className: 'ddp-btn', disabled: policyBusy || !policyData, onClick: loadPolicy }, '重新读取'),
+                h('button', { type: 'button', className: 'ddp-btn ghost', disabled: policyBusy || !policyData, onClick: () => selectRulePreset(RULE_PRESETS[0]) }, '恢复推荐设置'))))
+          ,
           h('details', { className: 'ddp-details' },
-            h('summary', null, '字段说明（高级）'),
-            h('div', { className: 'meta' }, '可直接做：autonomous；仅提醒：remind；需先确认：require_approval；禁止：prohibited。'),
-            h('div', { className: 'meta' }, '费用上限：max_extra_cost_usd；保留公开接口：preserve_public_api。')))
+            h('summary', null, '高级：查看或直接编辑规则原文（了解 YAML 再用）'),
+            h('div', { className: 'ddp-panel-empty' }, '规则原文保存在当前项目的 .dsh-decision.policy.yml。向导保存会重写这份文件；在这里编辑的是原文，保存前请确认没有写错。'),
+            h('textarea', {
+              className: 'ddp-input ddp-policy-text',
+              value: typeof policyText === 'string' ? policyText : '',
+              spellCheck: false,
+              disabled: policyBusy,
+              'aria-label': '规则原文（YAML）',
+              onChange: event => {
+                setPolicyText(event.target.value)
+                setRulePreset('custom')
+                setPolicyAdvancedDirty(true)
+              },
+            }),
+            h('div', { className: 'ddp-panel-empty' }, '高级字段：autonomous=直接做，remind=只提醒，require_approval=先问，prohibited=禁止；constraints 可限制费用和公开接口。')))
       }
 
       const renderMemoryTab = () => {
@@ -1698,18 +2016,41 @@ window.__ModuleLoader__.load({
           memoryErrDetail ? h('details', { className: 'ddp-details' },
             h('summary', null, '技术详情'),
             h('div', { className: 'meta' }, memoryErrDetail)) : null) : null
+        const manualEntries = memory.filter(entry => entry.source === 'user_saved_choice').slice().reverse()
+        const autoEntries = memory.filter(entry => entry.source !== 'user_saved_choice').slice().reverse()
+        const renderGroup = (title, entries, emptyText) => h('div', { className: 'ddp-memory-group' },
+          h('h4', null, title),
+          entries.length === 0
+            ? h('div', { className: 'ddp-panel-empty' }, emptyText)
+            : entries.map(entry => h('div', { key: entry.id || `${entry.title}-${entry.updatedAt}`, className: 'ddp-panel-item' },
+              h('strong', null, entry.title),
+              h('div', { className: 'meta' }, `记住的做法：${(entry.selected || []).join('、')}`),
+              h('div', { className: 'meta' }, [
+                entry.source === 'user_saved_choice' ? '你主动点“记住这个选择”保存的' : '你改过，后续回答确认改到位后自动记住的',
+                entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : '',
+              ].filter(Boolean).join(' · ')),
+              h('div', { className: 'ddp-panel-actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'ddp-btn ghost',
+                  disabled: memoryBusy,
+                  onClick: () => removeMemory(entry),
+                }, '删除这条记忆')))))
         return h('div', { className: 'ddp-panel' },
-          h('h3', null, '已确认记忆（Decision Memory）'),
-          h('div', { className: 'ddp-panel-empty' }, '这里只显示当前项目里你确认并已落实的选择，不会混入其他项目；后续回答中确认过的选择会出现在这里。'),
+          h('h3', null, '记住的选择（Decision Memory）'),
+          h('div', { className: 'ddp-panel-item ddp-memory-policy' },
+            h('strong', null, '什么会出现在这里？'),
+            h('div', { className: 'meta' }, 'AI 没问你就选的默认项：不会自动记住。'),
+            h('div', { className: 'meta' }, '你改过后提交，后续回答确认改到位：自动记住。'),
+            h('div', { className: 'meta' }, '任何时候点卡片上的“记住这个选择”：立刻记住（只记录，不会发出修改）。')),
+          h('div', { className: 'ddp-panel-empty' }, '这里只记录当前项目，不会混入其他项目；这些只是你的留档，不会改变 AI 的新回答。要限制 AI，请到“做事规则”。'),
           memoryErr ? errorNode : null,
           memoryErr ? h('div', { className: 'ddp-panel-actions' },
             h('button', { type: 'button', className: 'ddp-btn', disabled: memoryBusy, onClick: loadMemory }, memoryBusy ? '读取中…' : '重试读取')) : null,
           !memoryLoaded && !memoryErr ? h('div', { className: 'ddp-panel-empty', role: 'status', 'aria-live': 'polite' }, '正在读取…') : null,
-          memoryLoaded && !memoryBusy && !memoryErr && memory.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '还没有已确认的记忆。后续回答中确认过的选择会出现在这里。') : null,
-          memory.slice().reverse().map(entry => h('div', { key: entry.id || `${entry.title}-${entry.updatedAt}`, className: 'ddp-panel-item' },
-            h('strong', null, entry.title),
-            h('div', { className: 'meta' }, `已选择：${(entry.selected || []).join('、')}${entry.dimension ? ` · 关注点：${DIMENSION_LABEL[entry.dimension] || entry.dimension}` : ''}`),
-            h('div', { className: 'meta' }, entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : ''))))
+          memoryLoaded && !memoryBusy && !memoryErr ? h('div', null,
+            renderGroup('我亲手记住的', manualEntries, '还没有你亲手记住的选择。在“这次的选择”里点“记住这个选择”即可。'),
+            renderGroup('改过后，后续回答确认的', autoEntries, '还没有修改后被确认的选择。')) : null)
       }
 
       const headerNode = h('header', { className: 'ddp-head' },
@@ -1730,16 +2071,33 @@ window.__ModuleLoader__.load({
           h('div', { className: 'ddp-empty' }, h('strong', null, '等待会话'), '打开对话后，这里会列出需要你确认的 AI 选择。'))
       }
 
-      if (tab !== 'decisions') {
+      if (tab === 'graph') {
         return h('div', { className: 'dsh-decision-panel' },
           headerNode, tabsNode,
           h('div', {
             className: 'ddp-tabpanel',
             role: 'tabpanel',
-            id: `ddp-tabpanel-${tab}`,
-            'aria-labelledby': `ddp-tab-${tab}`,
+            id: 'ddp-tabpanel-graph',
+            'aria-labelledby': 'ddp-tab-graph',
             tabIndex: 0,
-          }, tab === 'graph' ? renderGraphTab() : tab === 'audit' ? renderAuditTab() : tab === 'policy' ? renderPolicyTab() : renderMemoryTab()))
+          }, renderGraphTab()))
+      }
+
+      if (tab !== 'decisions') {
+        return h('div', { className: 'dsh-decision-panel' },
+          headerNode, tabsNode,
+          h('div', {
+            className: 'ddp-tabpanel',
+            id: 'ddp-tabpanel-future',
+          },
+          futureTabsNode,
+          h('div', {
+            className: 'ddp-future-view',
+            role: 'tabpanel',
+            id: `ddp-tabpanel-${tab}`,
+            'aria-labelledby': `ddp-subtab-${tab}`,
+            tabIndex: 0,
+          }, tab === 'policy' ? renderPolicyTab() : tab === 'memory' ? renderMemoryTab() : renderAuditTab())))
       }
 
       return h('div', { className: 'dsh-decision-panel' },
@@ -1772,7 +2130,12 @@ window.__ModuleLoader__.load({
             h('strong', null, item.title),
             item.detail ? h('span', null, ` — ${item.detail}`) : null))) : null,
         graphSummary && graphSummary.decisionNodes > 0 ? h('div', { className: 'ddp-graph-summary' },
-          `决策关系图：${graphSummary.decisionNodes} 个决策 · ${graphSummary.edges} 条关系 · ${graphSummary.conflicts} 个冲突`) : null,
+          `这些选择之间有 ${(graph?.edges || []).filter(edge => edge.type === 'depends_on').length} 条影响关系${graphSummary.conflicts > 0 ? `，${graphSummary.conflicts} 处可能对不上` : ''}。`,
+          h('button', {
+            type: 'button',
+            className: 'ddp-btn ghost',
+            onClick: () => setTab('graph'),
+          }, '看看改动影响')) : null,
         error ? h('p', { className: 'ddp-error', role: 'alert' }, error) : null,
         notice ? h('p', { className: 'ddp-notice', role: 'status', 'aria-live': 'polite' }, notice) : null,
         settingsOpen ? h(Settings, { settings: payload?.settings || {}, onSave: saveSettings, onClose: () => setSettingsOpen(false), saving: savingSettings }) : null,
@@ -1785,6 +2148,8 @@ window.__ModuleLoader__.load({
           decision,
           edit: editFor(edits, decision),
           dirty: dirtyRef.current.has(decision.id),
+          remembered: isRemembered(decision),
+          onRemember: rememberDecision,
           onSelect: selectOption,
           onToggleCustom: toggleCustom,
           onCustomText: setCustomText,
@@ -1825,6 +2190,11 @@ window.__ModuleLoader__.load({
 
     function apply(ctx) {
       const openGovernanceTab = (sessionId, targetTab = 'decisions') => {
+        if (governanceSnapshotCache.sessionId === sessionId && governanceSnapshotCache.payload?.state) {
+          const state = governanceSnapshotCache.payload.state
+          const generationId = reminderGenerationId(state)
+          ackGeneration(reminderAckKey(sessionId, generationId))
+        }
         ctx.sidebarRight?.openTabIn?.(sessionId, KIND)
         window.setTimeout(() => {
           window.dispatchEvent(new CustomEvent('dsh-decision:tab', { detail: targetTab || 'decisions' }))
@@ -1868,6 +2238,7 @@ window.__ModuleLoader__.load({
             requestFocus(sessionId, decisionId)
             ctx.sidebarRight?.openTabIn?.(sessionId, KIND)
           },
+          isPanelOpen: () => ctx.sidebarRight?.isExpanded?.() === true && ctx.sidebarRight?.active?.()?.kind === KIND,
           saveSettings: patch => request('settings', { body: patch }).then(payload => payload.settings),
         }),
       }, DecisionReminder))

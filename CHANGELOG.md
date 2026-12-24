@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.0 — 2026-12-24
+
+### Changed — 以使用者能看懂为中心的重做
+
+- Information architecture simplified to 3 top-level tabs: **这次的选择 / 改动影响 / 以后怎么做**; rules, remembered choices and recent history live as sub-tabs under “以后怎么做”.
+- Relationship view replaced the node/ball graph with full-width **impact cards** showing the goal, current choice, downstream/upstream decisions, conflicts, inferred links labelled “系统推测，请核对”, and a “去改这个选择” action. No SVG/circles/truncated titles.
+- Rules redesigned as a guided 3-step wizard: 4 plain starting styles → per-action 直接做/先问我/禁止 (only the 5 actions actually enforced by the tool gate) → plain summary + save. Raw YAML moved under “高级”; custom policies with extra/unknown/remind/constraint settings are protected from silent overwrite and can still be edited/saved as raw text.
+- Memory: every decision card has “记住这个选择” (works for untouched AI defaults and never sends a revision); manual entries and auto-verified revisions are separated; delete supported; memory tab explains why defaults are not auto-saved and that memory does not constrain tools. Host promotes verified history only once so deleted entries stay deleted.
+- Reminders: one overlay view; generation-level acknowledgement (same ack across streaming and final answer); opening the Decision sidebar clears and suppresses the rest of that turn; pending revision takes priority over ordinary decisions; sidebar-open onboarding no longer re-prompts.
+- Added `POST /memory` remember/delete with audit; route `/memory` supports GET+POST; 4 gate/memory tests added (154 total).
+
 ## 2.4.0 — 2026-12-24
 
 ### Fixed

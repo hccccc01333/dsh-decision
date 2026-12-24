@@ -1,27 +1,27 @@
-# DSH Decision 2.4.0 — Release Notes
+# DSH Decision 2.5.0 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-2.4.0.tgz`
+- Tarball: `release/dsh-decision-2.5.0.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 2.4.0
+## What's new in 2.5.0
 
-- Composer bar floats above the composer and hides when empty (no placeholder overlap).
-- Sidebar footer is normal-flow and no longer covers card content.
-- Graph uses scrollable rounded-rectangle nodes with readable 11px labels, 12-node cap, keyboard focus and full-label tooltips.
-- Policy and Memory tabs load correctly (GET routes fixed); loading/error/empty states and session isolation hardened.
-- Read-only audit template now blocks `write` / `edit` / `apply_patch` / `str_replace_editor` through the gate.
-- Plain-language labels, translated audit events/status/export, WAI-ARIA tabs and larger controls.
+- Three plain top-level tabs: 这次的选择 / 改动影响 / 以后怎么做 (with 做事规则 / 记住的选择 / 最近记录 inside).
+- Impact view is now readable stacked cards (goal, chosen option, affected decisions, conflicts, inferred notes), no node/ball graph.
+- Guided rules wizard: 4 preset styles + per-action 直接做 / 先问我 / 禁止 for 5 actually enforced gates; advanced raw YAML is protected behind a collapsed section with safe save.
+- “记住这个选择” on every decision card works even for AI defaults; delete/undo-style memory management; verified revisions auto-remember once.
+- Reminder fixes: one card at a time, opening the Decision sidebar suppresses rest of that turn, streaming/final share acknowledgement, pending revision takes priority.
+- Accessibility: ARIA tabs with arrow/Home/End, tabpanels, keyboard-focusable controls.
 - Underlying 2.0 capabilities remain: Decision Graph, Drift, Memory, Gate, Preview, Adaptive Intervention, policy contract, hard budgets and deterministic benchmark.
 
 ## Install
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.4.0.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.5.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -45,7 +45,7 @@ profile it created.
 
 ## Test evidence
 
-- `node --test test/*.test.mjs`: 149 tests, 144 pass, 0 fail.
+- `node --test test/*.test.mjs`: 154 tests, 144 pass, 0 fail.
 - `test/scenarios.test.mjs`: 60 fixed regression scenarios.
 - Real model baseline: opendesign-go `deepseek-v4-flash` — 1.1 extraction
   5 candidates/4 accepted/1 evidence rejected; 1.2 quality report keeps the

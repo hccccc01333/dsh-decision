@@ -1,4 +1,4 @@
-/** Structured long-term choice memory. Only verified user choices are promoted. */
+/** Structured long-term choice memory: verified revisions plus explicit saves. */
 
 function normalize(value) {
   return String(value ?? '').normalize('NFKC').trim().toLowerCase()
@@ -11,8 +11,32 @@ export function chosenLabels(decision) {
       .filter(Boolean)
     if (picked.length) return picked
   }
-  if (decision?.customText) return [String(decision.customText)]
+  const custom = decision?.customText || decision?.customValue
+  if (custom && String(custom).trim()) return [String(custom).trim()]
   return []
+}
+
+export function memoryEntryForChoice(
+  choice = {},
+  { workspace = 'global', now = Date.now() } = {},
+) {
+  const { title, selected, dimension, kind } = choice || {}
+  const cleanTitle = typeof title === 'string' ? title.trim() : ''
+  if (!cleanTitle) return null
+  if (!Array.isArray(selected) || selected.length === 0) return null
+  if (!selected.every(item => typeof item === 'string' && item.trim().length > 0)) return null
+  const cleanSelected = selected.map(item => item.trim())
+  const scope = normalize(workspace) || 'global'
+  return {
+    id: `mem_${scope}_${normalize(cleanTitle)}_${cleanSelected.map(normalize).join('|')}`,
+    workspace: scope,
+    title: cleanTitle,
+    selected: cleanSelected,
+    dimension: dimension || 'practical',
+    kind: kind || '',
+    source: 'user_saved_choice',
+    updatedAt: now,
+  }
 }
 
 export function memoryEntryFromDecision(decision, { workspace = 'global', now = Date.now() } = {}) {

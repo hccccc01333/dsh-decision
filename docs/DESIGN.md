@@ -126,6 +126,15 @@ agent/assistant-stream(start → text-delta chunks → end)
 - 文案分层：主标签用“决策/关系/记录/规则/记忆”，专业词作为次级标题或 tooltip；审计事件、状态与导出中文化。
 - 主标签支持方向键/Home/End 切换、`aria-controls` 与 `role=tabpanel`；关键控件至少 24–28px，高优先级动态消息带 `role=alert` / `aria-live`。
 
+## 2.5 用户体验重做
+
+- **信息架构改为 3 个主页面**：`这次的选择`（默认）、`改动影响`、`以后怎么做`（内含 `做事规则 / 记住的选择 / 最近记录`）。事件里的内部 tab id 保持不变，消息芯片/输入框仍可跳转到对应子页。
+- **改动影响改为 HTML 影响卡**：你的目标卡片、当前选择、受哪些决定影响、改了会牵连哪些后续决定、冲突提示、`系统推测，请核对` 标记和“去改这个选择”按钮。不再渲染 SVG 节点或截断标题。
+- **做事规则向导**：只列 5 个门控真正支持的动作（write_files/new_dependency/architecture_change/delete_existing_files/expose_credentials）。4 个模式（谨慎改动/只看不改/平衡协作/放手执行）只填充草稿；每项用直接做/先问我/禁止三态按钮；第 3 步用纯中文汇总，保存才写盘。已有规则含 remind、constraints、未知 token 或缺少任一动作时，向导只读，提供“保存原文修改”“重新读取”和明确的“用向导重新设置（会去掉高级项）”；高级 textarea 修改后摘要标记为过期。保存/读取期间禁用向导按钮，保存响应同步 `policyText` 与动作。
+- **记忆语义**：每张决策卡有“记住这个选择”，即使不改默认项也可显式记住（POST `/memory` `action=remember`，只记录不提交修改）；手工记忆与后续回答确认的修改分组展示，每条可删除（POST `/memory` `action=delete`）；host 用 `memoryPromoted` 只提升一次，删除后不会被下一次分析重新写入。记忆只是留档，不约束工具；约束工具请设置“做事规则”。
+- **提醒生命周期**：以 `sessionId:turn:N` 做 generation 级确认，流式/最终分析共用一次确认；点击任何提醒按钮或打开 Decision 侧栏都会立即确认并隐藏剩余提示；其他右栏页签不误抑制提醒；有 pendingRevision 时优先显示“等后续回答确认”，不再被旧决策抢占；默认 `ask` 模式下打开侧栏会自动选择 `both` 并写入已询问标记。
+- **审计补充**：`memory.remembered`、`memory.removed` 及状态 `removed` 已加入中文显示映射。
+
 ## 评分
 
 `P = 0.40·I + 0.25·A + 0.20·R + 0.15·U`，各值 0–100，结果保留一位小数。默认按优先级降序展示前 `maxVisibleDecisions` 项。

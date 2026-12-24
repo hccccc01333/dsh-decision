@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0 — 2026-12-24
+
+### Added
+
+- Sidebar governance tabs: 决策 / 图谱 / 审计 / 策略 / 记忆.
+- Interactive graph view: SVG goal/decision/constraint nodes with edges, conflicts and local-replan review list.
+- Audit viewer: recent audit events with status, tool, policy and timestamp.
+- Policy editor: load workspace `.dsh-decision.policy.yml` through `/api/decision/policy`, validate/save atomically, immediate gate effect; validation errors surfaced in UI.
+- Memory browser: workspace-scoped verified choices via `/api/decision/memory`.
+- Preview option buttons write the predicted choice into the note for the next revision; reminder card shows policy/intervention badges.
+- New host route tests; full suite 145/145.
+
 ## 2.0.0 — 2026-12-24
 
 ### Added

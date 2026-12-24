@@ -38,7 +38,7 @@ node tools/study/analyze-study.mjs
 # open tools/study/study.html for the human-facing within-subject study
 ```
 
-- 构建：`release/dsh-decision-2.0.0.tgz`、`release/release-manifest.json`、`release/SHA256SUMS.txt`
+- 构建：`release/dsh-decision-2.1.0.tgz`、`release/release-manifest.json`、`release/SHA256SUMS.txt`
 - 验证：哈希、manifest 文件列表、必要入口文件
 - 冒烟：新建独立 web profile → 安装 tarball → 启动 → 页面/Client bundle/health → 杀子进程 → 移除插件 → 清理 profile
 

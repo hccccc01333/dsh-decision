@@ -95,6 +95,15 @@ agent/assistant-stream(start → text-delta chunks → end)
 - `src/host/memory.js` 只把 `status=verified` 的用户选择提升为结构化记忆，按 workspace 作用域去重，保存到 `memory.json`（上限 500）；`memoryForWorkspace()` 提供检索。
 - 侧栏显示漂移横幅与图摘要；`/session` 暴露 `graph / graphSummary / drift`；`/reset` 清空 graph 与 drift。语义重写、自动重规划执行、文件级回滚仍未实现。
 
+## 治理 UI（2.1）
+
+- 侧栏新增五个标签：**决策 / 图谱 / 审计 / 策略 / 记忆**。决策页保留卡片、预判、漂移与图摘要。
+- **图谱**：用内联 SVG 绘制目标、决策、约束节点与边（实线=显式，虚线=推断），列出冲突与局部重规划复核清单。
+- **审计**：显示最近审计事件的 event、状态、工具、策略、原因与时间。
+- **策略**：通过 `GET/POST /api/decision/policy` 读取、校验并原子保存工作区 `.dsh-decision.policy.yml`；解析失败在编辑器内显示错误，保存成功立即影响工具门控。
+- **记忆**：通过 `GET /api/decision/memory` 只列出当前工作区的已验证用户选择。
+- 预判选项改为按钮，点击可写入“补充要求”；提醒卡片显示策略禁止/需确认与干预效用徽标。
+
 ## 评分
 
 `P = 0.40·I + 0.25·A + 0.20·R + 0.15·U`，各值 0–100，结果保留一位小数。默认按优先级降序展示前 `maxVisibleDecisions` 项。

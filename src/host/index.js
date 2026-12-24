@@ -1,14 +1,16 @@
 import { randomUUID } from 'node:crypto'
+import fs from 'node:fs'
+import nodePath from 'node:path'
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_ALLOWLIST } from './config.js'
 import { DecisionStore } from './store.js'
 import { appendAudit, auditSummary } from './audit.js'
-import { evaluatePolicy, loadPolicy } from './policy.js'
+import { evaluatePolicy, loadPolicy, parsePolicy, POLICY_FILENAMES } from './policy.js'
 import { evaluateToolPolicy, toPreToolDecision } from './gate.js'
 import { PREVIEW_SYSTEM, buildPreviewUser, parsePreviewResponse } from './preview.js'
 import { evaluateIntervention } from './intervention.js'
 import { buildDecisionGraph, graphSummary, localReplan } from './graph.js'
 import { findDecisionDrift, findToolDrift, mergeFindings } from './drift.js'
-import { memoryEntryFromDecision, mergeMemory } from './memory.js'
+import { memoryEntryFromDecision, memoryForWorkspace, mergeMemory } from './memory.js'
 import { callObserverModel, runObserver } from './observer.js'
 import { buildChangeSet, buildRevisionText } from './revision.js'
 import { isUserConfirmed } from './deduplicate.js'
@@ -1022,6 +1024,55 @@ export function apply(ctx, rawConfig = {}) {
         const state = getState(sessionId)
         return jsonResponse({ ok: true, state: publicState(state, store.settings, preferences), settings: store.settings })
       }
+      if (path === `${ROUTE_PREFIX}/policy` && request.method === 'GET') {
+        const sessionId = url.searchParams.get('sessionId') || ''
+        const session = sessionId ? ctx.sessions.get(sessionId) : null
+        const workspaceDir = session?.header?.cwd || ''
+        if (!workspaceDir) {
+          return jsonResponse({ ok: true, policy: null, path: null, error: null, text: '', workspace: false })
+        }
+        const info = loadPolicy(workspaceDir)
+        let text = ''
+        if (info.path) {
+          try {
+            text = fs.readFileSync(info.path, 'utf8')
+          } catch {
+            text = ''
+          }
+        }
+        return jsonResponse({ ok: true, policy: info.policy, path: info.path, error: info.error, text, workspace: true })
+      }
+      if (path === `${ROUTE_PREFIX}/policy` && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}))
+        const sessionId = String(body.sessionId || '')
+        const session = sessionId ? ctx.sessions.get(sessionId) : null
+        const workspaceDir = session?.header?.cwd || ''
+        if (!workspaceDir) {
+          return errorResponse(Object.assign(new Error('当前会话没有可用工作区，无法保存策略文件。'), { code: 'NO_WORKSPACE' }), 400)
+        }
+        const text = String(body.text || '')
+        const parsed = parsePolicy(text)
+        const target = nodePath.join(workspaceDir, POLICY_FILENAMES[0])
+        const temporary = `${target}.${process.pid}.${Date.now()}.tmp`
+        fs.writeFileSync(temporary, text, 'utf8')
+        fs.renameSync(temporary, target)
+        const state = getState(sessionId)
+        state.policy = { policyId: parsed.id, path: target, error: null, loadedAt: Date.now() }
+        addAuditEntry(state, {
+          event: 'policy.updated',
+          status: 'saved',
+          policyId: parsed.id,
+          timestamp: Date.now(),
+        })
+        saveState(state)
+        return jsonResponse({ ok: true, policy: parsed, path: target, error: null, text })
+      }
+      if (path === `${ROUTE_PREFIX}/memory` && request.method === 'GET') {
+        const sessionId = url.searchParams.get('sessionId') || ''
+        const session = sessionId ? ctx.sessions.get(sessionId) : null
+        const workspace = session?.header?.cwd || 'global'
+        return jsonResponse({ ok: true, memory: memoryForWorkspace(store.loadMemory(), workspace, 100), workspace })
+      }
       if (path === `${ROUTE_PREFIX}/analyze` && request.method === 'POST') {
         const body = await request.json().catch(() => ({}))
         const sessionId = String(body.sessionId || '')
@@ -1203,7 +1254,7 @@ export function apply(ctx, rawConfig = {}) {
 
   const connection = ctx.get('connection')
   if (connection?.fetch?.register) {
-    const paths = ['/session', '/analyze', '/apply', '/reset', '/settings', '/health']
+    const paths = ['/session', '/policy', '/memory', '/analyze', '/apply', '/reset', '/settings', '/health']
     for (const suffix of paths) {
       ctx.effect(() => connection.fetch.register({
         path: ROUTE_PREFIX + suffix,

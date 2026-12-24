@@ -14,6 +14,7 @@
 - [x] v2.0 Decision Graph：节点/边、冲突检测、`impactScope()`、`localReplan()` 复核清单
 - [x] v2.0 Decision Drift：策略/约束/已确认选择/工具调用/路径逃逸确定性检查与审计
 - [x] v2.0 Decision Memory：已验证用户选择的结构化 workspace 作用域记忆
+- [x] v2.1 治理 GUI：侧栏标签页（决策/图谱/审计/策略/记忆）、SVG 图谱、策略编辑器、审计与记忆视图、预判写入补充要求
 - [ ] 桌面端真实点击级 E2E（当前为 Web/CDP 冒烟与 Host 集成）
 
 ## V1.3 — 提醒式交互与用户自选

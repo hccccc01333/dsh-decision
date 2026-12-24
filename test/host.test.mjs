@@ -550,6 +550,39 @@ test('tools/pre-execute gate denies prohibited tools and asks for new dependenci
   }
 })
 
+test('GUI policy route validates, saves workspace policy and memory route is scoped', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const workspace = path.join(dir, 'workspace')
+  fs.mkdirSync(workspace, { recursive: true })
+  const harness = makeHarness(dir, [])
+  harness.session.header = { cwd: workspace }
+  try {
+    const initial = await (await harness.call('/policy', { query: { sessionId: 's1' } })).json()
+    assert.equal(initial.ok, true)
+    assert.equal(initial.workspace, true)
+    assert.equal(initial.path, null)
+    const invalid = await harness.call('/policy', { method: 'POST', body: { sessionId: 's1', text: 'decision_policy:\n  nope: [' } })
+    assert.equal(invalid.status, 400)
+    const valid = await harness.call('/policy', {
+      method: 'POST',
+      body: { sessionId: 's1', text: 'decision_policy:\n  id: gui-rules\n  prohibited:\n    - delete_existing_files\n' },
+    })
+    const saved = await valid.json()
+    assert.equal(saved.ok, true, JSON.stringify(saved))
+    assert.equal(saved.policy.id, 'gui-rules')
+    assert.ok(fs.existsSync(path.join(workspace, '.dsh-decision.policy.yml')))
+    const loaded = await (await harness.call('/policy', { query: { sessionId: 's1' } })).json()
+    assert.equal(loaded.policy.id, 'gui-rules')
+    assert.match(loaded.text, /delete_existing_files/)
+    const memory = await (await harness.call('/memory', { query: { sessionId: 's1' } })).json()
+    assert.equal(memory.ok, true)
+    assert.deepEqual(memory.memory, [])
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('maxCallsPerResponse=1 reserves the only call for final completion', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
   const harness = makeHarness(dir, [firstReply], {

@@ -1,25 +1,29 @@
-# DSH Decision 2.12.0 — Release Notes
+# DSH Decision 2.12.1 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-2.12.0.tgz`
+- Tarball: `release/dsh-decision-2.12.1.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 2.12.0
+## What's new in 2.12.1
 
-- Semantic task intent: observer/preview JSON includes taskIntent with segments; extreme mixed requests are decomposed; pure Q&A returns zero; mixed requests extract only from artifact/design/code segments.
-- Model intent is validated; absent/invalid falls back to improved heuristic. Preview/preflight expose taskIntent.
-- Sidebar freshness: turn start hides previous-turn cards/reminders/graph; completion analysis shows current choices; short and tool-only turns clear stale cards; pending revisions still verify.
-- Tests 186/186.
-- Underlying 2.0 capabilities remain: Decision Graph, Drift, Memory, Gate, Preview, Adaptive Intervention, policy contract, hard budgets and deterministic benchmark.
+- Realtime checkpoint default wait raised from 1500ms to **30000ms** (1000–120000ms); checkpoint UI poll reduced to **500ms**, eliminating the card-vs-timeout race seen in local data (112 created / 109 timed out under old default).
+- Correlation tightened: requires argument-keyword evidence in decision text/options; category-only matches no longer attach unrelated cards; scoped npm package tokens supported; records inferred `strength/score/reason`.
+- Configurable `checkpointCategories`: default high-risk four, optional write_files/edit_files/modify_files for broader realtime coverage.
+- Revision verification strengthened with tool evidence: captures tool/call + tool/result success/failure and fs diff paths; records `verificationEvidence`; refuses `verified` when answer claims success but only failed tools ran.
+- Legacy host memory backend retired: `/memory` GET/POST, auto-promotion, pre-step injection and `memoryInjection` removed; old `memory.json` untouched and unread.
+- Semantic task intent handles negated clauses ("不要写代码"/"不是让你改 PRD") while preserving later actionable clauses in mixed requests; prompts updated; edge tests added.
+- Host compatibility matrix checker `pnpm check:host-matrix` verifies `0.3.0-rc.2`–`0.3.0-rc.5` required API markers (all OK).
+- Local-only metrics `pnpm metrics:local` + `docs/METRICS.md`; operator real desktop E2E checklist `docs/E2E-CHECKLIST.md` and exact mechanical blocker documented.
+- Tests 189/189.
 
 ## Install
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.12.0.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.12.1.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -43,7 +47,7 @@ profile it created.
 
 ## Test evidence
 
-- `node --test test/*.test.mjs`: 186 tests, 144 pass, 0 fail.
+- `node --test test/*.test.mjs`: 189 tests, 144 pass, 0 fail.
 - `test/scenarios.test.mjs`: 60 fixed regression scenarios.
 - Real model baseline: opendesign-go `deepseek-v4-flash` — 1.1 extraction
   5 candidates/4 accepted/1 evidence rejected; 1.2 quality report keeps the

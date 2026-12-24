@@ -1,6 +1,6 @@
 {
   "name": "@rainfun/dsh-decision",
-  "version": "2.12.0",
+  "version": "2.12.1",
   "type": "module",
   "description": "DSH Decision: make AI's implicit choices visible — send-before preflight, evidence-backed post-answer review, next-turn revision and high-risk tool checkpoints for DeepSeek Harness. Quiet on pure Q&A.",
   "license": "MIT",

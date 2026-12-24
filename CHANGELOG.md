@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (planned 2.12.1)
+## 2.12.1 — 2026-12-25
 
 ### Fixed / changed
 
@@ -18,7 +18,7 @@
 
 ### Still open
 
-- Real-model desktop E2E, native Observer↔tool correlation, stronger file-backed verification, broader realtime coverage, and real-world benefit metrics remain open; see `docs/KNOWN-ISSUES.md`.
+- Real-model desktop E2E, native Observer↔tool correlation, deeper semantic file verification, broader realtime coverage, and causal real-world benefit metrics remain open; see `docs/KNOWN-ISSUES.md` and `docs/E2E-CHECKLIST.md`.
 
 ## 2.12.0 — 2026-12-24
 

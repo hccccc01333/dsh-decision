@@ -15,7 +15,7 @@
 | P1 | 语义任务分类可能误判 | mitigated | 任务意图由观察器/预检模型同一次调用语义判断，极端混合请求按段拆分；启发式回退与确定性过滤只能减少误判，不能消除。`workMode` 可手动覆盖。 |
 | P1 | 实际使用收益尚未验证 | mitigated / partial | 新增 `tools/local-metrics.mjs`（`pnpm metrics:local`）本地统计：分析回答数、检测决策数、修订提交/核验率、checkpoint 选择与超时、preflight 次数、observer tokens/估算成本。首次本地基线（22 sessions / 85 answers / 120 decisions / 112 checkpoints / 109 timeouts old default）直接验证了 1500ms 超时问题；见 `docs/METRICS.md`。仍无对照实验证明返工减少/需求发现提升，本地 study 未招募真人。 |
 | P2 | DSH 跨版本兼容性不足 | mitigated | 新增 `tools/verify-host-matrix.mjs` / `pnpm check:host-matrix`：从 npm 下载并检查 `0.3.0-rc.2`–`0.3.0-rc.5` 的 agent/tools/llm/session 包，所需 API 标记全部存在，矩阵写入 `docs/HOST-COMPATIBILITY.md`。这是静态契约检查，不等于各版本真实模型桌面 E2E；运行时行为仍需后续版本矩阵测试。 |
-| P2 | 历史模块可能存在冗余 | accepted / planned removal | 记忆后端、routes、自动提升逻辑仅为兼容保留；主界面已移除，`memoryInjection` 默认 false，不再作为卖点。计划在后续大版本移除。 |
+| P2 | 历史模块可能存在冗余 | fixed | Host 端已退役记忆接线：移除 `/memory` GET/POST 路由、自动提升 verified 决策到 memory、生成前 memory 注入和 `memoryInjection` 设置；旧 `memory.json` 不删除但不再读取/写入。测试改为断言路由不存在且分析不再产生 memory 文件。`memory.js` 纯函数与旧数据文件仅作兼容保留，客户端隐藏的 memory 组件代码可在后续清理轮移除。 |
 | P2 | 产品定位不统一 | fixed (unreleased) | `package.json` description 与 keywords 已改为需求发现 / 预检 / 回答后回看 / 下一轮修改；GitHub repo description 同步更新。 |
 | P2 | ROADMAP 文档过时 | fixed | `docs/ROADMAP.md` 已补充 V2.5–V2.12 状态与当前限制摘要；本文件提供逐项问题台账。 |
 

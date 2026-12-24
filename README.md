@@ -225,7 +225,7 @@ detected → modified → applying → applied → verified | not_followed
 - **Cards describe choices already present in the answer you just received.** They do not rewrite that answer or rewind completed tool actions.
 - **Editing a card only changes your draft.** Nothing is sent until you press “发送修改给 AI”.
 - **A sent revision applies to the next turn**: the plugin sends one normal user-role follow-up through `Agent.followup()`; the agent decides how to adjust the next response and subsequent work. The previous turn stays as it happened.
-- The explicit “Remember this choice” button and memory tab were removed from the primary UI to keep the product loop simple: review this turn's choices → pick alternatives → resend to AI → verify next turn. Legacy memory storage remains only for backward compatibility and is not injected by default (`memoryInjection=false`). Optimized pre-answer prediction (`previewEnabled`) is inference, not a fact; selecting a preview option only writes text into the note and still requires sending.
+- The explicit “Remember this choice” button and memory tab were removed from the primary UI to keep the product loop simple: review this turn's choices → pick alternatives → resend to AI → verify next turn. The host memory backend has been retired: `/memory` routes, auto-promotion and pre-step memory injection were removed; an old `memory.json` is left untouched and never read or written. Optimized pre-answer prediction (`previewEnabled`) is inference, not a fact; selecting a preview option only writes text into the note and still requires sending.
 
 ## Settings
 

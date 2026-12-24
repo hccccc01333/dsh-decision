@@ -10,6 +10,7 @@
 - Added `tools/verify-host-matrix.mjs` + `pnpm check:host-matrix`; verified required host API markers exist in npm-published DSH `0.3.0-rc.2` through `0.3.0-rc.5`; documented in `docs/HOST-COMPATIBILITY.md`.
 - Verification now uses tool evidence: captures tool/call + tool/result (success/failure + fs diff paths), records `decision.verificationEvidence`, and refuses to mark `verified` when the answer claims fulfillment but only failed tools ran. Audit records verification basis/tool counts/path count.
 - Added local-only metrics aggregator `tools/local-metrics.mjs` (`pnpm metrics:local`) + `docs/METRICS.md`; baseline run showed 112 checkpoints created / 109 timed out under old 1500ms default, field evidence for the timeout fix. Tests 189.
+- Retired legacy host memory backend: removed `/memory` GET/POST routes, verified-decision auto-promotion, pre-step memory injection and `memoryInjection` setting; old `memory.json` is left untouched and never read/written. Host tests updated (187/187 after removal of obsolete memory-route tests and addition of retirement test).
 - `package.json` description/keywords updated to requirements-discovery positioning.
 - `docs/ROADMAP.md` updated through V2.12; added `docs/KNOWN-ISSUES.md` tracking all P0/P1/P2 issues with status and limitations.
 - README/REALTIME/workflow SVG timeout copy updated to 30 seconds.

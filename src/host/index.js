@@ -10,13 +10,6 @@ import { PREVIEW_SYSTEM, buildPreviewUser, parsePreviewResult } from './preview.
 import { evaluateIntervention } from './intervention.js'
 import { buildDecisionGraph, graphSummary, localReplan } from './graph.js'
 import { findDecisionDrift, findToolDrift, mergeFindings } from './drift.js'
-import {
-  chosenLabels,
-  memoryEntryForChoice,
-  memoryEntryFromDecision,
-  memoryForWorkspace,
-  mergeMemory,
-} from './memory.js'
 import { BRIEF_SOURCE_KIND, buildDecisionBrief, createBriefMessage } from './brief.js'
 import {
   buildCheckpointChoices,
@@ -213,19 +206,6 @@ function pendingFromState(state) {
     previousValues: change.previousValues,
     nextValues: change.nextValues,
   }))
-}
-
-function memorySelectedLabels(decision) {
-  const chosen = chosenLabels(decision)
-  if (chosen.length) return chosen
-  const options = Array.isArray(decision?.options) ? decision.options : []
-  const defaultIds = Array.isArray(decision?.defaultOptionIds) && decision.defaultOptionIds.length
-    ? decision.defaultOptionIds
-    : options.filter(option => option?.isDefault).map(option => option.id)
-  return defaultIds
-    .map(id => options.find(option => option.id === id)?.label)
-    .filter(label => typeof label === 'string' && label.trim())
-    .map(label => label.trim())
 }
 
 /**
@@ -679,18 +659,6 @@ export function apply(ctx, rawConfig = {}) {
             toolName: drift.toolName || undefined,
             timestamp: now,
           })
-        }
-        const memoryEntries = []
-        for (const decision of state.history) {
-          if (decision.status !== 'verified' || decision.memoryPromoted === true) continue
-          const entry = memoryEntryFromDecision(decision, { workspace: workspaceDir || 'global', now })
-          if (!entry) continue
-          memoryEntries.push(entry)
-          decision.memoryPromoted = true
-        }
-        if (memoryEntries.length) {
-          saveState(state)
-          store.saveMemory(mergeMemory(store.loadMemory(), memoryEntries, { limit: 500 }))
         }
       }
       const callUsage = { ...normalizeUsage(result.usage), calls: 1 }
@@ -1333,10 +1301,7 @@ export function apply(ctx, rawConfig = {}) {
     } catch {
       policyInfo = { policy: null }
     }
-    const memory = store.settings.memoryInjection === true
-      ? memoryForWorkspace(store.loadMemory(), workspace, 8)
-      : []
-    const brief = buildDecisionBrief({ policy: policyInfo.policy, memory })
+    const brief = buildDecisionBrief({ policy: policyInfo.policy })
     if (!brief) return decision
     const message = createBriefMessage(brief, randomUUID())
     try {
@@ -1345,7 +1310,6 @@ export function apply(ctx, rawConfig = {}) {
         event: 'brief.injected',
         status: 'delivered',
         policyId: policyInfo.policy?.id || null,
-        memoryCount: memory.length,
         timestamp: Date.now(),
       })
       saveState(state)
@@ -1483,12 +1447,6 @@ export function apply(ctx, rawConfig = {}) {
         saveState(state)
         return jsonResponse({ ok: true, policy: parsed, path: target, error: null, text })
       }
-      if (path === `${ROUTE_PREFIX}/memory` && request.method === 'GET') {
-        const sessionId = url.searchParams.get('sessionId') || ''
-        const session = sessionId ? ctx.sessions.get(sessionId) : null
-        const workspace = session?.header?.cwd || 'global'
-        return jsonResponse({ ok: true, memory: memoryForWorkspace(store.loadMemory(), workspace, 100), workspace })
-      }
       if (path === `${ROUTE_PREFIX}/checkpoint` && request.method === 'POST') {
         const body = await request.json().catch(() => ({}))
         const sessionId = String(body.sessionId || '')
@@ -1535,72 +1493,6 @@ export function apply(ctx, rawConfig = {}) {
           predicted: true,
           taskIntent: publicTaskIntent(preflight.taskIntent),
         })
-      }
-      if (path === `${ROUTE_PREFIX}/memory` && request.method === 'POST') {
-        const body = await request.json().catch(() => ({}))
-        const sessionId = String(body.sessionId || '')
-        const action = String(body.action || '').trim().toLowerCase()
-        if (action !== 'remember' && action !== 'delete') {
-          return errorResponse(Object.assign(new Error('不支持的记忆操作。'), { code: 'INVALID_MEMORY_ACTION' }), 400)
-        }
-        const session = sessionId ? ctx.sessions.get(sessionId) : null
-        const workspace = session?.header?.cwd || ''
-        if (!workspace) {
-          return errorResponse(Object.assign(new Error('当前会话没有可用工作区，无法修改记忆。'), { code: 'NO_WORKSPACE' }), 400)
-        }
-        const state = getState(sessionId)
-        if (action === 'remember') {
-          const decisionId = String(body.decisionId || '')
-          const decision = state.decisions.find(item => item.id === decisionId)
-          if (!decision) {
-            return errorResponse(Object.assign(new Error('没有找到要记住的决策。'), { code: 'DECISION_NOT_FOUND' }), 400)
-          }
-          const provided = Array.isArray(body.selected)
-            ? body.selected.filter(item => typeof item === 'string' && item.trim()).map(item => item.trim())
-            : []
-          const selected = provided.length ? provided : memorySelectedLabels(decision)
-          const now = Date.now()
-          const entry = memoryEntryForChoice({
-            title: decision.title,
-            selected,
-            dimension: decision.dimension,
-            kind: decision.kind,
-          }, { workspace, now })
-          if (!entry) {
-            return errorResponse(Object.assign(new Error('该决策没有可记住的选项。'), { code: 'INVALID_MEMORY_CHOICE' }), 400)
-          }
-          store.saveMemory(mergeMemory(store.loadMemory(), [entry], { limit: 500 }))
-          addAuditEntry(state, {
-            event: 'memory.remembered',
-            status: 'saved',
-            decisionId: decision.id,
-            title: clipText(entry.title, AUDIT_TITLE_MAX),
-            timestamp: now,
-          })
-          saveState(state)
-          return jsonResponse({ ok: true, entry, memory: memoryForWorkspace(store.loadMemory(), workspace, 100) })
-        }
-        const id = String(body.id || '').trim()
-        if (!id) {
-          return errorResponse(Object.assign(new Error('缺少要删除的记忆 id。'), { code: 'MISSING_MEMORY_ID' }), 400)
-        }
-        const all = store.loadMemory()
-        const scoped = memoryForWorkspace(all, workspace, Math.max(all.length, 1))
-        const target = scoped.find(entry => entry.id === id)
-        if (!target) {
-          return errorResponse(Object.assign(new Error('没有找到要删除的记忆。'), { code: 'MEMORY_NOT_FOUND' }), 400)
-        }
-        store.saveMemory(all.filter(entry => entry !== target))
-        const now = Date.now()
-        addAuditEntry(state, {
-          event: 'memory.removed',
-          status: 'removed',
-          memoryId: target.id,
-          title: clipText(target.title, AUDIT_TITLE_MAX),
-          timestamp: now,
-        })
-        saveState(state)
-        return jsonResponse({ ok: true, removed: target, memory: memoryForWorkspace(store.loadMemory(), workspace, 100) })
       }
       if (path === `${ROUTE_PREFIX}/analyze` && request.method === 'POST') {
         const body = await request.json().catch(() => ({}))
@@ -1783,11 +1675,11 @@ export function apply(ctx, rawConfig = {}) {
 
   const connection = ctx.get('connection')
   if (connection?.fetch?.register) {
-    const paths = ['/session', '/policy', '/memory', '/checkpoint', '/preflight', '/analyze', '/apply', '/reset', '/settings', '/health']
+    const paths = ['/session', '/policy', '/checkpoint', '/preflight', '/analyze', '/apply', '/reset', '/settings', '/health']
     for (const suffix of paths) {
       ctx.effect(() => connection.fetch.register({
         path: ROUTE_PREFIX + suffix,
-        methods: suffix === '/policy' || suffix === '/memory'
+        methods: suffix === '/policy'
           ? ['GET', 'POST']
           : suffix === '/session' || suffix === '/health'
             ? ['GET']

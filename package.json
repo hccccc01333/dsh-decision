@@ -1,6 +1,6 @@
 {
   "name": "@rainfun/dsh-decision",
-  "version": "2.10.1",
+  "version": "2.10.2",
   "type": "module",
   "description": "DSH Decision: decision governance for AI agents — workspace policy contracts, real tools/pre-execute gates, audit trail, drift detection, preview and verified revisions.",
   "license": "MIT",

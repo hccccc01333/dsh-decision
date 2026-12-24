@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.10.2 — 2026-12-24
+
+### Changed
+
+- Reminder toast now labels itself `回答后提醒 · 刚收到的回答里有需要确认的选择` so it is not mistaken for a next-turn prediction; pending-revision toast labels `修改状态 · 等待后续回答确认`.
+- Memory page copy now matches actual behavior: remembered choices are injected as soft reference preferences (up to 8) before the next turn, not hard rules and not a sent revision.
+
 ## 2.10.1 — 2026-12-24
 
 ### Changed

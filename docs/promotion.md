@@ -17,7 +17,7 @@
 - 项目页：https://hccccc01333.github.io/dsh-decision/
 - 仓库：https://github.com/hccccc01333/dsh-decision
 - 中文 README：https://github.com/hccccc01333/dsh-decision/blob/main/README.zh.md
-- Release：https://github.com/hccccc01333/dsh-decision/releases/tag/v2.10.1
+- Release：https://github.com/hccccc01333/dsh-decision/releases/tag/v2.10.2
 - DSH 插件索引：https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 
 ## 中文短帖（即刻 / 朋友圈 / V2EX）
@@ -36,7 +36,7 @@ DSH Decision 2.0 是 **AI Agent 的决策治理层**：
 没有第二个 Agent，没有独立后端，没有数据库。仍是 DSH 原生插件，复用宿主会话、模型、工具门控与界面槽位。
 
 - 测试 165/165
-- GitHub Release：v2.10.1
+- GitHub Release：v2.10.2
 - DSH 0.3.0-rc.2，MIT
 
 项目页：https://hccccc01333.github.io/dsh-decision/
@@ -79,7 +79,7 @@ It started as evidence-backed decision cards. It is now a control layer around a
 
 Native DSH plugin. No second agent, no separate backend, no database.
 
-165/165 tests. v2.10.1 on GitHub Releases. MIT.
+165/165 tests. v2.10.2 on GitHub Releases. MIT.
 
 Landing page: https://hccccc01333.github.io/dsh-decision/
 Repo: https://github.com/hccccc01333/dsh-decision
@@ -105,6 +105,6 @@ Code, screenshots, and install instructions: https://github.com/hccccc01333/dsh-
 - [x] 公开仓库、MIT LICENSE、README 中英文
 - [x] 定位改为决策治理层，不再以“UI 增强/决策卡片”为主标题
 - [x] 主要受众改为在真实仓库运行 Agent 的开发者与团队
-- [x] v2.10.1 Release 与 tarball
+- [x] v2.10.2 Release 与 tarball
 - [x] GitHub topics / homepage / description 更新
 - [x] DSH 自定义插件索引与 GitHub Pages 项目页同步

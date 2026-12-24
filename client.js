@@ -286,6 +286,7 @@ window.__ModuleLoader__.load({
       .ddp-checkpoint-choice strong{font-size:12px;font-weight:650;margin:0}
       .ddp-checkpoint-choice span{font-size:10.5px;opacity:.78;line-height:1.4}
       .ddp-checkpoint-foot{margin-top:7px;font-size:10px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 58%,transparent))}
+      .ddp-reminder-kicker{font-size:10px;font-weight:700;letter-spacing:.2px;color:var(--dsw-alias-link,#2f6fed);margin-bottom:4px}
       .ddp-toolbar-preflight{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border:0;border-radius:var(--dsw-radius-sm,7px);background:transparent;color:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 68%,transparent));font:inherit;font-size:13px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer}
       .ddp-toolbar-preflight:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.12));color:var(--dsw-alias-label-primary,inherit)}
       .ddp-toolbar-preflight:focus-visible{outline:none;box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#2f6fed))}
@@ -1145,6 +1146,7 @@ window.__ModuleLoader__.load({
       }
       if (view.kind === 'pending') {
         return h('div', { className: 'ddp-reminder', role: 'status' },
+          h('div', { className: 'ddp-reminder-kicker' }, '修改状态 · 等待后续回答确认'),
           h('strong', null, '修改已提交'),
           h('p', { className: 'ddp-reminder-body' }, '后续回答出来后，会自动确认修改有没有体现。'),
           h('div', { className: 'ddp-reminder-actions' },
@@ -1164,6 +1166,7 @@ window.__ModuleLoader__.load({
         hasUtility ? `提醒价值 ${utilityValue.toFixed(1)}` : '',
       ].filter(Boolean).join(' · ')
       return h('div', { className: 'ddp-reminder', role: 'status' },
+        h('div', { className: 'ddp-reminder-kicker' }, '回答后提醒 · 刚收到的回答里有需要确认的选择'),
         h('strong', null, decision.title),
         h('p', { className: 'ddp-reminder-body' }, decision.justification || decision.explanation || 'AI 在这里自主做出了选择。'),
         meta ? h('div', { className: 'ddp-reminder-meta', title: `提醒价值（intervention utility）：${hasUtility ? utilityValue : '无'}` }, meta) : null,
@@ -2412,7 +2415,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'meta' }, 'AI 没问你就选的默认项：不会自动记住。'),
             h('div', { className: 'meta' }, '你改过后提交，后续回答确认改到位：自动记住。'),
             h('div', { className: 'meta' }, '任何时候点卡片上的“记住这个选择”：立刻记住（只记录，不会发出修改）。')),
-          h('div', { className: 'ddp-panel-empty' }, '这里只记录当前项目，不会混入其他项目；这些只是你的留档，不会改变 AI 的新回答。要限制 AI，请到“做事规则”。'),
+            h('div', { className: 'ddp-panel-empty' }, '这里只记录当前项目，不会混入其他项目；记住的偏好会作为参考带入下一轮上下文（最多 8 条），但它不是硬性规则，也不是发送修改。要强制限制 AI，请到“做事规则”。'),
           memoryErr ? errorNode : null,
           memoryErr ? h('div', { className: 'ddp-panel-actions' },
             h('button', { type: 'button', className: 'ddp-btn', disabled: memoryBusy, onClick: loadMemory }, memoryBusy ? '读取中…' : '重试读取')) : null,

@@ -5,6 +5,7 @@ import {
   buildCheckpointPrompt,
   checkpointCategory,
   checkpointChoiceToDecision,
+  findRelatedDecision,
 } from '../src/host/checkpoint.js'
 
 test('checkpoint classifies high-risk tools and builds plain choices', () => {
@@ -32,4 +33,15 @@ test('checkpoint choices map to allow/deny/cancel without rewriting arguments', 
   assert.equal(denied.kind, 'deny')
   assert.match(denied.reason, /进程内缓存/)
   assert.match(denied.reason, /重新规划/)
+})
+
+test('related decision correlation is explicitly inferred', () => {
+  const exec = { name: 'bash', arguments: { command: 'pnpm add redis' } }
+  const match = findRelatedDecision(exec, [
+    { id: 'd1', title: '缓存方案', explanation: '考虑引入 Redis 还是进程内缓存', options: [{ label: '引入 Redis' }] },
+    { id: 'd2', title: '数据存储', explanation: 'SQLite 或云端', options: [{ label: 'SQLite' }] },
+  ], 'new_dependency')
+  assert.equal(match.decision.id, 'd1')
+  assert.equal(match.confidence, 'inferred')
+  assert.match(match.reason, /redis/)
 })

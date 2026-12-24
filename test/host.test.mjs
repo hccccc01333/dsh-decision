@@ -599,6 +599,7 @@ test('route registration matches the HTTP methods each endpoint serves', async (
       '/api/decision/health',
       '/api/decision/memory',
       '/api/decision/policy',
+      '/api/decision/preflight',
       '/api/decision/reset',
       '/api/decision/session',
       '/api/decision/settings',
@@ -606,6 +607,7 @@ test('route registration matches the HTTP methods each endpoint serves', async (
     const expectedMethods = {
       '/session': ['GET'],
       '/policy': ['GET', 'POST'],
+      '/preflight': ['POST'],
       '/memory': ['GET', 'POST'],
       '/checkpoint': ['POST'],
       '/analyze': ['POST'],
@@ -1020,6 +1022,42 @@ test('high-risk tool call waits for a realtime checkpoint and denies with replan
     const after = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
     assert.equal(after.state.checkpoint, null)
     assert.ok(after.state.audit.some(entry => entry.event === 'checkpoint.resolved'))
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('preflight route predicts choices before sending and marks them predicted', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const workspace = path.join(dir, 'workspace')
+  fs.mkdirSync(workspace, { recursive: true })
+  const reply = JSON.stringify({
+    decisions: [{
+      title: '目标用户',
+      dimension: 'value',
+      mode: 'single',
+      justification: '先确认是学生还是家长。',
+      options: [{ label: '学生', isDefault: true }, { label: '家长', isDefault: false }],
+      scores: { impact: 90, autonomy: 80, revisionCost: 30, uncertainty: 70 },
+    }],
+  })
+  const harness = makeHarness(dir, [reply])
+  harness.session.header = { cwd: workspace }
+  try {
+    const response = await harness.call('/preflight', {
+      method: 'POST',
+      body: { sessionId: 's1', userRequest: '帮我设计一个在线教育产品，先讨论定位和目标用户' },
+    })
+    const payload = await response.json()
+    assert.equal(payload.ok, true)
+    assert.equal(payload.predicted, true)
+    assert.equal(payload.decisions.length, 1)
+    assert.equal(payload.decisions[0].title, '目标用户')
+    assert.equal(payload.decisions[0].origin, 'predicted')
+    const session = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.ok(session.state.audit.some(entry => entry.event === 'preflight.created'))
+    assert.equal(session.state.decisions.length, 0)
   } finally {
     for (const dispose of harness.cleanups) dispose()
     fs.rmSync(dir, { recursive: true, force: true })

@@ -23,6 +23,7 @@ import {
   buildCheckpointPrompt,
   checkpointCategory,
   checkpointChoiceToDecision,
+  findRelatedDecision,
 } from './checkpoint.js'
 import { callObserverModel, runObserver } from './observer.js'
 import { buildChangeSet, buildRevisionText } from './revision.js'
@@ -785,6 +786,80 @@ export function apply(ctx, rawConfig = {}) {
     }
   }
 
+  const runPreflight = async (session, userRequest) => {
+    const sessionId = String(session.id)
+    const state = getState(sessionId)
+    const budget = budgetStatus(state)
+    if (budget.exceeded) {
+      throw Object.assign(new Error('已达到费用或 Token 预算，无法执行发送前预检。'), { code: 'BUDGET_EXCEEDED' })
+    }
+    const route = resolveRoute(sessionId)
+    if (!route.provider || !route.model) {
+      throw Object.assign(new Error('没有可用的模型路由，无法执行发送前预检。'), { code: 'NO_MODEL' })
+    }
+    const history = historyBefore(session, runtimeSnapshot(ensureRuntime(sessionId)).latestMessageId, store.settings.contextMessages)
+    const stage = resolveConversationStage({
+      turnCount: state.turnCount,
+      historyCount: state.history?.length,
+      revisionCount: state.revisionHistory?.length,
+    })
+    const stageInfo = stagePolicy(stage, store.settings, {
+      decisions: state.decisions,
+      pendingRevision: state.pendingRevision,
+      userRequest,
+    })
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), store.settings.requestTimeoutMs)
+    try {
+      const response = await callObserverModel({
+        llm: ctx.llm,
+        provider: route.provider,
+        model: route.model,
+        system: PREVIEW_SYSTEM,
+        user: buildPreviewUser({
+          userRequest,
+          history,
+          confirmed: confirmedFromState(state),
+          existing: state.decisions,
+          stage: stageInfo,
+        }),
+        signal: controller.signal,
+        maxTokens: 2500,
+      })
+      const decisions = parsePreviewResponse(response.text, { limit: 6 })
+      const workspaceDir = session?.header?.cwd || ''
+      let policyInfo = { policy: null }
+      if (workspaceDir) {
+        try {
+          policyInfo = loadPolicy(workspaceDir)
+        } catch {
+          policyInfo = { policy: null }
+        }
+      }
+      for (const preview of decisions) {
+        const evaluation = evaluatePolicy({ ...preview, policyAction: 'allow' }, policyInfo.policy)
+        preview.policyAction = evaluation.action
+        preview.policyReasons = evaluation.reasons
+        preview.policyId = evaluation.policyId
+        preview.intervention = evaluateIntervention(preview, store.settings)
+      }
+      const callUsage = { ...normalizeUsage(response.usage), calls: 1 }
+      state.usage = addUsage(state.usage, callUsage)
+      state.usage.costUsd = estimateCostUsd(state.usage, store.settings)
+      addAuditEntry(state, {
+        event: 'preflight.created',
+        status: 'completed',
+        count: decisions.length,
+        model: `${route.provider}/${route.model}`,
+        timestamp: Date.now(),
+      })
+      saveState(state)
+      return decisions
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
+
   const kick = async (session, runtime, options = {}) => {
     if (runtime.busy) {
       runtime.requested = true
@@ -969,12 +1044,8 @@ export function apply(ctx, rawConfig = {}) {
     const sessionId = String(session.id)
     const state = getState(sessionId)
     const id = `cp_${randomUUID()}`
-    const related = state.decisions.find(decision => {
-      const tokens = [decision.kind, decision.category, ...(decision.categories || []), ...(decision.tags || [])]
-        .filter(Boolean)
-        .map(value => String(value).toLowerCase())
-      return tokens.some(token => token === category || token.includes(category) || category.includes(token))
-    }) || null
+    const relatedMatch = findRelatedDecision(exec, state.decisions, category)
+    const related = relatedMatch?.decision || null
     const prompt = buildCheckpointPrompt(exec, category, related)
     const choices = buildCheckpointChoices(exec, category, related)
     return new Promise(resolve => {
@@ -998,6 +1069,9 @@ export function apply(ctx, rawConfig = {}) {
         sessionId,
         toolName: String(exec?.name || ''),
         category,
+        correlation: relatedMatch
+          ? { decisionId: related.id, confidence: 'inferred', reason: relatedMatch.reason }
+          : { decisionId: null, confidence: 'none', reason: '未找到关联决策' },
         title: prompt.title,
         message: prompt.message,
         choices,
@@ -1304,6 +1378,20 @@ export function apply(ctx, rawConfig = {}) {
         entry.resolve({ id: choice, label: option.label })
         return jsonResponse({ ok: true, state: publicState(getState(sessionId), store.settings, preferences), settings: store.settings })
       }
+      if (path === `${ROUTE_PREFIX}/preflight` && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}))
+        const sessionId = String(body.sessionId || '')
+        const userRequest = String(body.userRequest || '').trim()
+        if (!sessionId || userRequest.length < 4) {
+          return errorResponse(Object.assign(new Error('请先在输入框写下想做的事情，再进行发送前预检。'), { code: 'INVALID_PREFLIGHT' }), 400)
+        }
+        const session = ctx.sessions.get(sessionId)
+        if (!session) {
+          return errorResponse(Object.assign(new Error('会话不可用，无法进行发送前预检。'), { code: 'SESSION_NOT_LIVE' }), 409)
+        }
+        const decisions = await runPreflight(session, userRequest)
+        return jsonResponse({ ok: true, decisions, predicted: true })
+      }
       if (path === `${ROUTE_PREFIX}/memory` && request.method === 'POST') {
         const body = await request.json().catch(() => ({}))
         const sessionId = String(body.sessionId || '')
@@ -1551,7 +1639,7 @@ export function apply(ctx, rawConfig = {}) {
 
   const connection = ctx.get('connection')
   if (connection?.fetch?.register) {
-    const paths = ['/session', '/policy', '/memory', '/checkpoint', '/analyze', '/apply', '/reset', '/settings', '/health']
+    const paths = ['/session', '/policy', '/memory', '/checkpoint', '/preflight', '/analyze', '/apply', '/reset', '/settings', '/health']
     for (const suffix of paths) {
       ctx.effect(() => connection.fetch.register({
         path: ROUTE_PREFIX + suffix,

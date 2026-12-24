@@ -36,9 +36,13 @@
 - `src/host/preview.js` 的预判决策现在带 `origin:'predicted'`；`state.preview` 与 `state.decisions` 存储在独立字段，预判永不进入 `state.decisions` 或 `history`。
 - UI 的预览区继续明确标注“执行前推测 · 不是已发生的事”，实际决策卡才有原文引用与 evidence 校验。
 
-### DEC-2702 / DEC-2703：发送前预检尚未实现
+### DEC-2702 / DEC-2703：发送前预检（v2.10 已实现）
 
-本机已核验的 DSH 接口中，**未找到可在用户点击发送前取得或修改 composer 草稿文本的公开插件事件/服务**。现有 `user/message`、`agent/pre-step` 都发生在用户已经发送之后；`conversation.input.overlay` 只是 UI slot，不提供草稿文本或发送前拦截 API。因此 v2.7 不声称“发送前预检”已实现；若需要真正发送前预检，需要继续核验 DSH composer/发送管线或由 UI 层提供显式“本轮预检”流程，且不能把 `agent/pre-step` 误称为发送前事件。
+- 核验到公开客户端 API：`dsh-client-ui-conversation/src/client/service.ts` 暴露 `ctx.conversation.input`（`SessionInputResolver`）；`dsh-experimental-client-ui-forge/src/client/review-page/review-mount.ts` 的实际用法显示：`const scope = ctx.sessions.scope(sessionId); const conversation = scope.get('conversation'); const input = conversation.input.for(scope)`。
+- `SessionInput.state.getSnapshot().draft` 可读取当前未发送草稿；`setDraft(text)` 改写草稿；不会自动发送。该 API 需要客户端插件 `inject` 包含 `sessions`（已加入）。
+- 实现：输入框治理条的「预检下一轮」按钮读取草稿 → `POST /api/decision/preflight`（模型预判，返回 `predicted:true` 决策）→ 面板显示推断卡片 → 用户选择 → 「把选择写进输入框」把可见的 `【发送前预检选好的要求】` 段落写回草稿，由用户自己发送。
+- 预判决策带 `origin:'predicted'`，只存在 `state.preview`/响应中，不进入 `state.decisions`；不自动发送、不静默改写用户消息。
+- 限制：这是显式点击触发的预检，不是对每次手动发送的自动拦截；真实 DSH Desktop 中的草稿读写 UI 还没做 E2E。
 
 ### DEC-2707：事后卡片生效范围说明
 
@@ -86,7 +90,7 @@ tools/pre-execute(exec)
 - `publicState` 暴露 `checkpoint`；`POST /checkpoint` 以 `CHECKPOINT_GONE`/`INVALID_CHECKPOINT_CHOICE` 拒绝过期或无效选择；写 `checkpoint.created/resolved/timeout` 审计；session 销毁时取消 pending checkpoint。
 - 客户端新增 `CheckpointOverlay`（`shell.overlay`）：轮询当前 session 的 pending checkpoint，显示标题、风险说明和按钮；点击调用 `/checkpoint`；有 pending checkpoint 时提醒 overlay 自动隐藏。
 - 设置新增 `realtimeCheckpoint`（默认 true）、`checkpointWaitMs`（默认 1500）、`checkpointTimeoutAction`（默认 ask）。
-- **限制**：与 Observer 的连接仅为等待进行中的分析完成 + 读取活跃决策；Observer 决策与具体 tool call 没有宿主原生关联 ID，仍靠类别/文本启发式匹配并只能标为推断。UI 里的多选备选只来自关联决策的 non-default options；不是任意自由输入。未做真实 DSH Desktop E2E。
+- **关联增强**：`findRelatedDecision` 综合类别/kind/tags 与工具参数中的关键词（例如 `pnpm add redis` 的 `redis` 匹配决策文本/选项）打分，checkpoint 记录 `correlation:{decisionId,confidence:'inferred',reason}`。没有宿主原生 ID，仍只能标为推断。UI 里的备选只来自关联决策的 non-default options；不是任意自由输入。未做真实 DSH Desktop E2E。
 
 ### v2.8 任务状态（更新）
 
@@ -106,4 +110,4 @@ tools/pre-execute(exec)
 - 已验证：`agent/pre-step` 注入上下文、`agent.inject/steer/followup` 队列语义、`tools/pre-execute` 异步门控及 deny/ask 语义、UserMessage 自定义 source 可行性。
 - 已实现并入测试：基于 `agent/pre-step` 的规则/偏好简报注入（v2.7 部分）与预测/实际决策分离。
 - 初版已实现：高风险工具调用的实时检查点、有限等待/超时降级、五选项确认 UI、deny 反馈让模型重新规划（Host 集成测试通过，未真机 E2E）。
-- 未实现、不得宣称：发送前草稿预检、完整的 Observer 决策与 tool call 原生关联、自由文本多选确认、暂停/恢复整轮、工具参数改写、事务回滚、真实桌面端 E2E。
+- 未实现、不得宣称：Observer 决策与 tool call 的宿主原生关联、自由文本多选确认、暂停/恢复整轮、工具参数改写、事务回滚、真实桌面端 E2E。发送前预检已作为显式点击流程实现，但不是自动发送拦截。

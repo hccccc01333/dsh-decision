@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.10.0 — 2026-12-24
+
+### Added — 发送前预检（DEC-2702/2703）与关联增强
+
+- Verified public client conversation API: `ctx.sessions.scope(sessionId).get('conversation').input.for(scope)` exposes `state.getSnapshot().draft` and `setDraft(text)`.
+- Composer bar now has a `预检下一轮` button: reads the current unsent draft through the public input API, calls `POST /api/decision/preflight`, and shows predicted decisions in a pre-send panel.
+- User picks predicted options before sending; “把选择写进输入框” writes a visible `【发送前预检选好的要求】` block into the composer draft via `setDraft`. The user still presses send manually; no auto-send and no hidden modification.
+- `POST /api/decision/preflight` runs the observer model on the draft, records usage/budget, audits `preflight.created`, returns `{predicted:true, decisions}` with `origin:'predicted'` and never inserts them into `state.decisions`.
+- Improved `findRelatedDecision`: combines category/token identity and argument keywords (e.g. `redis` from `pnpm add redis`) and records checkpoint correlation as `{confidence:'inferred', reason}`; still explicitly inference, no host-native ID.
+- Tests 165/165.
+
+### Still pending
+
+- Real DSH Desktop end-to-end run (real model call + checkpoint UI + injection visibility + deny.replan behavior) has not been completed; only host fake integration and release smoke are verified.
+
 ## 2.9.0 — 2026-12-24
 
 ### Changed — 需求发现优先的工作阶段策略

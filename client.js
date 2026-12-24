@@ -280,6 +280,15 @@ window.__ModuleLoader__.load({
       .ddp-checkpoint-choice strong{font-size:12px;font-weight:650;margin:0}
       .ddp-checkpoint-choice span{font-size:10.5px;opacity:.78;line-height:1.4}
       .ddp-checkpoint-foot{margin-top:7px;font-size:10px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 58%,transparent))}
+      .ddp-preflight-trigger{border-style:dashed}
+      .ddp-preflight-panel{position:fixed;right:16px;bottom:92px;z-index:66;width:min(410px,calc(100vw - 32px));max-height:min(72vh,580px);overflow:auto;box-sizing:border-box;border:1px solid rgba(47,111,237,.32);border-left:4px solid var(--dsw-alias-link,#2f6fed);border-radius:13px;padding:12px;background:var(--dsw-alias-bg-base,Canvas);color:inherit;box-shadow:0 12px 36px rgba(0,0,0,.22);font-family:inherit;font-size:12px;line-height:1.5;pointer-events:auto}
+      .ddp-preflight-panel .ddp-checkpoint-kicker{color:var(--dsw-alias-link,#2f6fed);background:rgba(47,111,237,.12)}
+      .ddp-preflight-item{padding:8px 9px;margin-top:6px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-radius:10px;background:var(--dsh-bg-primary,Canvas)}
+      .ddp-preflight-item strong{display:block;font-size:12.5px;margin-bottom:3px}
+      .ddp-preflight-item .meta{font-size:11px;line-height:1.5;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 66%,transparent));margin-bottom:5px}
+      .ddp-preflight-options{display:flex;flex-direction:column;gap:4px}
+      .ddp-preflight-option{appearance:none;text-align:left;padding:6px 8px;border-radius:8px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.24));background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer}
+      .ddp-preflight-option[data-active=true]{border-color:var(--dsw-alias-link,#2f6fed);background:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 10%,transparent);font-weight:600}
       .ddp-msg-action{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 62%,transparent));font:inherit;font-size:11px;cursor:pointer;padding:2px 6px;border-radius:6px}
       .ddp-msg-action:hover{color:inherit;background:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.12))}
       .ddp-msg-governance{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
@@ -675,6 +684,7 @@ window.__ModuleLoader__.load({
       'checkpoint.created': '等待你确认一个操作',
       'checkpoint.resolved': '你已选择如何处理操作',
       'checkpoint.timeout': '实时确认超时',
+      'preflight.created': '生成发送前预检',
     }
 
     const AUDIT_STATUS_LABEL = {
@@ -1260,8 +1270,12 @@ window.__ModuleLoader__.load({
         }, `偏离 ${drift.length}`) : null)
     }
 
-    function InputGovernanceBar({ sessionId, open }) {
+    function InputGovernanceBar({ sessionId, open, getDraft, setDraft }) {
       const [snapshot, setSnapshot] = useState(null)
+      const [preflight, setPreflight] = useState(null)
+      const [preflightBusy, setPreflightBusy] = useState(false)
+      const [selections, setSelections] = useState({})
+      const [preflightError, setPreflightError] = useState('')
       useEffect(() => {
         let alive = true
         setSnapshot(null)
@@ -1278,46 +1292,133 @@ window.__ModuleLoader__.load({
         const timer = setInterval(load, 3000)
         return () => { alive = false; clearInterval(timer) }
       }, [sessionId])
-      if (!snapshot?.state || snapshot.settings?.enabled === false) return null
-      const state = snapshot.state
-      const settings = snapshot.settings || {}
-      const policy = state.policy || {}
-      const driftCount = Array.isArray(state.drift) ? state.drift.length : 0
-      const pending = Boolean(state.pendingRevision)
-      const usage = state.usage || {}
+      const state = snapshot?.state
+      const settings = snapshot?.settings || {}
+      const policy = state?.policy || {}
+      const driftCount = Array.isArray(state?.drift) ? state.drift.length : 0
+      const pending = Boolean(state?.pendingRevision)
+      const usage = state?.usage || {}
       const budgetUsd = Number(settings.budgetUsd) || 0
       const budgetTokens = Number(settings.budgetTokens) || 0
       const policyId = typeof policy.policyId === 'string' ? policy.policyId.trim() : ''
       const policyLabel = policyId || (policy.error ? '规则有误' : '')
-      const hasPolicy = Boolean(policyId || policy.error)
-      const hasBudget = budgetUsd > 0 || budgetTokens > 0
-      if (!hasPolicy && driftCount === 0 && !pending && !hasBudget) return null
-      if (!policyLabel && driftCount === 0 && !pending && !hasBudget) return null
       const costUsd = Number(usage.costUsd || 0)
       const totalTokens = Number(usage.totalTokens || 0)
+
+      const startPreflight = async () => {
+        if (preflightBusy) return
+        setPreflightError('')
+        let draft = ''
+        try {
+          draft = String(getDraft?.(sessionId) || '').trim()
+        } catch (cause) {
+          setPreflightError(`读取输入框失败：${cause?.message || String(cause)}`)
+          return
+        }
+        if (!draft) {
+          setPreflightError('先在输入框写下你打算让 AI 做的事，再点“预检下一轮”。')
+          return
+        }
+        setPreflightBusy(true)
+        try {
+          const next = await request('preflight', { body: { sessionId, userRequest: draft } })
+          const decisions = Array.isArray(next.decisions) ? next.decisions : []
+          const initial = {}
+          for (const item of decisions) {
+            const chosen = (item.options || []).find(option => option.isDefault) || (item.options || [])[0]
+            if (chosen) initial[item.id] = chosen.id
+          }
+          setSelections(initial)
+          setPreflight({ decisions, originalDraft: draft })
+        } catch (cause) {
+          setPreflightError(cause?.message || String(cause))
+        } finally {
+          setPreflightBusy(false)
+        }
+      }
+
+      const applyPreflight = () => {
+        if (!preflight) return
+        const current = String(getDraft?.(sessionId) || preflight.originalDraft || '')
+        const marker = '【发送前预检选好的要求】'
+        const baseText = current.split(marker)[0].trimEnd()
+        const lines = []
+        for (const item of preflight.decisions || []) {
+          const optionId = selections[item.id]
+          const option = (item.options || []).find(candidate => candidate.id === optionId)
+          if (option) lines.push(`- 关于「${item.title}」：采用「${option.label}」`)
+        }
+        if (!lines.length) {
+          setPreflight(null)
+          return
+        }
+        try {
+          setDraft?.(sessionId, `${baseText}\n\n${marker}\n${lines.join('\n')}`)
+          setPreflight(null)
+          setSelections({})
+          setPreflightError('')
+        } catch (cause) {
+          setPreflightError(`写回输入框失败：${cause?.message || String(cause)}`)
+        }
+      }
+
+      const chips = []
+      if (policyLabel) {
+        chips.push(h('span', { key: 'rule-label', className: 'ddp-gov-label' }, '规则'))
+        chips.push(h('button', {
+          key: 'rule',
+          type: 'button',
+          className: `ddp-msg-chip${policy.error ? ' danger' : ''}`,
+          title: policy.error ? `工作区规则有问题：${policy.error}` : `工作区规则：${policyId}`,
+          onClick: () => open('policy'),
+        }, policyLabel))
+      }
+      if (budgetUsd > 0) chips.push(h('button', {
+        key: 'budget-usd', type: 'button', className: `ddp-msg-chip${costUsd >= budgetUsd ? ' danger' : ''}`,
+        title: `已用 $${costUsd.toFixed(3)} / 上限 $${budgetUsd}`, onClick: () => open('decisions'),
+      }, `$${costUsd.toFixed(3)} / $${budgetUsd}`))
+      if (budgetTokens > 0) chips.push(h('button', {
+        key: 'budget-token', type: 'button', className: `ddp-msg-chip${totalTokens >= budgetTokens ? ' danger' : ''}`,
+        title: `已用 ${totalTokens} Token / 上限 ${budgetTokens} Token`, onClick: () => open('decisions'),
+      }, `${totalTokens} / ${budgetTokens} Token`))
+      if (driftCount > 0) chips.push(h('button', {
+        key: 'drift', type: 'button', className: 'ddp-msg-chip danger', title: '打开操作记录查看偏离', onClick: () => open('audit'),
+      }, `偏离 ${driftCount}`))
+      if (pending) chips.push(h('button', {
+        key: 'pending', type: 'button', className: 'ddp-msg-chip warn', title: '打开待确认选择查看修改', onClick: () => open('decisions'),
+      }, '修改待下一轮确认'))
+      chips.push(h('button', {
+        key: 'preflight', type: 'button', className: 'ddp-msg-chip ddp-preflight-trigger', disabled: preflightBusy,
+        title: '发送前根据输入框内容预判可能的选择；只写回输入框，不自动发送', onClick: startPreflight,
+      }, preflightBusy ? '预检中…' : '预检下一轮'))
+
       return h('div', { className: 'ddp-input-governance-anchor' },
-        h('div', { className: 'ddp-input-governance' },
-          policyLabel ? h('span', { className: 'ddp-gov-label' }, '规则') : null,
-          policyLabel ? h('button', {
-            type: 'button',
-            className: `ddp-msg-chip${policy.error ? ' danger' : ''}`,
-            title: policy.error ? `工作区规则有问题：${policy.error}` : `工作区规则：${policyId}`,
-            onClick: () => open('policy'),
-          }, policyLabel) : null,
-          budgetUsd > 0 ? h('button', {
-            type: 'button',
-            className: `ddp-msg-chip${costUsd >= budgetUsd ? ' danger' : ''}`,
-            title: `已用 $${costUsd.toFixed(3)} / 上限 $${budgetUsd}`,
-            onClick: () => open('decisions'),
-          }, `$${costUsd.toFixed(3)} / $${budgetUsd}`) : null,
-          budgetTokens > 0 ? h('button', {
-            type: 'button',
-            className: `ddp-msg-chip${totalTokens >= budgetTokens ? ' danger' : ''}`,
-            title: `已用 ${totalTokens} Token / 上限 ${budgetTokens} Token`,
-            onClick: () => open('decisions'),
-          }, `${totalTokens} / ${budgetTokens} Token`) : null,
-          driftCount > 0 ? h('button', { type: 'button', className: 'ddp-msg-chip danger', title: '打开操作记录查看偏离', onClick: () => open('audit') }, `偏离 ${driftCount}`) : null,
-          pending ? h('button', { type: 'button', className: 'ddp-msg-chip warn', title: '打开待确认选择查看修改', onClick: () => open('decisions') }, '修改待下一轮确认') : null))
+        h('div', { className: 'ddp-input-governance' }, ...chips),
+        preflightError ? h('div', { className: 'ddp-preflight-panel', role: 'alert' },
+          h('div', { className: 'ddp-checkpoint-kicker' }, '发送前预检'),
+          h('p', { className: 'ddp-checkpoint-message' }, preflightError),
+          h('div', { className: 'ddp-panel-actions' },
+            h('button', { type: 'button', className: 'ddp-btn', onClick: () => setPreflightError('') }, '知道了'))) : null,
+        preflight ? h('div', { className: 'ddp-preflight-panel', role: 'dialog', 'aria-label': '发送前预检' },
+          h('div', { className: 'ddp-checkpoint-kicker' }, '发送前预检 · 还没发出'),
+          h('strong', { className: 'ddp-checkpoint-title' }, `AI 这一轮可能会替你做 ${preflight.decisions.length} 个选择`),
+          h('p', { className: 'ddp-checkpoint-message' }, '这是根据输入框里的文字做的推测，不是事实。先选好你的倾向，点下面按钮把它们写进输入框，再由你决定什么时候发送。'),
+          preflight.decisions.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '这次没有推测出需要提前确认的选择。') : null,
+          ...preflight.decisions.map(item => h('div', { key: item.id, className: 'ddp-preflight-item' },
+            h('strong', null, item.title),
+            item.justification ? h('div', { className: 'meta' }, item.justification) : null,
+            h('div', { className: 'ddp-preflight-options' },
+              ...(item.options || []).map(option => h('button', {
+                key: option.id,
+                type: 'button',
+                className: 'ddp-preflight-option',
+                'data-active': selections[item.id] === option.id ? 'true' : 'false',
+                'aria-pressed': selections[item.id] === option.id,
+                onClick: () => setSelections(previous => ({ ...previous, [item.id]: option.id })),
+              }, option.label))))),
+          h('div', { className: 'ddp-panel-actions' },
+            h('button', { type: 'button', className: 'ddp-btn primary', disabled: preflight.decisions.length === 0, onClick: applyPreflight }, '把选择写进输入框'),
+            h('button', { type: 'button', className: 'ddp-btn', onClick: () => { setPreflight(null); setSelections({}) } }, '先不预检'))) : null)
     }
 
     function DecisionPanel({ sessionId }) {
@@ -2504,10 +2605,23 @@ window.__ModuleLoader__.load({
         name: 'conversation.input.overlay',
         id: 'dsh-decision.governance-bar',
         order: 30,
-        inject: sessionId => ({
-          sessionId,
-          open: targetTab => openGovernanceTab(sessionId, targetTab),
-        }),
+        inject: sessionId => {
+          const inputFor = () => {
+            const scope = ctx.sessions?.scope?.(sessionId)
+            const conversation = scope?.get?.('conversation')
+            return conversation?.input?.for?.(scope)
+          }
+          return {
+            sessionId,
+            open: targetTab => openGovernanceTab(sessionId, targetTab),
+            getDraft: () => String(inputFor()?.state?.getSnapshot?.().draft || ''),
+            setDraft: (_sessionId, text) => {
+              const input = inputFor()
+              if (!input) throw new Error('输入框暂不可用')
+              input.setDraft(String(text))
+            },
+          }
+        },
       }, InputGovernanceBar))
 
       // Open the panel once per analysed generation so new implicit decisions
@@ -2545,7 +2659,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'sidebarRightTabs', 'sidebarRight'],
+      inject: ['slots', 'sidebarRightTabs', 'sidebarRight', 'sessions'],
       apply,
     }
   },

@@ -85,6 +85,63 @@ export function buildCheckpointPrompt(exec, category, related = null) {
   }
 }
 
+const GENERIC_COMMAND_TOKENS = new Set([
+  'install', 'add', 'remove', 'delete', 'update', 'run', 'test', 'build', 'npm', 'pnpm', 'yarn', 'bun', 'pip', 'pip3', 'cargo', 'composer', 'bash', 'shell', 'command', 'write', 'edit', 'apply_patch', 'str_replace_editor', 'file', 'files', 'path', 'src', 'true', 'false',
+])
+
+function extractArgumentTokens(exec) {
+  let text = ''
+  try {
+    text = typeof exec?.arguments === 'string' ? exec.arguments : JSON.stringify(exec?.arguments ?? {})
+  } catch {
+    text = String(exec?.arguments ?? '')
+  }
+  const tokens = text.toLowerCase().match(/[a-z][a-z0-9._-]{2,}/g) || []
+  return [...new Set(tokens.filter(token => !GENERIC_COMMAND_TOKENS.has(token) && !/^(with|from|that|this|into)$/.test(token)))]
+}
+
+/**
+ * Best-effort correlation between a pending tool call and a live decision card.
+ * Returns `{decision, confidence:'inferred', reason}` or null. This is plugin
+ * inference, not a host-native relationship.
+ */
+export function findRelatedDecision(exec, decisions = [], category = '') {
+  const argTokens = extractArgumentTokens(exec)
+  let best = null
+  let bestScore = 0
+  let bestReasons = []
+  for (const decision of decisions) {
+    const identifiers = [decision.kind, decision.category, ...(decision.categories || []), ...(decision.tags || [])]
+      .filter(Boolean)
+      .map(value => String(value).toLowerCase())
+    const haystack = [
+      decision.title,
+      decision.explanation,
+      decision.justification,
+      ...(decision.options || []).map(option => option.label),
+      decision.evidence?.quote,
+    ].filter(Boolean).join(' ').toLowerCase()
+    let score = 0
+    const reasons = []
+    if (category && identifiers.some(token => token === category || token.includes(category) || category.includes(token))) {
+      score += 3
+      reasons.push(`同类别：${category}`)
+    }
+    const matchedTokens = argTokens.filter(token => haystack.includes(token)).slice(0, 3)
+    if (matchedTokens.length) {
+      score += matchedTokens.length * 2
+      reasons.push(`提到了：${matchedTokens.join('、')}`)
+    }
+    if (score > bestScore) {
+      best = decision
+      bestScore = score
+      bestReasons = reasons
+    }
+  }
+  if (!best || bestScore < 2) return null
+  return { decision: best, confidence: 'inferred', reason: bestReasons.join('；') }
+}
+
 export function checkpointChoiceToDecision(choiceId, choiceLabel, exec) {
   if (choiceId === 'allow') return { kind: 'allow' }
   if (choiceId === 'cancel' || choiceId === '__cancel__') return { kind: 'cancel' }

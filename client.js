@@ -66,6 +66,17 @@ window.__ModuleLoader__.load({
         .find(element => element.getAttribute('data-dsh-decision-anchor') === target) || null
     }
 
+    let governanceSnapshotCache = { sessionId: '', at: 0, payload: null }
+    async function getGovernanceSnapshot(sessionId) {
+      const now = Date.now()
+      if (governanceSnapshotCache.sessionId === sessionId && governanceSnapshotCache.payload && now - governanceSnapshotCache.at < 2000) {
+        return governanceSnapshotCache.payload
+      }
+      const payload = await request('session', { params: { sessionId } })
+      governanceSnapshotCache = { sessionId, at: Date.now(), payload }
+      return payload
+    }
+
     const CSS = `
       .dsh-decision-panel{--dsh-border-subtle:var(--dsw-alias-border-l1,rgba(128,128,128,.24));--dsh-border-strong:color-mix(in srgb,var(--dsw-alias-label-secondary,currentColor) 48%,var(--dsw-alias-border-l1,transparent));--dsh-surface-subtle:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.06));--dsh-bg-primary:var(--dsw-alias-bg-base,Canvas);--dsh-text-secondary:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 64%,transparent));--dsh-accent-bg:var(--dsw-alias-link,#2f6fed);--dsh-accent-bg-hover:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 84%,#000);display:flex;flex-direction:column;gap:12px;padding:14px 14px 96px;color:var(--dsw-alias-label-primary,inherit);font-family:inherit;font-size:var(--dsh-content-font-size,13px);line-height:1.55;overflow:auto;height:100%;box-sizing:border-box}
       .dsh-decision-panel *{box-sizing:border-box}
@@ -176,6 +187,13 @@ window.__ModuleLoader__.load({
       .ddp-reminder-btn.primary{background:var(--dsw-alias-link,#2f6fed);border-color:transparent;color:#fff;font-weight:600}
       .ddp-msg-action{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 62%,transparent));font:inherit;font-size:11px;cursor:pointer;padding:2px 6px;border-radius:6px}
       .ddp-msg-action:hover{color:inherit;background:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.12))}
+      .ddp-msg-governance{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
+      .ddp-msg-chip{appearance:none;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.28));background:transparent;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent));font:inherit;font-size:10px;line-height:1.5;padding:1px 6px;border-radius:99px;cursor:pointer;white-space:nowrap}
+      .ddp-msg-chip:hover{color:inherit;background:var(--dsh-surface-subtle,rgba(128,128,128,.12))}
+      .ddp-msg-chip.warn{color:#b45309;border-color:rgba(180,83,9,.4)}
+      .ddp-msg-chip.danger{color:#d94b4b;border-color:rgba(229,83,83,.4)}
+      .ddp-input-governance{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:3px 8px;font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent))}
+      .ddp-gov-label{font-size:10px;opacity:.75;margin-right:1px}
       @keyframes ddp-pulse{0%,100%{opacity:.45}50%{opacity:1}}
       @media (prefers-reduced-motion:reduce){.ddp-dot{animation:none!important}}
     `
@@ -595,15 +613,85 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'ddp-reminder-btn', onClick: () => dismiss(view.key) }, '稍后')))
     }
 
-    function MessageAnchorAction({ messageId, open }) {
+    function MessageAnchorAction({ sessionId, messageId, open }) {
+      const [snapshot, setSnapshot] = useState(null)
+      useEffect(() => {
+        let alive = true
+        const load = async () => {
+          if (!sessionId) return
+          try {
+            const next = await getGovernanceSnapshot(sessionId)
+            if (alive) setSnapshot(next)
+          } catch {
+            // Governance chips are optional; the anchor remains usable if the session call fails.
+          }
+        }
+        void load()
+        const timer = setInterval(load, 4000)
+        return () => { alive = false; clearInterval(timer) }
+      }, [sessionId])
       if (!messageId) return null
-      return h('button', {
-        type: 'button',
-        className: 'ddp-msg-action',
-        'data-dsh-decision-anchor': messageId,
-        title: '打开 Decision 侧栏',
-        onClick: open,
-      }, 'Decision')
+      const decisions = snapshot?.state?.decisions || []
+      const matched = decisions.filter(decision => decision.evidence?.messageId === messageId)
+      const restricted = matched.filter(decision => decision.policyAction === 'block' || decision.policyAction === 'require_approval')
+      const matchedIds = new Set(matched.map(decision => decision.id))
+      const drift = (snapshot?.state?.drift || []).filter(item => matchedIds.has(item.decisionId))
+      return h('span', { className: 'ddp-msg-governance' },
+        h('button', {
+          type: 'button',
+          className: 'ddp-msg-chip',
+          'data-dsh-decision-anchor': messageId,
+          title: '打开 Decision 侧栏',
+          onClick: () => open('decisions'),
+        }, matched.length > 0 ? `决策 ${matched.length}` : 'Decision'),
+        restricted.length > 0 ? h('button', {
+          type: 'button',
+          className: 'ddp-msg-chip warn',
+          title: '该回答含受策略约束的决策',
+          onClick: () => open('audit'),
+        }, `策略 ${restricted.length}`) : null,
+        drift.length > 0 ? h('button', {
+          type: 'button',
+          className: 'ddp-msg-chip danger',
+          title: '该回答关联漂移发现',
+          onClick: () => open('audit'),
+        }, `漂移 ${drift.length}`) : null)
+    }
+
+    function InputGovernanceBar({ sessionId, open }) {
+      const [snapshot, setSnapshot] = useState(null)
+      useEffect(() => {
+        let alive = true
+        const load = async () => {
+          if (!sessionId) return
+          try {
+            const next = await getGovernanceSnapshot(sessionId)
+            if (alive) setSnapshot(next)
+          } catch {
+            // The composer remains fully usable if governance status cannot be read.
+          }
+        }
+        void load()
+        const timer = setInterval(load, 3000)
+        return () => { alive = false; clearInterval(timer) }
+      }, [sessionId])
+      if (!snapshot?.state || snapshot.settings?.enabled === false) return null
+      const state = snapshot.state
+      const settings = snapshot.settings || {}
+      const policy = state.policy || {}
+      const driftCount = Array.isArray(state.drift) ? state.drift.length : 0
+      const pending = Boolean(state.pendingRevision)
+      const usage = state.usage || {}
+      const budgetUsd = Number(settings.budgetUsd) || 0
+      const budgetTokens = Number(settings.budgetTokens) || 0
+      const policyLabel = policy.policyId || (policy.error ? '策略错误' : '策略未配置')
+      return h('div', { className: 'ddp-input-governance' },
+        h('span', { className: 'ddp-gov-label' }, '治理'),
+        h('button', { type: 'button', className: `ddp-msg-chip${policy.error ? ' danger' : ''}`, title: '打开策略编辑', onClick: () => open('policy') }, policyLabel),
+        budgetUsd > 0 ? h('button', { type: 'button', className: `ddp-msg-chip${Number(usage.costUsd || 0) >= budgetUsd ? ' danger' : ''}`, title: '打开设置', onClick: () => open('decisions') }, `$${Number(usage.costUsd || 0).toFixed(3)} / $${budgetUsd}`) : null,
+        budgetTokens > 0 ? h('button', { type: 'button', className: `ddp-msg-chip${Number(usage.totalTokens || 0) >= budgetTokens ? ' danger' : ''}`, title: '打开设置', onClick: () => open('decisions') }, `${Number(usage.totalTokens || 0)} / ${budgetTokens} tok`) : null,
+        driftCount > 0 ? h('button', { type: 'button', className: 'ddp-msg-chip danger', onClick: () => open('audit') }, `漂移 ${driftCount}`) : null,
+        pending ? h('button', { type: 'button', className: 'ddp-msg-chip warn', onClick: () => open('decisions') }, '待核验修改') : null)
     }
 
     function DecisionPanel({ sessionId }) {
@@ -738,6 +826,14 @@ window.__ModuleLoader__.load({
         if (tab === 'policy') void loadPolicy()
         if (tab === 'memory') void loadMemory()
       }, [tab, loadPolicy, loadMemory])
+
+      useEffect(() => {
+        const onTab = event => {
+          if (['decisions', 'graph', 'audit', 'policy', 'memory'].includes(event?.detail)) setTab(event.detail)
+        }
+        window.addEventListener('dsh-decision:tab', onTab)
+        return () => window.removeEventListener('dsh-decision:tab', onTab)
+      }, [])
 
       const savePolicy = async () => {
         setPolicyBusy(true)
@@ -1149,6 +1245,12 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
+      const openGovernanceTab = (sessionId, targetTab = 'decisions') => {
+        ctx.sidebarRight?.openTabIn?.(sessionId, KIND)
+        window.setTimeout(() => {
+          window.dispatchEvent(new CustomEvent('dsh-decision:tab', { detail: targetTab || 'decisions' }))
+        }, 160)
+      }
       ctx.effect(() => {
         const style = document.createElement('style')
         style.dataset.dshDecision = 'true'
@@ -1196,9 +1298,20 @@ window.__ModuleLoader__.load({
         id: 'dsh-decision.anchor',
         order: 120,
         inject: sessionId => ({
-          open: () => ctx.sidebarRight?.openTabIn?.(sessionId, KIND),
+          sessionId,
+          open: targetTab => openGovernanceTab(sessionId, targetTab),
         }),
       }, MessageAnchorAction))
+
+      ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
+        name: 'conversation.input.overlay',
+        id: 'dsh-decision.governance-bar',
+        order: 30,
+        inject: sessionId => ({
+          sessionId,
+          open: targetTab => openGovernanceTab(sessionId, targetTab),
+        }),
+      }, InputGovernanceBar))
 
       // Open the panel once per analysed generation so new implicit decisions
       // are visible without requiring the user to hunt for the sidebar entry.

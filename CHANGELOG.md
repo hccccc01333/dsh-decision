@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 — 2026-12-24
+
+### Added
+
+- Chat-inline governance strip: each assistant message action now shows matched decision count, policy-restricted count and related drift count; chips open the relevant sidebar tab.
+- Composer governance bar through `conversation.input.overlay`: shows active policy id / missing-policy state, budget usage, drift count and pending revision; each item opens the relevant governance tab.
+- Shared 2-second session snapshot cache to avoid per-message request storms.
+- Custom `dsh-decision:tab` event lets chat/composer UI jump directly to decisions, graph, audit, policy or memory tabs.
+
 ## 2.1.0 — 2026-12-24
 
 ### Added

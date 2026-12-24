@@ -104,6 +104,12 @@ agent/assistant-stream(start → text-delta chunks → end)
 - **记忆**：通过 `GET /api/decision/memory` 只列出当前工作区的已验证用户选择。
 - 预判选项改为按钮，点击可写入“补充要求”；提醒卡片显示策略禁止/需确认与干预效用徽标。
 
+## 聊天内联与输入框治理层（2.2）
+
+- `conversation.chat.assistant-actions` 的锚点组件升级为治理状态条：显示当前消息匹配的决策数、策略约束数和关联漂移数；点击分别跳到决策页或审计页。共享 `getGovernanceSnapshot()` 2 秒缓存，避免每条消息重复拉取。
+- `conversation.input.overlay` 注册 `InputGovernanceBar`：显示策略 id / 策略未配置 / 策略错误、费用或 Token 预算使用、漂移数量、待核验修改；点击跳转到对应侧栏标签。
+- 侧栏监听 `dsh-decision:tab` 自定义事件；消息/输入框芯片通过 `openGovernanceTab()` 打开侧栏并定向切换标签。
+
 ## 评分
 
 `P = 0.40·I + 0.25·A + 0.20·R + 0.15·U`，各值 0–100，结果保留一位小数。默认按优先级降序展示前 `maxVisibleDecisions` 项。

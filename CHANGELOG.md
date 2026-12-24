@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.7.0 — 2026-12-24
+
+### Added — 生成前上下文注入（v2.7 部分交付）
+
+- Verified DSH 0.3.0-rc.5 host contracts for `agent/pre-step`, `agent.inject/steer/followup`, `tools/pre-execute`, `UserMessage` source and `agent/turn-stopping`; documented in `docs/REALTIME-INTERVENTION.md`.
+- `src/host/brief.js`: plain-language decision brief built from workspace rules and up to 8 workspace-scoped remembered choices.
+- `agent/pre-step` listener injects one plugin-sourced user-role context message on step 1 of a turn (opt-out `contextInjection`), with `brief.injected` audit.
+- Preview decisions now carry `origin:'predicted'`; predictions remain separate from observed decisions.
+- UI/README lifecycle explanation: cards describe choices already in the current answer; edits are drafts; sending applies to the next turn; cannot rewind completed actions.
+- Tests 157/157.
+
+### Not implemented / honest limits
+
+- Send-before preview (DEC-2702/2703) remains unimplemented: no verified public pre-send composer/draft access found in installed DSH packages.
+- Real-time Observer↔Gate checkpoint (v2.8) remains design-only; `tools/pre-execute` async wait/deny/ask is verified but not wired to observer.
+
 ## 2.6.0 — 2026-12-24
 
 ### Changed — 精致化与生命周期说明

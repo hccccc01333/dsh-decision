@@ -945,3 +945,39 @@ test('auto-verified memory is promoted once and stays deleted across later analy
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('agent/pre-step injects workspace rules and remembered choices before step 1', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const workspace = path.join(dir, 'workspace')
+  fs.mkdirSync(workspace, { recursive: true })
+  fs.writeFileSync(path.join(workspace, '.dsh-decision.policy.yml'), [
+    'decision_policy:',
+    '  id: project-rules',
+    '  prohibited:',
+    '    - delete_existing_files',
+    '  require_approval:',
+    '    - new_dependency',
+    '',
+  ].join('\n'), 'utf8')
+  const harness = makeHarness(dir, [])
+  harness.session.header = { cwd: workspace }
+  try {
+    const listeners = [...(harness.listeners.get('agent/pre-step') || [])]
+    assert.equal(listeners.length, 1)
+    const base = { id: 'u1', role: 'user', content: [{ type: 'text', text: '帮我优化性能' }], source: { kind: 'user' } }
+    const next = async () => ({ kind: 'enter', messages: [base] })
+    const result = await listeners[0]({ agent: { session: harness.session }, step: 1, signal: new AbortController().signal }, next)
+    assert.equal(result.kind, 'enter')
+    assert.equal(result.messages.length, 2)
+    assert.equal(result.messages[1].source.kind, 'dsh-decision')
+    assert.match(result.messages[1].content[0].text, /一律禁止：删除已有文件/)
+    assert.match(result.messages[1].content[0].text, /必须先问用户：安装新依赖/)
+    const second = await listeners[0]({ agent: { session: harness.session }, step: 2, signal: new AbortController().signal }, next)
+    assert.equal(second.messages.length, 1)
+    const payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.ok(payload.state.audit.some(entry => entry.event === 'brief.injected' && entry.status === 'delivered'))
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

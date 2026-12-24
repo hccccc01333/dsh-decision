@@ -659,6 +659,7 @@ window.__ModuleLoader__.load({
       'decisions.reset': '已重置决策',
       'memory.remembered': '记住了一个选择',
       'memory.removed': '删除了记住的选择',
+      'brief.injected': '已把规则与偏好带入本轮',
     }
 
     const AUDIT_STATUS_LABEL = {

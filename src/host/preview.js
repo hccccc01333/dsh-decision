@@ -100,6 +100,7 @@ export function normalizePreviewDecision(raw, index = 0, now = Date.now()) {
   const confidence = Number.isFinite(confidenceNumber) ? Math.min(1, Math.max(0, confidenceNumber)) : 0.6
   return {
     id: `pv_${now.toString(36)}_${index + 1}`,
+    origin: 'predicted',
     title,
     dimension: ['value', 'preference', 'epistemic', 'practical'].includes(raw.dimension) ? raw.dimension : 'practical',
     kind: typeof raw.kind === 'string' ? raw.kind.trim() : '',

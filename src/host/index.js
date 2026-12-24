@@ -17,6 +17,7 @@ import {
   memoryForWorkspace,
   mergeMemory,
 } from './memory.js'
+import { BRIEF_SOURCE_KIND, buildDecisionBrief, createBriefMessage } from './brief.js'
 import { callObserverModel, runObserver } from './observer.js'
 import { buildChangeSet, buildRevisionText } from './revision.js'
 import { isUserConfirmed } from './deduplicate.js'
@@ -965,6 +966,45 @@ export function apply(ctx, rawConfig = {}) {
       // Audit persistence must never prevent a gate decision from being returned.
     }
     return toPreToolDecision(evaluation, exec)
+  })
+
+  // Generation-time context injection: verified DSH `agent/pre-step` waterfall
+  // lets us append one plugin-sourced user-role context message before step 1.
+  ctx.on('agent/pre-step', async (payload, next) => {
+    const decision = await next()
+    if (!decision || decision.kind !== 'enter') return decision
+    if (!store.settings.enabled || store.settings.contextInjection === false) return decision
+    if (payload?.signal?.aborted || Number(payload?.step) !== 1) return decision
+    const session = payload?.agent?.session
+    const workspace = session?.header?.cwd || ''
+    if (!session || !workspace) return decision
+    if (Array.isArray(decision.messages) && decision.messages.some(message => message?.source?.kind === BRIEF_SOURCE_KIND)) {
+      return decision
+    }
+    let policyInfo = { policy: null }
+    try {
+      policyInfo = loadPolicy(workspace)
+    } catch {
+      policyInfo = { policy: null }
+    }
+    const memory = memoryForWorkspace(store.loadMemory(), workspace, 8)
+    const brief = buildDecisionBrief({ policy: policyInfo.policy, memory })
+    if (!brief) return decision
+    const message = createBriefMessage(brief, randomUUID())
+    try {
+      const state = getState(String(session.id))
+      addAuditEntry(state, {
+        event: 'brief.injected',
+        status: 'delivered',
+        policyId: policyInfo.policy?.id || null,
+        memoryCount: memory.length,
+        timestamp: Date.now(),
+      })
+      saveState(state)
+    } catch {
+      // Injection must not fail the model step because an audit write failed.
+    }
+    return { ...decision, messages: [...(Array.isArray(decision.messages) ? decision.messages : []), message] }
   })
 
   ctx.on('session/disposed', (session) => {

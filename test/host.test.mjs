@@ -595,6 +595,7 @@ test('route registration matches the HTTP methods each endpoint serves', async (
     assert.deepEqual([...harness.routeDefs.keys()].sort(), [
       '/api/decision/analyze',
       '/api/decision/apply',
+      '/api/decision/checkpoint',
       '/api/decision/health',
       '/api/decision/memory',
       '/api/decision/policy',
@@ -606,6 +607,7 @@ test('route registration matches the HTTP methods each endpoint serves', async (
       '/session': ['GET'],
       '/policy': ['GET', 'POST'],
       '/memory': ['GET', 'POST'],
+      '/checkpoint': ['POST'],
       '/analyze': ['POST'],
       '/apply': ['POST'],
       '/reset': ['POST'],
@@ -976,6 +978,48 @@ test('agent/pre-step injects workspace rules and remembered choices before step 
     assert.equal(second.messages.length, 1)
     const payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
     assert.ok(payload.state.audit.some(entry => entry.event === 'brief.injected' && entry.status === 'delivered'))
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('high-risk tool call waits for a realtime checkpoint and denies with replan reason', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const workspace = path.join(dir, 'workspace')
+  fs.mkdirSync(workspace, { recursive: true })
+  const harness = makeHarness(dir, [], { checkpointWaitMs: 2000 })
+  harness.session.header = { cwd: workspace }
+  try {
+    const listeners = [...(harness.listeners.get('tools/pre-execute') || [])]
+    assert.equal(listeners.length, 1)
+    const controller = new AbortController()
+    const exec = {
+      name: 'bash',
+      arguments: { command: 'pnpm add redis' },
+      agent: { session: harness.session },
+      signal: controller.signal,
+    }
+    const pending = listeners[0](exec, async () => ({ kind: 'allow' }))
+    await wait(40)
+    const payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    const checkpoint = payload.state.checkpoint
+    assert.equal(checkpoint.status, 'pending')
+    assert.equal(checkpoint.category, 'new_dependency')
+    assert.ok(checkpoint.choices.some(choice => choice.id === 'allow'))
+    assert.ok(checkpoint.choices.some(choice => choice.id === 'reject'))
+    const choice = checkpoint.choices.find(item => item.id === 'reject')
+    const response = await harness.call('/checkpoint', {
+      method: 'POST',
+      body: { sessionId: 's1', id: checkpoint.id, choice: choice.id },
+    })
+    assert.equal(response.status, 200)
+    const decision = await pending
+    assert.equal(decision.kind, 'deny')
+    assert.match(decision.reason, /重新规划/)
+    const after = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.equal(after.state.checkpoint, null)
+    assert.ok(after.state.audit.some(entry => entry.event === 'checkpoint.resolved'))
   } finally {
     for (const dispose of harness.cleanups) dispose()
     fs.rmSync(dir, { recursive: true, force: true })

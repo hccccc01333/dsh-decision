@@ -268,6 +268,18 @@ window.__ModuleLoader__.load({
       .ddp-reminder-btn{appearance:none;border:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.28));background:transparent;color:inherit;border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}
       .ddp-reminder-btn:hover{background:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.09))}
       .ddp-reminder-btn.primary{background:var(--dsw-alias-link,#2f6fed);border-color:transparent;color:#fff;font-weight:600}
+      .ddp-checkpoint{z-index:70;width:min(390px,calc(100vw - 32px));border-left:4px solid #f59e0b}
+      .ddp-checkpoint .ddp-checkpoint-kicker{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;letter-spacing:.4px;color:#b45309;background:rgba(245,158,11,.14);padding:2px 7px;border-radius:999px;margin-bottom:6px}
+      .ddp-checkpoint .ddp-checkpoint-title{display:block;font-size:14px;font-weight:720;margin-bottom:4px}
+      .ddp-checkpoint .ddp-checkpoint-message{margin:0 0 8px;font-size:12px;line-height:1.55;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 70%,transparent))}
+      .ddp-checkpoint-choices{display:flex;flex-direction:column;gap:6px}
+      .ddp-checkpoint-choice{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.26));background:var(--dsh-bg-primary,Canvas);color:inherit;font:inherit;cursor:pointer}
+      .ddp-checkpoint-choice:hover{border-color:var(--dsw-alias-link,#2f6fed)}
+      .ddp-checkpoint-choice.primary{background:var(--dsw-alias-link,#2f6fed);border-color:transparent;color:#fff}
+      .ddp-checkpoint-choice.ghost{background:transparent;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent))}
+      .ddp-checkpoint-choice strong{font-size:12px;font-weight:650;margin:0}
+      .ddp-checkpoint-choice span{font-size:10.5px;opacity:.78;line-height:1.4}
+      .ddp-checkpoint-foot{margin-top:7px;font-size:10px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 58%,transparent))}
       .ddp-msg-action{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 62%,transparent));font:inherit;font-size:11px;cursor:pointer;padding:2px 6px;border-radius:6px}
       .ddp-msg-action:hover{color:inherit;background:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.12))}
       .ddp-msg-governance{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
@@ -660,6 +672,9 @@ window.__ModuleLoader__.load({
       'memory.remembered': '记住了一个选择',
       'memory.removed': '删除了记住的选择',
       'brief.injected': '已把规则与偏好带入本轮',
+      'checkpoint.created': '等待你确认一个操作',
+      'checkpoint.resolved': '你已选择如何处理操作',
+      'checkpoint.timeout': '实时确认超时',
     }
 
     const AUDIT_STATUS_LABEL = {
@@ -685,6 +700,8 @@ window.__ModuleLoader__.load({
       error: '失败',
       failed: '失败',
       removed: '已删除',
+      pending: '等待确认',
+      timeout: '已超时',
     }
 
     const SEVERITY_LABEL = {
@@ -982,6 +999,10 @@ window.__ModuleLoader__.load({
             }
             const mode = REMINDER_MODES.has(settings.reminderMode) ? settings.reminderMode : 'ask'
             const state = payload?.state || {}
+            if (state.checkpoint?.status === 'pending') {
+              setView(null)
+              return
+            }
             const generationId = reminderGenerationId(state)
             const generationKey = reminderAckKey(sessionId, generationId)
             latestGenerationRef.current = { sessionId, key: generationKey }
@@ -1116,6 +1137,70 @@ window.__ModuleLoader__.load({
         h('div', { className: 'ddp-reminder-actions' },
           h('button', { type: 'button', className: 'ddp-reminder-btn primary', onClick: () => ackAndOpen(view.sessionId, decision.id) }, '查看并修改'),
           h('button', { type: 'button', className: 'ddp-reminder-btn', onClick: () => dismiss() }, '知道了')))
+    }
+
+    function CheckpointOverlay({ getSessionId, respond }) {
+      const [checkpoint, setCheckpoint] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState('')
+      const aliveRef = useRef(true)
+      useEffect(() => {
+        aliveRef.current = true
+        const tick = async () => {
+          if (document.visibilityState === 'hidden') return
+          const sessionId = getSessionId?.()
+          if (!sessionId) return
+          try {
+            const payload = await request('session', { params: { sessionId } })
+            if (!aliveRef.current) return
+            const next = payload?.state?.checkpoint
+            if (next && next.status === 'pending') {
+              setCheckpoint(previous => previous?.id === next.id ? previous : next)
+            } else {
+              setCheckpoint(null)
+            }
+          } catch {
+            // The checkpoint overlay is best-effort; host approval still covers ask fallbacks.
+          }
+        }
+        void tick()
+        const timer = setInterval(tick, 800)
+        return () => {
+          aliveRef.current = false
+          clearInterval(timer)
+        }
+      }, [getSessionId])
+      const choose = async choiceId => {
+        if (busy || !checkpoint) return
+        setBusy(true)
+        setError('')
+        try {
+          await respond(checkpoint.sessionId, checkpoint.id, choiceId)
+          if (!aliveRef.current) return
+          setCheckpoint(null)
+        } catch (cause) {
+          if (aliveRef.current) setError(cause.message || String(cause))
+        } finally {
+          if (aliveRef.current) setBusy(false)
+        }
+      }
+      if (!checkpoint) return null
+      return h('div', { className: 'ddp-reminder ddp-checkpoint', role: 'dialog', 'aria-modal': 'false', 'aria-label': checkpoint.title || '实时确认' },
+        h('div', { className: 'ddp-checkpoint-kicker' }, '实时确认 · 操作尚未执行'),
+        h('strong', { className: 'ddp-checkpoint-title' }, checkpoint.title || '需要你确认下一步'),
+        h('p', { className: 'ddp-checkpoint-message' }, checkpoint.message || 'AI 准备执行一个有影响的操作，请选择如何处理。'),
+        h('div', { className: 'ddp-checkpoint-choices' },
+          ...(checkpoint.choices || []).map(choice => h('button', {
+            key: choice.id,
+            type: 'button',
+            className: `ddp-checkpoint-choice${choice.kind === 'primary' ? ' primary' : choice.kind === 'ghost' ? ' ghost' : ''}`,
+            disabled: busy,
+            onClick: () => choose(choice.id),
+          },
+          h('strong', null, choice.label),
+          choice.description ? h('span', null, choice.description) : null))),
+        error ? h('div', { className: 'ddp-panel-error', role: 'alert' }, error) : null,
+        h('div', { className: 'ddp-checkpoint-foot' }, '不选“确认并继续”时，插件不会改工具参数，而是把选择交回给 AI 重新规划。'))
     }
 
     function MessageAnchorAction({ sessionId, messageId, open }) {
@@ -2384,6 +2469,16 @@ window.__ModuleLoader__.load({
           saveSettings: patch => request('settings', { body: patch }).then(payload => payload.settings),
         }),
       }, DecisionReminder))
+
+      ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+        name: 'shell.overlay',
+        id: 'dsh-decision.checkpoint',
+        order: 75,
+        inject: () => ({
+          getSessionId: () => ctx.sidebarRight?.mounted?.getSnapshot?.(),
+          respond: (sessionId, id, choice) => request('checkpoint', { body: { sessionId, id, choice } }),
+        }),
+      }, CheckpointOverlay))
 
       ctx.slots.inject('conversation.chat.assistant-actions', () => ctx.slots.register({
         name: 'conversation.chat.assistant-actions',

@@ -44,7 +44,7 @@
 
 侧栏决策页新增生命周期提示：卡片描述刚收到回答中已存在的选择；编辑只是草稿；点击“发送修改给 AI”才通过 `Agent.followup()` 发出一条普通 user 消息，影响下一轮，不能倒回上一轮或重放已完成工具。
 
-## 3. v2.8 实时干预：工程设计与未实现项
+## 3. v2.8 实时干预：初版已实现与边界
 
 ### 可用于实时检查点的控制面
 
@@ -55,7 +55,7 @@
 - `deny{reason}`：不执行工具，并把 reason 作为工具错误交回模型，让它下一步重新规划；
 - `cancel`：按取消结果结束本次调用。
 
-### 竞态处理原则（计划，未实现）
+### 竞态处理原则（v2.8.0 初版）
 
 ```text
 tools/pre-execute(exec)
@@ -76,21 +76,34 @@ tools/pre-execute(exec)
 - 用户选择替代方案时不能改写原工具参数；通过 `deny.reason` 把用户选择反馈给模型，由模型在下一步重新规划；或由宿主支持的 steer 发送新要求。当前已核验的是 deny reason 回到模型；steer 的时序/竞态仍未真机验证。
 - Decision Observer 的异步分析结果与工具调用要通过 `sessionId + turn + decisionId + toolName/category` 关联；目前 `tools/pre-execute` 能拿到 `exec.agent.session`、`callId`、工具名和参数，但 Observer 的决策与具体 tool call 之间没有宿主原生关联 ID，只能由插件推断并标记 `inferred`，不能冒充事实。
 
-### v2.8 任务状态
+### v2.8.0 初版实现
+
+- `src/host/checkpoint.js`：`checkpointCategory(exec)` 用确定性规则识别 `new_dependency` / `delete_existing_files` / `expose_credentials` / `architecture_change`；`buildCheckpointChoices` 生成“确认并继续 / 关联决策中的非默认备选 / 不采用并让 AI 重新规划 / 取消这次操作”；`buildCheckpointPrompt` 生成普通中文说明。
+- `index.js` 的 `tools/pre-execute`：先执行工作区策略（block/ask 仍走宿主语义）；若策略未显式放行（或没有策略文件）且命中高风险类别，则：
+  1. 若当前 runtime 有进行中的 observer `analysisPromise`，最多等待 `min(800ms, checkpointWaitMs)`；
+  2. 创建 `state.checkpoint`（带 choices、createdAt、expiresAt），等待 `POST /api/decision/checkpoint` 或 `checkpointWaitMs` 超时（默认 1500ms）；
+  3. 选择 `allow` → 继续；`reject` 或某个备选 → `deny{reason}`（不改写工具参数，reason 告诉模型用户选了哪个方案并请它重新规划）；`cancel` → `cancel`；超时按 `checkpointTimeoutAction` 默认 `ask` 转交宿主审批。
+- `publicState` 暴露 `checkpoint`；`POST /checkpoint` 以 `CHECKPOINT_GONE`/`INVALID_CHECKPOINT_CHOICE` 拒绝过期或无效选择；写 `checkpoint.created/resolved/timeout` 审计；session 销毁时取消 pending checkpoint。
+- 客户端新增 `CheckpointOverlay`（`shell.overlay`）：轮询当前 session 的 pending checkpoint，显示标题、风险说明和按钮；点击调用 `/checkpoint`；有 pending checkpoint 时提醒 overlay 自动隐藏。
+- 设置新增 `realtimeCheckpoint`（默认 true）、`checkpointWaitMs`（默认 1500）、`checkpointTimeoutAction`（默认 ask）。
+- **限制**：与 Observer 的连接仅为等待进行中的分析完成 + 读取活跃决策；Observer 决策与具体 tool call 没有宿主原生关联 ID，仍靠类别/文本启发式匹配并只能标为推断。UI 里的多选备选只来自关联决策的 non-default options；不是任意自由输入。未做真实 DSH Desktop E2E。
+
+### v2.8 任务状态（更新）
 
 | 任务 | 状态 |
 |---|---|
-| DEC-2801 连接 Observer 与 Decision Gate | 未实现；已核验可用控制面与事件原料 |
-| DEC-2802 决策与待执行工具关联 | 未实现；需要插件推断并测试 |
-| DEC-2803 实时决策检查点 UI/数据模型 | 未实现；仅在架构层定义 |
-| DEC-2804 选择/确认/拒绝/继续 | 未实现；宿主 `ask` 已有确定性审批，但自定义多选可能需要宿主 approval 或额外 UI，尚未核验 |
-| DEC-2805 异步分析竞态 | 未实现；设计见上 |
-| DEC-2806 有限等待/超时降级 | 未实现；可在异步 pre-execute 中实现 Promise.race |
-| DEC-2807 修改后局部重新规划 | 未实现；deny reason 让模型重新规划是可行路径，未 E2E |
+| DEC-2801 连接 Observer 与 Decision Gate | 初版：Gate 可等待进行中的 analysisPromise，但未做完整决策映射 |
+| DEC-2802 决策与待执行工具关联 | 部分：按类别/参数启发式查找相关决策，无宿主原生 ID |
+| DEC-2803 实时决策检查点 UI/数据模型 | 初版：state.checkpoint + CheckpointOverlay |
+| DEC-2804 选择/确认/拒绝/继续 | 初版：allow/alternative/reject/cancel；无自由文本备选 |
+| DEC-2805 异步分析竞态 | 部分：有限等待、超时降级、取消清理；未做完整 E2E |
+| DEC-2806 有限等待/超时降级 | 已实现并有单测 |
+| DEC-2807 修改后局部重新规划 | 部分：deny.reason 让模型重新规划；未 E2E |
 | DEC-2808 桌面端真实 E2E | 未实现 |
 
 ## 4. 结论
 
 - 已验证：`agent/pre-step` 注入上下文、`agent.inject/steer/followup` 队列语义、`tools/pre-execute` 异步门控及 deny/ask 语义、UserMessage 自定义 source 可行性。
 - 已实现并入测试：基于 `agent/pre-step` 的规则/偏好简报注入（v2.7 部分）与预测/实际决策分离。
-- 未实现、不得宣称：发送前草稿预检、Observer↔Gate 的自动实时检查点、有限等待 UI、多选式实时确认、暂停/恢复整轮、工具参数改写、事务回滚。
+- 初版已实现：高风险工具调用的实时检查点、有限等待/超时降级、五选项确认 UI、deny 反馈让模型重新规划（Host 集成测试通过，未真机 E2E）。
+- 未实现、不得宣称：发送前草稿预检、完整的 Observer 决策与 tool call 原生关联、自由文本多选确认、暂停/恢复整轮、工具参数改写、事务回滚、真实桌面端 E2E。

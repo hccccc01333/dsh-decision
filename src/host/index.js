@@ -18,6 +18,12 @@ import {
   mergeMemory,
 } from './memory.js'
 import { BRIEF_SOURCE_KIND, buildDecisionBrief, createBriefMessage } from './brief.js'
+import {
+  buildCheckpointChoices,
+  buildCheckpointPrompt,
+  checkpointCategory,
+  checkpointChoiceToDecision,
+} from './checkpoint.js'
 import { callObserverModel, runObserver } from './observer.js'
 import { buildChangeSet, buildRevisionText } from './revision.js'
 import { isUserConfirmed } from './deduplicate.js'
@@ -97,6 +103,7 @@ function publicState(state, settings, preferences) {
     audit: audit.slice(-50),
     auditSummary: auditSummary(state),
     preview: state.preview || null,
+    checkpoint: state.checkpoint || null,
     policy: state.policy || null,
     graph: state.graph || null,
     graphSummary: state.graph ? graphSummary(state.graph) : null,
@@ -252,6 +259,8 @@ export function apply(ctx, rawConfig = {}) {
         manual: false,
         previewAbort: null,
         previewToken: 0,
+        checkpoints: new Map(),
+        analysisPromise: null,
       }
       runtimes.set(sessionId, runtime)
     }
@@ -789,7 +798,12 @@ export function apply(ctx, rawConfig = {}) {
         runtime.manual = false
         const snapshot = runtime.queuedSnapshot
         runtime.queuedSnapshot = null
-        await analyzeOnce(session, runtime, { manual, snapshot })
+        runtime.analysisPromise = analyzeOnce(session, runtime, { manual, snapshot })
+        try {
+          await runtime.analysisPromise
+        } finally {
+          runtime.analysisPromise = null
+        }
       } while (runtime.requested && !disposed)
     } finally {
       runtime.busy = false
@@ -936,36 +950,153 @@ export function apply(ctx, rawConfig = {}) {
 
   // True pre-dispatch gate: a workspace decision policy can deny or ask before
   // any tool body runs. With no policy file the listener is a pass-through.
+  const waitFor = (ms, signal) => new Promise(resolve => {
+    if (signal?.aborted) return resolve()
+    const done = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', done)
+      resolve()
+    }
+    const timer = setTimeout(done, ms)
+    signal?.addEventListener('abort', done, { once: true })
+  })
+
+  const requestCheckpoint = (session, runtime, exec, category) => {
+    const sessionId = String(session.id)
+    const state = getState(sessionId)
+    const id = `cp_${randomUUID()}`
+    const related = state.decisions.find(decision => {
+      const tokens = [decision.kind, decision.category, ...(decision.categories || []), ...(decision.tags || [])]
+        .filter(Boolean)
+        .map(value => String(value).toLowerCase())
+      return tokens.some(token => token === category || token.includes(category) || category.includes(token))
+    }) || null
+    const prompt = buildCheckpointPrompt(exec, category, related)
+    const choices = buildCheckpointChoices(exec, category, related)
+    return new Promise(resolve => {
+      let timer = null
+      let settled = false
+      const finish = result => {
+        if (settled) return
+        settled = true
+        if (timer) clearTimeout(timer)
+        runtime.checkpoints.delete(id)
+        const current = getState(sessionId)
+        if (current.checkpoint?.id === id) {
+          current.checkpoint = null
+          saveState(current)
+        }
+        resolve(result)
+      }
+      runtime.checkpoints.set(id, { resolve: finish })
+      state.checkpoint = {
+        id,
+        sessionId,
+        toolName: String(exec?.name || ''),
+        category,
+        title: prompt.title,
+        message: prompt.message,
+        choices,
+        status: 'pending',
+        createdAt: Date.now(),
+        expiresAt: Date.now() + store.settings.checkpointWaitMs,
+      }
+      addAuditEntry(state, {
+        event: 'checkpoint.created',
+        status: 'pending',
+        checkpointId: id,
+        toolName: clipText(exec?.name, 80),
+        category,
+        timestamp: Date.now(),
+      })
+      saveState(state)
+      timer = setTimeout(() => {
+        if (!settled) {
+          const current = getState(sessionId)
+          addAuditEntry(current, {
+            event: 'checkpoint.timeout',
+            status: 'timeout',
+            checkpointId: id,
+            toolName: clipText(exec?.name, 80),
+            category,
+            timestamp: Date.now(),
+          })
+          saveState(current)
+        }
+        finish({ id: '__timeout__', label: '' })
+      }, store.settings.checkpointWaitMs)
+      exec?.signal?.addEventListener('abort', () => finish({ id: '__cancel__', label: '' }), { once: true })
+    })
+  }
+
   ctx.on('tools/pre-execute', async (exec, next) => {
     if (!store.settings.enabled || store.settings.gateEnabled === false) return next()
     const session = exec?.agent?.session
     const workspaceDir = session?.header?.cwd || ''
     if (!session || !workspaceDir) return next()
-    let policyInfo
+    const sessionId = String(session.id)
+    const runtime = ensureRuntime(sessionId)
+    const state = getState(sessionId)
+    let policyInfo = { policy: null }
     try {
       policyInfo = loadPolicy(workspaceDir)
     } catch {
-      return next()
+      policyInfo = { policy: null }
     }
-    if (!policyInfo.policy) return next()
-    const evaluation = evaluateToolPolicy(exec, policyInfo.policy)
-    if (evaluation.action === 'allow' || evaluation.action === 'remind') return next()
-    const sessionId = String(session.id)
-    const state = getState(sessionId)
-    try {
-      addAuditEntry(state, {
-        event: evaluation.action === 'block' ? 'gate.blocked' : 'gate.approval_requested',
-        status: evaluation.action,
-        toolName: clipText(exec?.name, 80),
-        policyId: evaluation.policyId,
-        reasons: Array.isArray(evaluation.reasons) ? evaluation.reasons : [],
-        timestamp: Date.now(),
-      })
-      saveState(state)
-    } catch {
-      // Audit persistence must never prevent a gate decision from being returned.
+    const evaluation = policyInfo.policy
+      ? evaluateToolPolicy(exec, policyInfo.policy)
+      : { action: 'allow', reasons: [], policyId: null }
+    if (evaluation.action === 'block' || evaluation.action === 'require_approval') {
+      try {
+        addAuditEntry(state, {
+          event: evaluation.action === 'block' ? 'gate.blocked' : 'gate.approval_requested',
+          status: evaluation.action,
+          toolName: clipText(exec?.name, 80),
+          policyId: evaluation.policyId,
+          reasons: Array.isArray(evaluation.reasons) ? evaluation.reasons : [],
+          timestamp: Date.now(),
+        })
+        saveState(state)
+      } catch {
+        // Audit persistence must never prevent a gate decision from being returned.
+      }
+      return toPreToolDecision(evaluation, exec)
     }
-    return toPreToolDecision(evaluation, exec)
+    const category = checkpointCategory(exec)
+    const explicitlyAllowed = Boolean(policyInfo.policy
+      && Array.isArray(policyInfo.policy.autonomous)
+      && category
+      && policyInfo.policy.autonomous.includes(category))
+    if (category && !explicitlyAllowed && store.settings.realtimeCheckpoint !== false) {
+      if (runtime.analysisPromise) {
+        await Promise.race([
+          runtime.analysisPromise.catch(() => {}),
+          waitFor(Math.min(store.settings.checkpointWaitMs, 800), exec?.signal),
+        ])
+      }
+      const result = await requestCheckpoint(session, runtime, exec, category)
+      if (result.id !== '__timeout__') {
+        const decision = checkpointChoiceToDecision(result.id, result.label, exec)
+        if (decision) return decision
+      }
+      const fallback = store.settings.checkpointTimeoutAction
+      if (fallback === 'allow') return next()
+      if (fallback === 'deny') {
+        return {
+          kind: 'deny',
+          reason: `实时确认超时，未执行工具「${exec?.name || ''}」。请不要执行刚才的操作，先向用户确认。`,
+        }
+      }
+      return {
+        kind: 'ask',
+        reason: `实时确认超时，需要宿主审批工具「${exec?.name || ''}」。`,
+        displayReason: {
+          en: 'Realtime confirmation timed out; host approval is required.',
+          zh: '实时确认超时，需要你确认这次工具操作。',
+        },
+      }
+    }
+    return next()
   })
 
   // Generation-time context injection: verified DSH `agent/pre-step` waterfall
@@ -1013,6 +1144,10 @@ export function apply(ctx, rawConfig = {}) {
     const runtime = runtimes.get(id)
     runtime?.abort?.abort()
     runtime?.previewAbort?.abort()
+    for (const entry of runtime?.checkpoints?.values?.() || []) {
+      entry.resolve({ id: '__cancel__', label: '' })
+    }
+    runtime?.checkpoints?.clear?.()
     if (runtime) runtime.previewToken += 1
     if (runtime) runtime.runToken += 1
   })
@@ -1136,6 +1271,34 @@ export function apply(ctx, rawConfig = {}) {
         const session = sessionId ? ctx.sessions.get(sessionId) : null
         const workspace = session?.header?.cwd || 'global'
         return jsonResponse({ ok: true, memory: memoryForWorkspace(store.loadMemory(), workspace, 100), workspace })
+      }
+      if (path === `${ROUTE_PREFIX}/checkpoint` && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}))
+        const sessionId = String(body.sessionId || '')
+        const id = String(body.id || '')
+        const choice = String(body.choice || '')
+        const runtime = runtimes.get(sessionId)
+        const entry = runtime?.checkpoints?.get(id)
+        const state = getState(sessionId)
+        if (!entry || !state.checkpoint || state.checkpoint.id !== id) {
+          return errorResponse(Object.assign(new Error('实时确认已结束或不存在。'), { code: 'CHECKPOINT_GONE' }), 409)
+        }
+        const option = (state.checkpoint.choices || []).find(item => item.id === choice)
+        if (!option) {
+          return errorResponse(Object.assign(new Error('无效的实时确认选项。'), { code: 'INVALID_CHECKPOINT_CHOICE' }), 400)
+        }
+        addAuditEntry(state, {
+          event: 'checkpoint.resolved',
+          status: choice,
+          checkpointId: id,
+          toolName: clipText(state.checkpoint.toolName, 80),
+          category: state.checkpoint.category,
+          label: clipText(option.label, 80),
+          timestamp: Date.now(),
+        })
+        saveState(state)
+        entry.resolve({ id: choice, label: option.label })
+        return jsonResponse({ ok: true, state: publicState(getState(sessionId), store.settings, preferences), settings: store.settings })
       }
       if (path === `${ROUTE_PREFIX}/memory` && request.method === 'POST') {
         const body = await request.json().catch(() => ({}))
@@ -1384,7 +1547,7 @@ export function apply(ctx, rawConfig = {}) {
 
   const connection = ctx.get('connection')
   if (connection?.fetch?.register) {
-    const paths = ['/session', '/policy', '/memory', '/analyze', '/apply', '/reset', '/settings', '/health']
+    const paths = ['/session', '/policy', '/memory', '/checkpoint', '/analyze', '/apply', '/reset', '/settings', '/health']
     for (const suffix of paths) {
       ctx.effect(() => connection.fetch.register({
         path: ROUTE_PREFIX + suffix,

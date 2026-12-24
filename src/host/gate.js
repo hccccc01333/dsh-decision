@@ -88,6 +88,20 @@ function evaluateList(policy, key, text, toolName) {
   return list.filter(category => matchesCategory(category, text, toolName))
 }
 
+/** Return deterministic policy categories matched by this tool call. */
+export function detectToolCategories(exec) {
+  const text = toolText(exec)
+  const toolName = normalize(exec?.name)
+  const categories = []
+  for (const token of Object.keys(CATEGORY_RULES)) {
+    if (matchesCategory(token, text, toolName)) categories.push(token)
+  }
+  for (const token of TOOL_NAME_CATEGORIES.keys()) {
+    if (matchesCategory(token, text, toolName)) categories.push(token)
+  }
+  return [...new Set(categories)]
+}
+
 /**
  * Evaluate one tool call against a normalized decision policy.
  * Returns `{ action, reasons, policyId }`; callers translate `block` to deny

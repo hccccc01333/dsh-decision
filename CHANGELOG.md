@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.8.0 — 2026-12-24
+
+### Added — 基础实时决策检查点（v2.8 第一版）
+
+- `src/host/checkpoint.js`: deterministic high-risk tool classification (`new_dependency`, `delete_existing_files`, `expose_credentials`, `architecture_change`) and plain-language choice builder.
+- `tools/pre-execute` now opens a bounded realtime checkpoint for high-risk tool calls when no explicit policy rule already handled them; optional wait for in-flight observer completion; default 1500ms timeout; timeout fallback `ask` (configurable `allow`/`deny`).
+- `GET /session` exposes `state.checkpoint`; `POST /api/decision/checkpoint` resolves pending checkpoints with `allow` / alternatives / `reject` / `cancel`; `deny.reason` tells the Agent what the user chose without rewriting tool arguments.
+- New `CheckpointOverlay` in `shell.overlay`: shows the pending tool operation, risk explanation and choices; reminder overlay hides while a checkpoint is pending.
+- Audit events `checkpoint.created`, `checkpoint.resolved`, `checkpoint.timeout`; settings `realtimeCheckpoint`, `checkpointWaitMs`, `checkpointTimeoutAction`.
+- Tests 160/160.
+
+### Honest limits
+
+- Observer↔Gate association is still limited: the gate waits briefly for an in-flight observer if present, but matched relation to a specific tool call is heuristic and not a host-native ID.
+- Checkpoint choices map to host pre-execute decisions; alternatives are delivered back via `deny.reason` for the Agent to replan. No parameter rewriting, no pause/resume, no transaction rollback.
+- Real DSH Desktop E2E for checkpoints and context injection is still pending.
+
 ## 2.7.0 — 2026-12-24
 
 ### Added — 生成前上下文注入（v2.7 部分交付）

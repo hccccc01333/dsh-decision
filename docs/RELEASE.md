@@ -1,25 +1,26 @@
-# DSH Decision 2.7.0 — Release Notes
+# DSH Decision 2.8.0 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-2.7.0.tgz`
+- Tarball: `release/dsh-decision-2.8.0.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 2.7.0
+## What's new in 2.8.0
 
-- Verified DSH host contracts for `agent/pre-step`, `agent.inject/steer/followup`, `tools/pre-execute` and `UserMessage` source (see `docs/REALTIME-INTERVENTION.md`).
-- Generation-time context injection: one plain-language brief from workspace rules and remembered choices is appended on step 1 via `agent/pre-step`, with `contextInjection` opt-out and `brief.injected` audit.
-- Preview decisions carry `origin:'predicted'` and stay separate from observed decisions.
-- Honest limits: send-before preview and Observer↔Gate realtime checkpoint are not implemented.
+- Realtime checkpoint v1: high-risk tool calls (new dependency, delete files, read credentials, architecture/build change) wait for an in-chat confirmation card with bounded timeout.
+- Choices: confirm and continue / pick a related decision alternative / reject and let the AI replan / cancel. Denial returns user feedback to the model without rewriting tool arguments.
+- New `CheckpointOverlay` and `POST /api/decision/checkpoint`; reminder toast hides while a checkpoint is pending; audit events `checkpoint.created/resolved/timeout`.
+- Settings `realtimeCheckpoint`, `checkpointWaitMs` (default 1500), `checkpointTimeoutAction` (default ask).
+- Honest limits: send-before preview not implemented; Observer-to-tool association is heuristic; real DSH Desktop E2E still pending.
 - Underlying 2.0 capabilities remain: Decision Graph, Drift, Memory, Gate, Preview, Adaptive Intervention, policy contract, hard budgets and deterministic benchmark.
 
 ## Install
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.7.0.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.8.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -43,7 +44,7 @@ profile it created.
 
 ## Test evidence
 
-- `node --test test/*.test.mjs`: 157 tests, 144 pass, 0 fail.
+- `node --test test/*.test.mjs`: 160 tests, 144 pass, 0 fail.
 - `test/scenarios.test.mjs`: 60 fixed regression scenarios.
 - Real model baseline: opendesign-go `deepseek-v4-flash` — 1.1 extraction
   5 candidates/4 accepted/1 evidence rejected; 1.2 quality report keeps the

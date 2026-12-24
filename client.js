@@ -96,6 +96,12 @@ window.__ModuleLoader__.load({
     }
 
     let governanceSnapshotCache = { sessionId: '', at: 0, payload: null }
+    let preflightOverlayState = null
+    const preflightOverlayListeners = new Set()
+    function setPreflightOverlay(next) {
+      preflightOverlayState = next
+      for (const listener of preflightOverlayListeners) listener(next)
+    }
     async function getGovernanceSnapshot(sessionId) {
       const now = Date.now()
       if (governanceSnapshotCache.sessionId === sessionId && governanceSnapshotCache.payload && now - governanceSnapshotCache.at < 2000) {
@@ -280,8 +286,15 @@ window.__ModuleLoader__.load({
       .ddp-checkpoint-choice strong{font-size:12px;font-weight:650;margin:0}
       .ddp-checkpoint-choice span{font-size:10.5px;opacity:.78;line-height:1.4}
       .ddp-checkpoint-foot{margin-top:7px;font-size:10px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 58%,transparent))}
-      .ddp-preflight-trigger{border-style:dashed}
+      .ddp-toolbar-preflight{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border:0;border-radius:var(--dsw-radius-sm,7px);background:transparent;color:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 68%,transparent));font:inherit;font-size:13px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer}
+      .ddp-toolbar-preflight:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.12));color:var(--dsw-alias-label-primary,inherit)}
+      .ddp-toolbar-preflight:focus-visible{outline:none;box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#2f6fed))}
+      .ddp-toolbar-preflight:disabled{opacity:.55;cursor:default}
+      .ddp-preflight-spark{font-size:12px;line-height:1;color:var(--dsw-alias-state-business-primary,#2f6fed)}
       .ddp-preflight-panel{position:fixed;right:16px;bottom:92px;z-index:66;width:min(410px,calc(100vw - 32px));max-height:min(72vh,580px);overflow:auto;box-sizing:border-box;border:1px solid rgba(47,111,237,.32);border-left:4px solid var(--dsw-alias-link,#2f6fed);border-radius:13px;padding:12px;background:var(--dsw-alias-bg-base,Canvas);color:inherit;box-shadow:0 12px 36px rgba(0,0,0,.22);font-family:inherit;font-size:12px;line-height:1.5;pointer-events:auto}
+      .ddp-preflight-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+      .ddp-preflight-close{appearance:none;border:0;background:transparent;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 60%,transparent));font-size:17px;line-height:1;width:26px;height:26px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+      .ddp-preflight-close:hover{background:var(--dsh-surface-subtle,rgba(128,128,128,.1));color:inherit}
       .ddp-preflight-panel .ddp-checkpoint-kicker{color:var(--dsw-alias-link,#2f6fed);background:rgba(47,111,237,.12)}
       .ddp-preflight-item{padding:8px 9px;margin-top:6px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-radius:10px;background:var(--dsh-bg-primary,Canvas)}
       .ddp-preflight-item strong{display:block;font-size:12.5px;margin-bottom:3px}
@@ -1270,12 +1283,8 @@ window.__ModuleLoader__.load({
         }, `偏离 ${drift.length}`) : null)
     }
 
-    function InputGovernanceBar({ sessionId, open, getDraft, setDraft }) {
+    function InputGovernanceBar({ sessionId, open }) {
       const [snapshot, setSnapshot] = useState(null)
-      const [preflight, setPreflight] = useState(null)
-      const [preflightBusy, setPreflightBusy] = useState(false)
-      const [selections, setSelections] = useState({})
-      const [preflightError, setPreflightError] = useState('')
       useEffect(() => {
         let alive = true
         setSnapshot(null)
@@ -1292,76 +1301,19 @@ window.__ModuleLoader__.load({
         const timer = setInterval(load, 3000)
         return () => { alive = false; clearInterval(timer) }
       }, [sessionId])
-      const state = snapshot?.state
-      const settings = snapshot?.settings || {}
-      const policy = state?.policy || {}
-      const driftCount = Array.isArray(state?.drift) ? state.drift.length : 0
-      const pending = Boolean(state?.pendingRevision)
-      const usage = state?.usage || {}
+      if (!snapshot?.state || snapshot.settings?.enabled === false) return null
+      const state = snapshot.state
+      const settings = snapshot.settings || {}
+      const policy = state.policy || {}
+      const driftCount = Array.isArray(state.drift) ? state.drift.length : 0
+      const pending = Boolean(state.pendingRevision)
+      const usage = state.usage || {}
       const budgetUsd = Number(settings.budgetUsd) || 0
       const budgetTokens = Number(settings.budgetTokens) || 0
       const policyId = typeof policy.policyId === 'string' ? policy.policyId.trim() : ''
       const policyLabel = policyId || (policy.error ? '规则有误' : '')
       const costUsd = Number(usage.costUsd || 0)
       const totalTokens = Number(usage.totalTokens || 0)
-
-      const startPreflight = async () => {
-        if (preflightBusy) return
-        setPreflightError('')
-        let draft = ''
-        try {
-          draft = String(getDraft?.(sessionId) || '').trim()
-        } catch (cause) {
-          setPreflightError(`读取输入框失败：${cause?.message || String(cause)}`)
-          return
-        }
-        if (!draft) {
-          setPreflightError('先在输入框写下你打算让 AI 做的事，再点“预检下一轮”。')
-          return
-        }
-        setPreflightBusy(true)
-        try {
-          const next = await request('preflight', { body: { sessionId, userRequest: draft } })
-          const decisions = Array.isArray(next.decisions) ? next.decisions : []
-          const initial = {}
-          for (const item of decisions) {
-            const chosen = (item.options || []).find(option => option.isDefault) || (item.options || [])[0]
-            if (chosen) initial[item.id] = chosen.id
-          }
-          setSelections(initial)
-          setPreflight({ decisions, originalDraft: draft })
-        } catch (cause) {
-          setPreflightError(cause?.message || String(cause))
-        } finally {
-          setPreflightBusy(false)
-        }
-      }
-
-      const applyPreflight = () => {
-        if (!preflight) return
-        const current = String(getDraft?.(sessionId) || preflight.originalDraft || '')
-        const marker = '【发送前预检选好的要求】'
-        const baseText = current.split(marker)[0].trimEnd()
-        const lines = []
-        for (const item of preflight.decisions || []) {
-          const optionId = selections[item.id]
-          const option = (item.options || []).find(candidate => candidate.id === optionId)
-          if (option) lines.push(`- 关于「${item.title}」：采用「${option.label}」`)
-        }
-        if (!lines.length) {
-          setPreflight(null)
-          return
-        }
-        try {
-          setDraft?.(sessionId, `${baseText}\n\n${marker}\n${lines.join('\n')}`)
-          setPreflight(null)
-          setSelections({})
-          setPreflightError('')
-        } catch (cause) {
-          setPreflightError(`写回输入框失败：${cause?.message || String(cause)}`)
-        }
-      }
-
       const chips = []
       if (policyLabel) {
         chips.push(h('span', { key: 'rule-label', className: 'ddp-gov-label' }, '规则'))
@@ -1387,38 +1339,122 @@ window.__ModuleLoader__.load({
       if (pending) chips.push(h('button', {
         key: 'pending', type: 'button', className: 'ddp-msg-chip warn', title: '打开待确认选择查看修改', onClick: () => open('decisions'),
       }, '修改待下一轮确认'))
-      chips.push(h('button', {
-        key: 'preflight', type: 'button', className: 'ddp-msg-chip ddp-preflight-trigger', disabled: preflightBusy,
-        title: '发送前根据输入框内容预判可能的选择；只写回输入框，不自动发送', onClick: startPreflight,
-      }, preflightBusy ? '预检中…' : '预检下一轮'))
-
+      if (chips.length === 0) return null
       return h('div', { className: 'ddp-input-governance-anchor' },
-        h('div', { className: 'ddp-input-governance' }, ...chips),
-        preflightError ? h('div', { className: 'ddp-preflight-panel', role: 'alert' },
+        h('div', { className: 'ddp-input-governance' }, ...chips))
+    }
+
+    function PreflightTrigger({ sessionId, getDraft }) {
+      const [busy, setBusy] = useState(false)
+      const start = async () => {
+        if (busy) return
+        let draft = ''
+        try {
+          draft = String(getDraft?.(sessionId) || '').trim()
+        } catch (cause) {
+          setPreflightOverlay({ error: `读取输入框失败：${cause?.message || String(cause)}`, sessionId })
+          return
+        }
+        if (!draft) {
+          setPreflightOverlay({ error: '先在输入框写下你打算让 AI 做的事，再点“预检”。', sessionId })
+          return
+        }
+        setBusy(true)
+        try {
+          const next = await request('preflight', { body: { sessionId, userRequest: draft } })
+          setPreflightOverlay({
+            sessionId,
+            originalDraft: draft,
+            decisions: Array.isArray(next.decisions) ? next.decisions : [],
+          })
+        } catch (cause) {
+          setPreflightOverlay({ error: cause?.message || String(cause), sessionId })
+        } finally {
+          setBusy(false)
+        }
+      }
+      return h('button', {
+        type: 'button',
+        className: 'ddp-toolbar-preflight',
+        title: '发送前预检：先看 AI 这一轮可能替你做哪些选择，再把你的选择写进输入框',
+        disabled: busy,
+        onClick: start,
+      },
+      h('span', { className: 'ddp-preflight-spark', 'aria-hidden': 'true' }, '✦'),
+      h('span', null, busy ? '预检中…' : '预检'))
+    }
+
+    function PreflightPanelOverlay({ getSessionId, getDraft, setDraft }) {
+      const [panel, setPanel] = useState(preflightOverlayState)
+      const [selections, setSelections] = useState({})
+      const [applyError, setApplyError] = useState('')
+      useEffect(() => {
+        const listener = next => setPanel(next)
+        preflightOverlayListeners.add(listener)
+        return () => { preflightOverlayListeners.delete(listener) }
+      }, [])
+      useEffect(() => {
+        const initial = {}
+        for (const item of panel?.decisions || []) {
+          const chosen = (item.options || []).find(option => option.isDefault) || (item.options || [])[0]
+          if (chosen) initial[item.id] = chosen.id
+        }
+        setSelections(initial)
+        setApplyError('')
+      }, [panel])
+      if (!panel) return null
+      const close = () => { setPanel(null); setPreflightOverlay(null); setApplyError('') }
+      if (panel.error) {
+        return h('div', { className: 'ddp-preflight-panel', role: 'alert' },
           h('div', { className: 'ddp-checkpoint-kicker' }, '发送前预检'),
-          h('p', { className: 'ddp-checkpoint-message' }, preflightError),
+          h('p', { className: 'ddp-checkpoint-message' }, panel.error),
           h('div', { className: 'ddp-panel-actions' },
-            h('button', { type: 'button', className: 'ddp-btn', onClick: () => setPreflightError('') }, '知道了'))) : null,
-        preflight ? h('div', { className: 'ddp-preflight-panel', role: 'dialog', 'aria-label': '发送前预检' },
+            h('button', { type: 'button', className: 'ddp-btn', onClick: close }, '知道了')))
+      }
+      const applyPreflight = () => {
+        const activeSession = panel.sessionId || getSessionId?.()
+        const current = String(getDraft?.(activeSession) || panel.originalDraft || '')
+        const marker = '【发送前预检选好的要求】'
+        const baseText = current.split(marker)[0].trimEnd()
+        const lines = []
+        for (const item of panel.decisions || []) {
+          const option = (item.options || []).find(candidate => candidate.id === selections[item.id])
+          if (option) lines.push(`- 关于「${item.title}」：采用「${option.label}」`)
+        }
+        if (!lines.length) {
+          close()
+          return
+        }
+        try {
+          setDraft?.(activeSession, `${baseText}\n\n${marker}\n${lines.join('\n')}`)
+          close()
+        } catch (cause) {
+          setApplyError(`写回输入框失败：${cause?.message || String(cause)}`)
+        }
+      }
+      return h('div', { className: 'ddp-preflight-panel', role: 'dialog', 'aria-label': '发送前预检' },
+        h('div', { className: 'ddp-preflight-head' },
           h('div', { className: 'ddp-checkpoint-kicker' }, '发送前预检 · 还没发出'),
-          h('strong', { className: 'ddp-checkpoint-title' }, `AI 这一轮可能会替你做 ${preflight.decisions.length} 个选择`),
-          h('p', { className: 'ddp-checkpoint-message' }, '这是根据输入框里的文字做的推测，不是事实。先选好你的倾向，点下面按钮把它们写进输入框，再由你决定什么时候发送。'),
-          preflight.decisions.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '这次没有推测出需要提前确认的选择。') : null,
-          ...preflight.decisions.map(item => h('div', { key: item.id, className: 'ddp-preflight-item' },
-            h('strong', null, item.title),
-            item.justification ? h('div', { className: 'meta' }, item.justification) : null,
-            h('div', { className: 'ddp-preflight-options' },
-              ...(item.options || []).map(option => h('button', {
-                key: option.id,
-                type: 'button',
-                className: 'ddp-preflight-option',
-                'data-active': selections[item.id] === option.id ? 'true' : 'false',
-                'aria-pressed': selections[item.id] === option.id,
-                onClick: () => setSelections(previous => ({ ...previous, [item.id]: option.id })),
-              }, option.label))))),
-          h('div', { className: 'ddp-panel-actions' },
-            h('button', { type: 'button', className: 'ddp-btn primary', disabled: preflight.decisions.length === 0, onClick: applyPreflight }, '把选择写进输入框'),
-            h('button', { type: 'button', className: 'ddp-btn', onClick: () => { setPreflight(null); setSelections({}) } }, '先不预检'))) : null)
+          h('button', { type: 'button', className: 'ddp-preflight-close', title: '关闭预检', onClick: close }, '×')),
+        h('strong', { className: 'ddp-checkpoint-title' }, `AI 这一轮可能会替你做 ${panel.decisions.length} 个选择`),
+        h('p', { className: 'ddp-checkpoint-message' }, '这是根据输入框里的文字做的推测，不是事实。先选好你的倾向，点下面按钮把它们写进输入框，再由你决定什么时候发送。'),
+        panel.decisions.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '这次没有推测出需要提前确认的选择。') : null,
+        ...panel.decisions.map(item => h('div', { key: item.id, className: 'ddp-preflight-item' },
+          h('strong', null, item.title),
+          item.justification ? h('div', { className: 'meta' }, item.justification) : null,
+          h('div', { className: 'ddp-preflight-options' },
+            ...(item.options || []).map(option => h('button', {
+              key: option.id,
+              type: 'button',
+              className: 'ddp-preflight-option',
+              'data-active': selections[item.id] === option.id ? 'true' : 'false',
+              'aria-pressed': selections[item.id] === option.id,
+              onClick: () => setSelections(previous => ({ ...previous, [item.id]: option.id })),
+            }, option.label))))),
+        applyError ? h('div', { className: 'ddp-panel-error', role: 'alert' }, applyError) : null,
+        h('div', { className: 'ddp-panel-actions' },
+          h('button', { type: 'button', className: 'ddp-btn primary', disabled: panel.decisions.length === 0, onClick: applyPreflight }, '把选择写进输入框'),
+          h('button', { type: 'button', className: 'ddp-btn', onClick: close }, '先不预检')))
     }
 
     function DecisionPanel({ sessionId }) {
@@ -2538,6 +2574,17 @@ window.__ModuleLoader__.load({
           window.dispatchEvent(new CustomEvent('dsh-decision:tab', { detail: targetTab || 'decisions' }))
         }, 160)
       }
+      const inputFor = sessionId => {
+        const scope = ctx.sessions?.scope?.(sessionId)
+        const conversation = scope?.get?.('conversation')
+        return conversation?.input?.for?.(scope)
+      }
+      const readDraft = sessionId => String(inputFor(sessionId)?.state?.getSnapshot?.().draft || '')
+      const writeDraft = (sessionId, text) => {
+        const input = inputFor(sessionId)
+        if (!input) throw new Error('输入框暂不可用')
+        input.setDraft(String(text))
+      }
       ctx.effect(() => {
         const style = document.createElement('style')
         style.dataset.dshDecision = 'true'
@@ -2591,6 +2638,17 @@ window.__ModuleLoader__.load({
         }),
       }, CheckpointOverlay))
 
+      ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+        name: 'shell.overlay',
+        id: 'dsh-decision.preflight-panel',
+        order: 68,
+        inject: () => ({
+          getSessionId: () => ctx.sidebarRight?.mounted?.getSnapshot?.(),
+          getDraft: sessionId => readDraft(sessionId),
+          setDraft: (sessionId, text) => writeDraft(sessionId, text),
+        }),
+      }, PreflightPanelOverlay))
+
       ctx.slots.inject('conversation.chat.assistant-actions', () => ctx.slots.register({
         name: 'conversation.chat.assistant-actions',
         id: 'dsh-decision.anchor',
@@ -2605,24 +2663,21 @@ window.__ModuleLoader__.load({
         name: 'conversation.input.overlay',
         id: 'dsh-decision.governance-bar',
         order: 30,
-        inject: sessionId => {
-          const inputFor = () => {
-            const scope = ctx.sessions?.scope?.(sessionId)
-            const conversation = scope?.get?.('conversation')
-            return conversation?.input?.for?.(scope)
-          }
-          return {
-            sessionId,
-            open: targetTab => openGovernanceTab(sessionId, targetTab),
-            getDraft: () => String(inputFor()?.state?.getSnapshot?.().draft || ''),
-            setDraft: (_sessionId, text) => {
-              const input = inputFor()
-              if (!input) throw new Error('输入框暂不可用')
-              input.setDraft(String(text))
-            },
-          }
-        },
+        inject: sessionId => ({
+          sessionId,
+          open: targetTab => openGovernanceTab(sessionId, targetTab),
+        }),
       }, InputGovernanceBar))
+
+      ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
+        name: 'conversation.input.left',
+        id: 'dsh-decision.preflight-trigger',
+        order: 40,
+        inject: sessionId => ({
+          sessionId,
+          getDraft: id => readDraft(id),
+        }),
+      }, PreflightTrigger))
 
       // Open the panel once per analysed generation so new implicit decisions
       // are visible without requiring the user to hunt for the sidebar entry.

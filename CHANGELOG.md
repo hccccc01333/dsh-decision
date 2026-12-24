@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.10.1 — 2026-12-24
+
+### Changed
+
+- Moved send-before preflight out of the floating composer overlay into the native `conversation.input.left` composer toolbar slot (renders as a compact `✦ 预检` control beside attach/permission controls).
+- Preflight result panel now mounts in the root `shell.overlay` (shared store) instead of inside the composer card; styling matches the native composer toolbar (`28px` height, transparent background, hover surface).
+- Empty governance state no longer leaves an isolated floating white box above the composer.
+
 ## 2.10.0 — 2026-12-24
 
 ### Added — 发送前预检（DEC-2702/2703）与关联增强

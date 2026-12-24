@@ -1,13 +1,13 @@
-# DSH Decision 2.10.0 — Release Notes
+# DSH Decision 2.10.1 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-2.10.0.tgz`
+- Tarball: `release/dsh-decision-2.10.1.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 2.10.0
+## What's new in 2.10.1
 
 - Send-before preflight: composer `预检下一轮` reads the unsent draft through the public `ctx.sessions.scope(...).get('conversation').input` API, calls `POST /api/decision/preflight`, and shows predicted decisions.
 - User selects predicted options before sending; “把选择写进输入框” writes a visible `【发送前预检选好的要求】` block back into the draft; user still presses send.
@@ -20,7 +20,7 @@
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.10.0.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.10.1.tgz"
 node $dsh --profile web --no-open
 ```
 

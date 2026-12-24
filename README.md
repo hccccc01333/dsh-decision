@@ -5,11 +5,11 @@
 <h1 align="center">DSH Decision</h1>
 
 <p align="center">
-  <strong>Surface the choices an AI makes for you — see them, change them, verify them.</strong>
+  <strong>Decision governance for AI agents — preview choices, gate risky actions, audit what changed.</strong>
 </p>
 
 <p align="center">
-  A native plugin for DeepSeek Harness (DSH) that turns hidden AI defaults into evidence-backed, editable decisions.
+  A native DeepSeek Harness plugin that moves beyond decision cards: workspace policy contracts, real tool gates, audit trails, drift detection, verified revisions and structured decision memory.
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.0.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-125%20passed-2eaa72?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-144%20passed-2eaa72?style=flat-square">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square"></a>
 </p>
@@ -38,15 +38,25 @@
 
 When you ask an AI to plan an app, design a system, or write a feature, it silently makes dozens of choices for you: storage, platform, scope, architecture, defaults, and trade-offs. Those choices are embedded in the answer rather than shown as decisions, so changing one usually means rereading the whole response and writing a more specific prompt.
 
-DSH Decision closes that gap:
+DSH Decision closes that gap and adds a control layer around the agent:
 
 - **Discover** implicit decisions in the visible assistant output.
 - **Inspect** the exact evidence quote behind each decision.
 - **Choose** another option or write your own.
 - **Revise** the live session through the agent's normal follow-up channel.
 - **Verify** whether the next visible output actually applied the change.
+- **Preview** likely decisions before execution and mark them explicitly as inference.
+- **Gate** tool calls through workspace policy contracts at `tools/pre-execute`.
+- **Audit** detections, gates, revisions, verification, budgets and drift as a structured trail.
+- **Detect drift** against confirmed choices, policy constraints and observed tool calls.
 
 No second agent. No separate backend. No database. The host half reuses DSH's `llm`, `sessions`, and `agents` services; the UI uses native DSH slots.
+
+## Who it is for
+
+- **Primary:** DSH / agent developers and teams running autonomous coding or planning agents on real repositories, where scope changes, dependencies and tool actions need guardrails.
+- **Secondary:** power users who want to inspect and correct AI defaults instead of rereading long answers.
+- **Not just a UI add-on:** reminders and the sidebar are interaction surfaces; the core is the decision contract, tool gate, audit trail, adaptive intervention and drift checks.
 
 The interface is inspired by the *Priori* study on cognitive enablers (N=160), which found that surfacing actionable choices increased perceived control and contestability without a reported increase in mental effort. Those numbers come from the research prototype, not from an A/B study of this plugin; a local study harness is included for future evaluation.
 

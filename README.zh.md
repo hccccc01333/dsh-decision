@@ -5,11 +5,11 @@
 <h1 align="center">DSH Decision</h1>
 
 <p align="center">
-  <strong>把 AI 替你做的重要选择摆到台面上：看得见、改得动、可核验。</strong>
+  <strong>AI Agent 的决策治理层 —— 执行前预判，执行中门控，执行后审计。</strong>
 </p>
 
 <p align="center">
-  原生 DeepSeek Harness（DSH）插件：把隐藏的 AI 默认选择变成有原文证据、可编辑的决策卡片。
+  原生 DeepSeek Harness 插件：不止决策卡片，还提供工作区策略契约、真实工具门控、审计链、漂移检测、核验闭环与结构化决策记忆。
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.0.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-125%20passed-2eaa72?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-144%20passed-2eaa72?style=flat-square">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square"></a>
 </p>
@@ -38,15 +38,25 @@
 
 让 AI 规划一个 App、设计一个系统或写一个功能时，它会在没有明说的情况下替你做很多选择：数据存哪、做哪一端、首版范围、技术架构、默认值、取舍方式。这些选择藏在回答正文里，而不是以“决策”的形式呈现；想改其中一项，通常得重读整段回答，再写一句更具体的提示词。
 
-DSH Decision 补上这段闭环：
+DSH Decision 补上这段闭环，并把控制层扩展到 Agent 执行过程：
 
 - **发现**可见回答中的隐含决策；
 - **核对**每条决策背后的原文证据；
 - **选择**另一个方案，或写下自己的方案；
 - **修订**当前会话，通过 Agent 的正常 follow-up 通道发送修改；
 - **核验**下一轮可见输出是否真的落实了修改。
+- **预判**执行前的待定决策，并明确标注为推断。
+- **门控**通过工作区策略契约在 `tools/pre-execute` 拦截或请求确认工具调用。
+- **审计**发现、门控、修订、核验、预算和漂移，形成结构化记录。
+- **检测漂移**对照已确认选择、策略约束与实际工具调用。
 
 没有第二个 Agent，没有独立后端服务，没有数据库。Host 部分复用 DSH 的 `llm`、`sessions`、`agents` 服务；界面使用 DSH 原生 slot。
+
+## 面向谁
+
+- **主要受众：** 使用 DSH 或 Agent 在真实仓库里做自主编码、规划任务的开发者与团队；他们需要约束范围变更、依赖引入和工具动作。
+- **次要受众：** 想看见并纠正 AI 默认选择，而不是重读长篇回答的高级用户。
+- **不只是 UI 增强：** 提醒和侧栏是交互表面；核心是决策契约、工具门控、审计链、自适应干预与漂移检测。
 
 交互思路受到 *Priori* 认知助推研究（N=160）启发：把可操作的替代方案摆到用户面前，可以提高控制感与修改确定感，而没有显著增加心理努力。这些数字来自论文原型实验，不是本插件的 A/B 数据；仓库内提供了本地研究工具，便于后续做真人评估。
 

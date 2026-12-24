@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DSH Decision — Surface hidden AI defaults</title>
-  <meta name="description" content="A native DeepSeek Harness plugin that turns hidden AI defaults into evidence-backed, editable decisions and verifies your revisions on the next turn." />
+  <title>DSH Decision — Decision governance for AI agents</title>
+  <meta name="description" content="A native DeepSeek Harness plugin for AI agent decision governance: preview choices, enforce workspace policy at the tool gate, audit actions, detect drift and verify revisions." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="DSH Decision" />
-  <meta property="og:description" content="See the choices an AI makes for you. Change them. Verify them." />
+  <meta property="og:description" content="Preview choices. Gate risky actions. Audit what changed. Decision governance for AI agents." />
   <meta property="og:url" content="https://hccccc01333.github.io/dsh-decision/" />
   <meta property="og:image" content="https://hccccc01333.github.io/dsh-decision/assets/dsh-decision-sidebar.png" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -158,20 +158,20 @@
   <section class="hero">
     <div class="wrap">
       <span class="eyebrow">
-        <span data-zh>DSH 原生插件</span>
-        <span data-en>Native DSH plugin</span>
+        <span data-zh>DSH 原生插件 · 决策治理层</span>
+        <span data-en>Native DSH plugin · Decision governance layer</span>
       </span>
       <h1>
-        <span data-zh>把 AI 替你做的重要选择<br>摆到台面上。</span>
-        <span data-en>Surface the choices an AI<br>makes for you.</span>
+        <span data-zh>AI Agent 的决策治理层<br>预判、门控、审计。</span>
+        <span data-en>Decision governance<br>for AI agents.</span>
       </h1>
       <p class="lead">
-        <span data-zh>看得见、改得动、可核验。把回答里隐藏的默认决策变成带原文证据的卡片和提醒。</span>
-        <span data-en>See hidden defaults. Change them. Verify the result on the next turn.</span>
+        <span data-zh>执行前预判待定选择，执行中用工作区策略在工具调用前门控，执行后保留审计、检测漂移并核验修改。</span>
+        <span data-en>Preview likely choices, enforce workspace policy at the tool gate, audit actions, detect drift and verify revisions.</span>
       </p>
       <p class="sub">
-        <span data-zh>没有第二个 Agent，没有独立后端，没有数据库。复用 DSH 的会话、模型和原生界面槽位。</span>
-        <span data-en>No second agent, no separate backend, no database. Built on DSH sessions, host models, and native UI slots.</span>
+        <span data-zh>面向在真实仓库里运行 Agent 的开发者与团队。侧栏和提醒只是交互表面，核心是决策契约、门控、审计与漂移检测。</span>
+        <span data-en>For developers and teams running agents on real repositories. The sidebar and reminders are surfaces; the core is contracts, gates, audit and drift detection.</span>
       </p>
       <div class="cta">
         <a class="btn primary" href="#install">
@@ -202,29 +202,44 @@
       <div class="section-head">
         <span class="kicker">Why</span>
         <h2>
-          <span data-zh>普通聊天里，你一直在接受默认选项</span>
-          <span data-en>In plain chat, you keep accepting defaults</span>
+          <span data-zh>Agent 自主执行时，默认选项不该是黑箱</span>
+          <span data-en>When agents act autonomously, defaults should not be a black box</span>
         </h2>
         <p>
-          <span data-zh>数据存哪、做哪一端、首版范围、技术栈、默认值——这些选择藏在回答正文里。想改一项，通常得重读整段回答，再写一句更具体的提示词。</span>
-          <span data-en>Storage, platform, scope, stack, defaults, trade-offs — they are embedded in the answer, not shown as decisions. Changing one means rereading the response and writing a more specific prompt.</span>
+          <span data-zh>数据存哪、是否引入依赖、能不能改公共 API、是否越出任务范围——这些选择藏在回答和工具调用里。DSH Decision 把它们变成可预判、可约束、可审计、可纠正的治理对象。</span>
+          <span data-en>Storage, new dependencies, public API changes, scope escapes — these choices hide in answers and tool calls. DSH Decision turns them into things you can preview, constrain, audit and correct.</span>
         </p>
       </div>
       <div class="grid grid-3">
         <div class="card">
           <div class="step-num">01</div>
-          <h3><span data-zh>发现</span><span data-en>Discover</span></h3>
-          <p><span data-zh>从可见回答和计划中提取重要隐含决策，每条都必须能在原文中逐字定位。</span><span data-en>Extract important implicit decisions from visible output and plans. Every card must quote the source verbatim.</span></p>
+          <h3><span data-zh>执行前预判</span><span data-en>Preview</span></h3>
+          <p><span data-zh>可选的执行前预判，用推断卡片提前展示待定选择；明确标注为推断，不伪造证据。</span><span data-en>Opt-in execution-time preview surfaces likely choices before the answer. Marked as inference, never as evidence.</span></p>
         </div>
         <div class="card">
           <div class="step-num">02</div>
-          <h3><span data-zh>修改</span><span data-en>Revise</span></h3>
-          <p><span data-zh>选另一个方案或写下自己的方案。插件只发送一条普通 user 消息，不重放已完成的工具动作。</span><span data-en>Pick another option or write your own. The plugin sends one normal user follow-up and never replays completed tool actions.</span></p>
+          <h3><span data-zh>策略门控</span><span data-en>Policy gate</span></h3>
+          <p><span data-zh>工作区 <code>.dsh-decision.policy.yml</code> 通过 <code>tools/pre-execute</code> 对工具调用返回 deny 或 ask；不是提示，是调用前拦截。</span><span data-en>A workspace policy gate returns deny or ask at <code>tools/pre-execute</code> before the tool body runs.</span></p>
         </div>
         <div class="card">
           <div class="step-num">03</div>
-          <h3><span data-zh>核验</span><span data-en>Verify</span></h3>
-          <p><span data-zh>“已提交”不等于“已落实”。下一轮可见输出确认后，决策才进入 verified。</span><span data-en>“Submitted” is not “applied”. A card becomes verified only after the next visible output confirms it.</span></p>
+          <h3><span data-zh>审计与漂移</span><span data-en>Audit &amp; drift</span></h3>
+          <p><span data-zh>发现、门控、修订、核验、预算与漂移都有记录；确定性检测策略违规、已确认选择被改和路径逃逸。</span><span data-en>Detection, gates, revisions, verification, budgets and drift are recorded; deterministic checks catch policy violations, changed choices and path escapes.</span></p>
+        </div>
+        <div class="card">
+          <div class="step-num">04</div>
+          <h3><span data-zh>自适应干预</span><span data-en>Adaptive intervention</span></h3>
+          <p><span data-zh><code>U = P_m × L_m - C_i - C_d</code> 评估打断价值；低效用提醒被抑制，策略强制项优先。</span><span data-en><code>U = P_m × L_m - C_i - C_d</code> scores interruption utility; low-utility reminders are suppressed and policy-required items come first.</span></p>
+        </div>
+        <div class="card">
+          <div class="step-num">05</div>
+          <h3><span data-zh>决策图谱</span><span data-en>Decision graph</span></h3>
+          <p><span data-zh>目标、决策和约束形成依赖图；显式/推断边分开标注，支持影响范围与局部重规划复核清单。</span><span data-en>Goal, decision and constraint nodes form a graph; explicit/inferred edges are labelled, with impact scope and a local-replan review list.</span></p>
+        </div>
+        <div class="card">
+          <div class="step-num">06</div>
+          <h3><span data-zh>决策记忆与核验</span><span data-en>Memory &amp; verification</span></h3>
+          <p><span data-zh>只有已验证的用户选择进入 workspace 作用域记忆；修订经正常 follow-up 发送，下一轮输出确认后才算落实。</span><span data-en>Only verified user choices enter workspace-scoped memory; revisions go through a normal follow-up and are verified by later visible output.</span></p>
         </div>
       </div>
     </div>

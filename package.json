@@ -2,7 +2,7 @@
   "name": "@rainfun/dsh-decision",
   "version": "2.0.0",
   "type": "module",
-  "description": "DSH Decision: observe implicit Agent decisions, edit them in the native right sidebar, and send the changed choices back into the running session.",
+  "description": "DSH Decision: decision governance for AI agents — workspace policy contracts, real tools/pre-execute gates, audit trail, drift detection, preview and verified revisions.",
   "license": "MIT",
   "keywords": [
     "deepseek-harness",
@@ -10,7 +10,13 @@
     "dsh-plugin",
     "decision",
     "human-oversight",
-    "ai"
+    "ai",
+    "ai-governance",
+    "agent-governance",
+    "ai-agents",
+    "policy-as-code",
+    "audit",
+    "guardrails"
   ],
   "homepage": "https://hccccc01333.github.io/dsh-decision/",
   "repository": {

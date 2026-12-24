@@ -5,11 +5,17 @@
     "zh": "DSH Decision"
   },
   "description": {
-    "en": "Surface hidden AI defaults as editable, evidence-backed decisions and send user-approved revisions back to the live session.",
-    "zh": "把 AI 自主做出的隐含选择变成有证据、可编辑的决策卡片，并把用户确认的修改送回当前会话。"
+    "en": "Decision governance for AI agents: workspace policy gates, audit trails, drift detection, preview and verified revisions.",
+    "zh": "AI Agent 的决策治理层：工作区策略门控、审计链、漂移检测、执行前预判与可核验修改。"
   },
   "metadata": {
     "categories": {
+      "developer-tools": {
+        "title": {
+          "en": "Developer tools",
+          "zh": "开发者工具"
+        }
+      },
       "productivity": {
         "title": {
           "en": "Productivity",
@@ -29,6 +35,24 @@
           "en": "Human oversight",
           "zh": "人工监督"
         }
+      },
+      "ai-governance": {
+        "title": {
+          "en": "AI governance",
+          "zh": "AI 治理"
+        }
+      },
+      "audit": {
+        "title": {
+          "en": "Audit",
+          "zh": "审计"
+        }
+      },
+      "policy-as-code": {
+        "title": {
+          "en": "Policy as code",
+          "zh": "策略即代码"
+        }
       }
     },
     "sortKeys": {}
@@ -41,8 +65,8 @@
         "zh": "DSH Decision"
       },
       "description": {
-        "en": "Reminder and sidebar cards for hidden AI decisions, with evidence, alternatives, justification, revision delivery, and next-turn verification.",
-        "zh": "以提醒和侧栏卡片展示 AI 的隐含决策，提供原文证据、替代方案、理由说明、修改回写和下一轮核验。"
+        "en": "Decision governance for DSH agents: real tools/pre-execute policy gates, audit trail, drift detection, preview, adaptive intervention, graph and verified revisions.",
+        "zh": "面向 DSH Agent 的决策治理：真实 tools/pre-execute 策略门控、审计链、漂移检测、执行前预判、自适应干预、依赖图与可核验修改。"
       },
       "icon": "icons/icon.svg",
       "author": "rainfun",
@@ -51,10 +75,21 @@
         "url": "https://github.com/hccccc01333/dsh-decision"
       },
       "metadata": {
-        "category": "productivity",
+        "category": "developer-tools",
+        "keywords": [
+          "dsh",
+          "agent-governance",
+          "decision-governance",
+          "policy-as-code",
+          "audit",
+          "human-oversight"
+        ],
         "labels": [
           "decision",
-          "human-oversight"
+          "human-oversight",
+          "ai-governance",
+          "audit",
+          "policy-as-code"
         ]
       },
       "versions": [

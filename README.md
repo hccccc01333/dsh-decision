@@ -323,6 +323,7 @@ The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-e
 - [Realtime intervention & host verification](docs/REALTIME-INTERVENTION.md)
 - [Requirements discovery positioning](docs/REQUIREMENTS-DISCOVERY.md)
 - [Known issues & status](docs/KNOWN-ISSUES.md)
+- [Host compatibility matrix](docs/HOST-COMPATIBILITY.md)
 - [Decision policy](docs/DECISION-POLICY.md)
 - [Benchmark](docs/BENCHMARK.md)
 - [User study](docs/USER-STUDY.md)

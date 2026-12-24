@@ -14,7 +14,7 @@
 | P1 | 结果核验不够充分 | open | 目前 only 后续可见输出判定 fulfilled；不能证明实际文件/代码正确。后续需要接入文件状态或测试结果证据（不能仅靠模型自述）。 |
 | P1 | 语义任务分类可能误判 | mitigated | 任务意图由观察器/预检模型同一次调用语义判断，极端混合请求按段拆分；启发式回退与确定性过滤只能减少误判，不能消除。`workMode` 可手动覆盖。 |
 | P1 | 实际使用收益尚未验证 | open | 尚无需求发现率、返工减少率、干预成功率、额外 Token 成本的真实对照数据；本地 study harness 未招募真人。 |
-| P2 | DSH 跨版本兼容性不足 | open | 宿主契约核对覆盖 `0.3.0-rc.2`–`0.3.0-rc.5`；尚无 CI 版本矩阵。`agent/pre-step` 注入消息在真实桌面 UI 的呈现仍需 E2E。 |
+| P2 | DSH 跨版本兼容性不足 | mitigated | 新增 `tools/verify-host-matrix.mjs` / `pnpm check:host-matrix`：从 npm 下载并检查 `0.3.0-rc.2`–`0.3.0-rc.5` 的 agent/tools/llm/session 包，所需 API 标记全部存在，矩阵写入 `docs/HOST-COMPATIBILITY.md`。这是静态契约检查，不等于各版本真实模型桌面 E2E；运行时行为仍需后续版本矩阵测试。 |
 | P2 | 历史模块可能存在冗余 | accepted / planned removal | 记忆后端、routes、自动提升逻辑仅为兼容保留；主界面已移除，`memoryInjection` 默认 false，不再作为卖点。计划在后续大版本移除。 |
 | P2 | 产品定位不统一 | fixed (unreleased) | `package.json` description 与 keywords 已改为需求发现 / 预检 / 回答后回看 / 下一轮修改；GitHub repo description 同步更新。 |
 | P2 | ROADMAP 文档过时 | fixed | `docs/ROADMAP.md` 已补充 V2.5–V2.12 状态与当前限制摘要；本文件提供逐项问题台账。 |

@@ -1136,7 +1136,7 @@ export function apply(ctx, rawConfig = {}) {
         toolName: String(exec?.name || ''),
         category,
         correlation: relatedMatch
-          ? { decisionId: related.id, confidence: 'inferred', reason: relatedMatch.reason }
+          ? { decisionId: related.id, confidence: 'inferred', strength: relatedMatch.strength, score: relatedMatch.score, reason: relatedMatch.reason }
           : { decisionId: null, confidence: 'none', reason: '未找到关联决策' },
         title: prompt.title,
         message: prompt.message,
@@ -1206,7 +1206,7 @@ export function apply(ctx, rawConfig = {}) {
       }
       return toPreToolDecision(evaluation, exec)
     }
-    const category = checkpointCategory(exec)
+    const category = checkpointCategory(exec, store.settings.checkpointCategories)
     const explicitlyAllowed = Boolean(policyInfo.policy
       && Array.isArray(policyInfo.policy.autonomous)
       && category

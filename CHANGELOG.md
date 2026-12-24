@@ -5,6 +5,8 @@
 ### Fixed / changed
 
 - Realtime checkpoint default wait raised from 1500ms to 30000ms (allowed 1000–120000ms); checkpoint UI poll reduced to 500ms so the card does not time out before it renders.
+- Correlation now requires argument-keyword evidence (category-only matches no longer attach unrelated cards), records `strength/score`, and supports scoped package tokens.
+- New `checkpointCategories` setting (default: new_dependency/delete_existing_files/expose_credentials/architecture_change) can add write_files/edit_files/modify_files checkpoints.
 - `package.json` description/keywords updated to requirements-discovery positioning.
 - `docs/ROADMAP.md` updated through V2.12; added `docs/KNOWN-ISSUES.md` tracking all P0/P1/P2 issues with status and limitations.
 - README/REALTIME/workflow SVG timeout copy updated to 30 seconds.

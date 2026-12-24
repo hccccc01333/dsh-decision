@@ -7,11 +7,21 @@ export const HIGH_RISK_CATEGORIES = Object.freeze([
   'architecture_change',
 ])
 
+export const ALL_CHECKPOINT_CATEGORIES = Object.freeze([
+  ...HIGH_RISK_CATEGORIES,
+  'write_files',
+  'edit_files',
+  'modify_files',
+])
+
 export const CATEGORY_LABEL = Object.freeze({
   new_dependency: '新增外部依赖',
   delete_existing_files: '删除已有文件',
   expose_credentials: '读取密钥或凭证',
   architecture_change: '改项目结构或构建配置',
+  write_files: '写入项目文件',
+  edit_files: '修改项目文件',
+  modify_files: '修改项目文件',
   write_files: '修改项目文件',
   edit_files: '修改项目文件',
   modify_files: '修改项目文件',
@@ -22,12 +32,18 @@ const CATEGORY_RISK_TEXT = Object.freeze({
   delete_existing_files: '删除后可能无法恢复。',
   expose_credentials: '这可能泄露密钥、令牌或其他敏感信息。',
   architecture_change: '这会改变项目结构或构建方式，影响后续开发。',
+  write_files: '这会写入项目文件，修改可能需要额外核对。',
+  edit_files: '这会修改项目文件，修改可能需要额外核对。',
+  modify_files: '这会修改项目文件，修改可能需要额外核对。',
 })
 
-/** Return the highest-priority high-risk category for a tool call, or null. */
-export function checkpointCategory(exec) {
+/** Return the highest-priority configured category for a tool call, or null. */
+export function checkpointCategory(exec, allowedCategories = HIGH_RISK_CATEGORIES) {
   const categories = detectToolCategories(exec)
-  for (const category of HIGH_RISK_CATEGORIES) {
+  const allowed = Array.isArray(allowedCategories) && allowedCategories.length
+    ? allowedCategories
+    : HIGH_RISK_CATEGORIES
+  for (const category of allowed) {
     if (categories.includes(category)) return category
   }
   return null
@@ -96,13 +112,27 @@ function extractArgumentTokens(exec) {
   } catch {
     text = String(exec?.arguments ?? '')
   }
-  const tokens = text.toLowerCase().match(/[a-z][a-z0-9._-]{2,}/g) || []
-  return [...new Set(tokens.filter(token => !GENERIC_COMMAND_TOKENS.has(token) && !/^(with|from|that|this|into)$/.test(token)))]
+  const lower = text.toLowerCase()
+  const raw = lower.match(/[a-z0-9@][a-z0-9@._/-]{2,}/g) || []
+  const tokens = new Set()
+  for (const token of raw) {
+    const cleaned = token.replace(/^[("-]+|[)"',:;]+$/g, '')
+    if (!cleaned) continue
+    const pieces = [cleaned]
+    if (cleaned.includes('/')) pieces.push(...cleaned.split('/').filter(Boolean))
+    if (cleaned.startsWith('@')) pieces.push(cleaned.slice(1))
+    for (const piece of pieces) {
+      if (piece.length < 3 || GENERIC_COMMAND_TOKENS.has(piece)) continue
+      if (/^(with|from|that|this|into|the|and|for|true|false)$/.test(piece)) continue
+      tokens.add(piece)
+    }
+  }
+  return [...tokens]
 }
 
 /**
  * Best-effort correlation between a pending tool call and a live decision card.
- * Returns `{decision, confidence:'inferred', reason}` or null. This is plugin
+ * Returns `{decision, confidence:'inferred', strength, score, reason}` or null. This is plugin
  * inference, not a host-native relationship.
  */
 export function findRelatedDecision(exec, decisions = [], category = '') {
@@ -110,6 +140,7 @@ export function findRelatedDecision(exec, decisions = [], category = '') {
   let best = null
   let bestScore = 0
   let bestReasons = []
+  let bestOptionMatch = false
   for (const decision of decisions) {
     const identifiers = [decision.kind, decision.category, ...(decision.categories || []), ...(decision.tags || [])]
       .filter(Boolean)
@@ -123,23 +154,35 @@ export function findRelatedDecision(exec, decisions = [], category = '') {
     ].filter(Boolean).join(' ').toLowerCase()
     let score = 0
     const reasons = []
+    let optionMatch = false
     if (category && identifiers.some(token => token === category || token.includes(category) || category.includes(token))) {
-      score += 3
+      score += 2
       reasons.push(`同类别：${category}`)
     }
-    const matchedTokens = argTokens.filter(token => haystack.includes(token)).slice(0, 3)
+    const titleAndOptions = [decision.title, ...(decision.options || []).map(option => option.label)]
+      .filter(Boolean).join(' ').toLowerCase()
+    const matchedTokens = argTokens.filter(token => haystack.includes(token)).slice(0, 4)
     if (matchedTokens.length) {
       score += matchedTokens.length * 2
+      if (matchedTokens.some(token => titleAndOptions.includes(token))) {
+        score += 2
+        optionMatch = true
+      }
       reasons.push(`提到了：${matchedTokens.join('、')}`)
     }
     if (score > bestScore) {
       best = decision
       bestScore = score
       bestReasons = reasons
+      bestOptionMatch = optionMatch
     }
   }
-  if (!best || bestScore < 2) return null
-  return { decision: best, confidence: 'inferred', reason: bestReasons.join('；') }
+  // Require an argument-keyword hit (category alone only identifies risk type,
+  // not a specific decision). This avoids attaching unrelated cards to a tool.
+  if (!best || bestScore < 4 || !bestReasons.some(reason => reason.startsWith('提到了：'))) return null
+  const strength = bestScore >= 8 || (bestScore >= 6 && bestOptionMatch) ? 'high'
+    : bestScore >= 4 && bestOptionMatch ? 'medium' : 'low'
+  return { decision: best, confidence: 'inferred', strength, score: bestScore, reason: bestReasons.join('；') }
 }
 
 export function checkpointChoiceToDecision(choiceId, choiceLabel, exec) {

@@ -44,4 +44,16 @@ test('related decision correlation is explicitly inferred', () => {
   assert.equal(match.decision.id, 'd1')
   assert.equal(match.confidence, 'inferred')
   assert.match(match.reason, /redis/)
+  assert.equal(match.confidence, 'inferred')
+  assert.ok(['medium', 'high'].includes(match.strength))
+  // Category alone must not attach an unrelated card.
+  assert.equal(findRelatedDecision({ name: 'bash', arguments: { command: 'pnpm add axios' } }, [
+    { id: 'd1', title: '缓存方案', explanation: '考虑引入 Redis', kind: 'new_dependency' },
+  ], 'new_dependency'), null)
+})
+
+test('checkpoint categories are configurable and default stays high-risk only', () => {
+  const writeTool = { name: 'write_file', arguments: { path: 'src/app.js', content: 'console.log(1)' } }
+  assert.equal(checkpointCategory(writeTool), null)
+  assert.equal(checkpointCategory(writeTool, ['write_files']), 'write_files')
 })

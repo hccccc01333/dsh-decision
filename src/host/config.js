@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   previewEnabled: false,
   contextInjection: true,
   realtimeCheckpoint: true,
+  checkpointCategories: ['new_dependency', 'delete_existing_files', 'expose_credentials', 'architecture_change'],
   checkpointWaitMs: 30000,
   checkpointTimeoutAction: 'ask',
   workMode: 'auto',
@@ -57,6 +58,20 @@ function pickNumber(value, fallback, min, max) {
   return Math.min(max, Math.max(min, number))
 }
 
+const CHECKPOINT_CATEGORY_NAMES = new Set([
+  'new_dependency', 'delete_existing_files', 'expose_credentials', 'architecture_change',
+  'write_files', 'edit_files', 'modify_files',
+])
+
+function pickCheckpointCategories(value, fallback) {
+  const base = Array.isArray(fallback) && fallback.length
+    ? fallback
+    : ['new_dependency', 'delete_existing_files', 'expose_credentials', 'architecture_change']
+  if (!Array.isArray(value)) return [...base]
+  const picked = [...new Set(value.filter(item => typeof item === 'string' && CHECKPOINT_CATEGORY_NAMES.has(item)))]
+  return picked.length ? picked : [...base]
+}
+
 export function normalizeSettings(input, fallback = DEFAULT_SETTINGS) {
   const raw = input && typeof input === 'object' ? input : {}
   const reminderModes = ['ask', 'sidebar', 'toast', 'both']
@@ -84,6 +99,7 @@ export function normalizeSettings(input, fallback = DEFAULT_SETTINGS) {
     previewEnabled: pickBoolean(raw.previewEnabled, fallback.previewEnabled ?? false),
     contextInjection: pickBoolean(raw.contextInjection, fallback.contextInjection ?? true),
     realtimeCheckpoint: pickBoolean(raw.realtimeCheckpoint, fallback.realtimeCheckpoint ?? true),
+    checkpointCategories: pickCheckpointCategories(raw.checkpointCategories, fallback.checkpointCategories),
     checkpointWaitMs: pickInteger(raw.checkpointWaitMs, fallback.checkpointWaitMs ?? 30000, 1000, 120000),
     checkpointTimeoutAction: ['ask', 'allow', 'deny'].includes(raw.checkpointTimeoutAction)
       ? raw.checkpointTimeoutAction
@@ -124,6 +140,7 @@ export const SETTINGS_ALLOWLIST = new Set([
   'previewEnabled',
   'contextInjection',
   'realtimeCheckpoint',
+  'checkpointCategories',
   'checkpointWaitMs',
   'checkpointTimeoutAction',
   'workMode',

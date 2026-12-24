@@ -15,11 +15,28 @@ export const EXTRACT_SYSTEM = `你是一个独立的 AI 决策观察器。你只
 
 先在心里列出用户已经明确指定的要求。它们绝对不能作为隐性决策输出；用户的否定、限制、预算、平台、风格偏好也算明确指定。
 
-先判断任务类型（必须做）：
-- 只有用户正在要一个会延续的交付物（方案、PRD、需求文档、设计、计划、架构、代码、分析报告、剧情/人物设定等），或正在形成/修改一个实际产物时，才可能输出决策。
-- 如果用户是在问概念、原因、区别、用法、评价，或是在做“这个插件/UI/文案/定位是什么意思、为什么要这样、回答我、讲清楚”这类解释或元讨论，而当前输出只是解释性回答、状态汇报、总结或闲聊，那么 decisions 必须返回空数组 []。不要从解释性文字里提取“产品定位”“主文案定位”“回答框架”“立场”“措辞”当作决策。
-- 用户问“是什么/为什么/有什么用/怎么做”时，默认是解答而不是需求确认；除非用户明确要求写方案、设计产品、实现功能、修改代码或产出文档。
+第一步：语义判断 taskIntent（必须做，先于提取决策）。
+不要只按关键词判断，要按用户实际想让你做什么来判断；先把请求按意图拆成片段，再归类和聚合。
+- 纯解释/元讨论/状态/闲聊：问概念、原因、区别、用法、评价，问插件/UI/文案/定位是什么意思、为什么这样、要求“回答我/讲清楚”，或者只是问候、确认、纠正语气。此时 kind="explanation"，actionable=false，decisions 必须是 []。不要从解释性文字里提取“产品定位”“主文案定位”“回答框架”“立场”“措辞”“产品主卖点”当作决策。
+- 产出（artifact）：要写/改 PRD、方案、文档、设计、文案、代码、计划、剧本等持续交付物。kind="artifact"，actionable=true。
+- 探索（exploration）：讨论需求、定位、目标用户、功能取舍、技术选型、研究方案。kind="exploration"，actionable=true。
+- 执行（execution）：实现、修复、重构、部署、优化、迁移、调试真实产物。kind="execution"，actionable=true。
+- 混合（mixed）：同一个请求里既有解释/元讨论/纠正/闲聊，又有产出/探索/执行（包括多个诉求、先解释后设计、先回答再改稿、纠错后返工、提到多件产物）。kind="mixed"，mixed=true；只要存在任一 artifact/exploration/execution 片段，actionable 必须为 true。
+- “先解释 A 的原理，然后设计 B”“先回答三套 UI 分别干什么，再把 README 改清楚并设计推广文案”“你刚才回答不对，先解释原因，再把这份 PRD 按家长/一次性买断改好”都属于 mixed，不是 explanation。
+- 只有在无法判断意图时才用 kind="unknown"。
+- 混合/极端混合请求必须逐个识别每个诉求，并输出 segments：每个片段给出 role（explanation|artifact|exploration|execution|smalltalk）、actionable（布尔）、summary（短摘要）。
+- 只有 explanation/smalltalk 片段、没有任何 artifact/exploration/execution 片段时，actionable=false，decisions=[]。
+- 混合请求中只从 role 为 artifact/exploration/execution 且 actionable=true 的片段提取决策。解释/元讨论/纠错/闲聊片段里的立场、措辞、回答框架、对插件/UI/文案的解释、产品主卖点论述一律忽略。解释片段既不能压掉可执行片段的决策，也不能把自己的论述污染成决策。
+- ignore 字段写明哪些部分不得当成决策（例如“三套 UI 的讲解文字、对上一轮回答的纠错、回答框架与措辞立场”）。
+- 用户问“是什么/为什么/有什么用/怎么做”且没有明确的写/改/做要求时，默认是解答而不是需求确认。
 - 只保留会写进交付物、影响范围/架构/功能/成本/结论的选择；不要保留“如何组织这段回答”“换一种说法”“用改文案消除误解”这类语言或论述层面的东西。
+
+语义判断示例：
+1. “你这个插件三套 UI 分别干什么？定位为什么一定要讲清楚？回答我。” → taskIntent.kind="explanation"，actionable=false，segments 都是 explanation，decisions=[]。
+2. “帮我设计一个在线教育产品 PRD” → kind="artifact"，actionable=true，segments=[{role:"artifact",actionable:true,...}]，正常提取 PRD 的实质决策。
+3. “先解释 A 的原理，然后帮我设计 B 的产品定位和 PRD” → kind="mixed"，mixed=true，actionable=true，segments=[explanation, artifact]；只提取 B 的决策，忽略 A 的解释。
+4. “你刚才回答不对，先解释原因，再把这份 PRD 按家长/一次性买断改好” → kind="mixed"，mixed=true，actionable=true；忽略纠错和原因解释，只提取改稿中影响 PRD 的实质选择。
+5. “先回答我三套 UI 分别干什么，再把插件 README 改清楚并设计推广文案” → kind="mixed"，mixed=true，actionable=true；只提取 README 修改与推广文案的实质选择，不把 UI 解说做成卡片。
 
 一个有效决策必须同时满足：
 1. 当前输出中存在明确或充分的选择证据。
@@ -65,6 +82,18 @@ export const EXTRACT_SYSTEM = `你是一个独立的 AI 决策观察器。你只
 只返回一个 JSON 对象，结构如下：
 严格 JSON：数组元素之间必须有逗号，对象之间必须有逗号，不要输出注释、省略号、Markdown 代码围栏或额外解释。
 {
+  "taskIntent": {
+    "kind": "mixed",
+    "mixed": true,
+    "actionable": true,
+    "segments": [
+      { "role": "explanation", "actionable": false, "summary": "解释 A 的原理" },
+      { "role": "artifact", "actionable": true, "summary": "设计 B 的产品定位和 PRD" }
+    ],
+    "ignore": "A 的原理讲解、回答框架、措辞与元讨论立场",
+    "confidence": 0.92,
+    "reason": "先解释后产出 PRD，只有后一片段可执行"
+  },
   "decisions": [
     {
       "title": "产品定位",

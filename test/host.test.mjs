@@ -13,6 +13,7 @@ function makeHarness(stateDir, observerReplies, extraConfig = {}) {
   const cleanups = []
   let replyIndex = 0
   const messages = []
+  const prompts = []
 
   const session = {
     id: 's1',
@@ -28,7 +29,8 @@ function makeHarness(stateDir, observerReplies, extraConfig = {}) {
   }
   const llm = {
     listProviders: () => [{ id: 'provider-a' }],
-    stream() {
+    stream(options) {
+      prompts.push(options)
       const reply = observerReplies[Math.min(replyIndex, observerReplies.length - 1)]
       replyIndex += 1
       return (async function* generate() {
@@ -98,7 +100,7 @@ function makeHarness(stateDir, observerReplies, extraConfig = {}) {
     return route.fetch(request)
   }
 
-  return { ctx, listeners, routes, routeDefs: routes, cleanups, session, messages, emit, fire, call }
+  return { ctx, listeners, routes, routeDefs: routes, cleanups, session, messages, prompts, emit, fire, call }
 }
 
 const firstReply = JSON.stringify({
@@ -1058,6 +1060,353 @@ test('preflight route predicts choices before sending and marks them predicted',
     const session = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
     assert.ok(session.state.audit.some(entry => entry.event === 'preflight.created'))
     assert.equal(session.state.decisions.length, 0)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+const PURE_META_REQUEST = '你这个插件三套 UI 分别干什么？定位为什么一定要讲清楚？回答我。'
+const PURE_META_OUTPUT = '三套 UI 分别是：侧栏决策卡片、提醒卡片、预检面板。这个插件定位强调需求探索。'
+const MIXED_REQUEST = '先回答我三套 UI 分别干什么，再把插件 README 改清楚并设计推广文案'
+const MIXED_OUTPUT = '三套 UI 分别是侧栏决策卡片、提醒卡片和预检面板。我已经把 README 的标题和结构改清楚，推广文案优先面向家长社群。'
+
+function metaCardsReply() {
+  return JSON.stringify({
+    taskIntent: {
+      kind: 'explanation',
+      mixed: false,
+      actionable: false,
+      segments: [{ role: 'explanation', actionable: false, summary: '解释三套 UI 与插件定位' }],
+      ignore: '三套 UI 的讲解文字、回答框架与产品主卖点论述',
+      confidence: 0.93,
+      reason: '纯元问题，只需要解释',
+    },
+    decisions: [
+      {
+        title: '产品主卖定位',
+        dimension: 'value',
+        mode: 'single',
+        explanation: '把主卖点定为需求探索。',
+        options: [{ label: '需求探索', isDefault: true }, { label: '执行期控制', isDefault: false }],
+        evidenceQuote: '这个插件定位强调需求探索',
+        scores: { impact: 80, autonomy: 80, revisionCost: 60, uncertainty: 50 },
+        confidence: 0.8,
+      },
+      {
+        title: '回答框架',
+        dimension: 'preference',
+        mode: 'single',
+        explanation: '决定先总述还是先分述。',
+        options: [{ label: '先总后分', isDefault: true }, { label: '先分后总', isDefault: false }],
+        evidenceQuote: '三套 UI 分别是：侧栏决策卡片',
+        scores: { impact: 40, autonomy: 60, revisionCost: 20, uncertainty: 40 },
+        confidence: 0.7,
+      },
+    ],
+    verifications: [],
+  })
+}
+
+function mixedCardsReply() {
+  return JSON.stringify({
+    taskIntent: {
+      kind: 'mixed',
+      mixed: true,
+      actionable: true,
+      segments: [
+        { role: 'explanation', actionable: false, summary: '回答三套 UI 分别干什么' },
+        { role: 'artifact', actionable: true, summary: '修改 README 并设计推广文案' },
+      ],
+      ignore: '三套 UI 的解说文字、回答框架、产品主卖点',
+      confidence: 0.91,
+      reason: '先问答再改稿',
+    },
+    decisions: [
+      {
+        title: '产品主卖定位',
+        dimension: 'value',
+        mode: 'single',
+        explanation: '把主卖点定为需求探索。',
+        justification: '我倾向需求探索，因为你要先讲清价值。',
+        options: [{ label: '需求探索', isDefault: true }, { label: '执行期控制', isDefault: false }],
+        evidenceQuote: '三套 UI 分别是侧栏决策卡片',
+        scores: { impact: 80, autonomy: 80, revisionCost: 60, uncertainty: 50 },
+        confidence: 0.8,
+      },
+      {
+        title: '推广渠道',
+        dimension: 'practical',
+        mode: 'single',
+        explanation: '决定推广文案首轮落在哪个渠道。',
+        justification: '我倾向家长社群，因为改稿面向家长买断场景。',
+        options: [{ label: '家长社群', isDefault: true }, { label: '短视频投放', isDefault: false }],
+        evidenceQuote: '推广文案优先面向家长社群',
+        scores: { impact: 70, autonomy: 65, revisionCost: 45, uncertainty: 55 },
+        confidence: 0.85,
+      },
+    ],
+    verifications: [],
+  })
+}
+
+async function emitSingleTurn(harness, request, output) {
+  harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+  harness.emit({
+    seq: 2, type: 'user/message', surfaceOp: 'append',
+    data: { role: 'user', content: [{ type: 'text', text: request }], source: { kind: 'user' } },
+  })
+  harness.emit({
+    seq: 3, type: 'assistant/message', surfaceOp: 'append',
+    data: {
+      turn: 1, step: 1,
+      message: { id: 'a1', role: 'assistant', content: [{ type: 'text', text: output }] },
+    },
+  })
+  harness.emit({ seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'done' } } })
+  await wait(120)
+}
+
+test('model semantic taskIntent explanation filters observer cards to zero for a pure meta request', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const harness = makeHarness(dir, [metaCardsReply()])
+  try {
+    await emitSingleTurn(harness, PURE_META_REQUEST, PURE_META_OUTPUT)
+    const payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.equal(payload.state.decisions.length, 0)
+    assert.equal(payload.state.taskIntent.kind, 'explanation')
+    assert.equal(payload.state.taskIntent.actionable, false)
+    assert.equal(payload.state.taskIntent.mixed, false)
+    assert.equal(payload.state.taskIntent.source, 'model')
+    assert.equal(payload.state.taskIntent.confidence, 0.93)
+    assert.equal(payload.state.taskIntent.segmentCount, 1)
+    assert.ok(!payload.state.audit.some(entry => entry.event === 'decision.detected'))
+    assert.equal(harness.prompts.length, 1)
+    assert.match(harness.prompts[0].system, /"taskIntent"/)
+    assert.match(harness.prompts[0].system, /"segments"/)
+    assert.match(harness.prompts[0].system, /极端混合/)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('mixed request uses model taskIntent segments and keeps only artifact decisions', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const harness = makeHarness(dir, [mixedCardsReply()])
+  try {
+    await emitSingleTurn(harness, MIXED_REQUEST, MIXED_OUTPUT)
+    const payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.equal(payload.state.decisions.length, 1)
+    assert.equal(payload.state.decisions[0].title, '推广渠道')
+    assert.equal(payload.state.taskIntent.kind, 'mixed')
+    assert.equal(payload.state.taskIntent.mixed, true)
+    assert.equal(payload.state.taskIntent.actionable, true)
+    assert.equal(payload.state.taskIntent.source, 'model')
+    assert.equal(payload.state.taskIntent.confidence, 0.91)
+    assert.equal(payload.state.taskIntent.segmentCount, 2)
+    const detected = payload.state.audit.filter(entry => entry.event === 'decision.detected')
+    assert.deepEqual(detected.map(entry => entry.title), ['推广渠道'])
+    assert.equal(harness.prompts.length, 1)
+    const userPrompt = harness.prompts[0].messages[0].content[0].text
+    assert.ok(userPrompt.includes(MIXED_REQUEST))
+    assert.match(harness.prompts[0].system, /先解释 A 的原理/)
+    assert.match(harness.prompts[0].system, /只从 role 为 artifact/)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('preview with model taskIntent explanation returns zero decisions and actionable false', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const previewReply = JSON.stringify({
+    taskIntent: {
+      kind: 'explanation',
+      mixed: false,
+      actionable: true,
+      segments: [{ role: 'explanation', actionable: true, summary: '回答三套 UI 与 README 现状' }],
+      ignore: '全部解释性内容',
+      confidence: 0.94,
+      reason: '纯解释/元讨论',
+    },
+    decisions: [{
+      title: '产品主卖定位',
+      dimension: 'value',
+      mode: 'single',
+      justification: '先把主卖点说清楚。',
+      options: [{ label: '需求探索', isDefault: true }, { label: '执行期控制', isDefault: false }],
+      scores: { impact: 80, autonomy: 80, revisionCost: 60, uncertainty: 60 },
+      confidence: 0.7,
+    }],
+  })
+  const harness = makeHarness(dir, [previewReply], { previewEnabled: true })
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2, type: 'user/message', surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: MIXED_REQUEST }], source: { kind: 'user' } },
+    })
+    await wait(150)
+    const payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.equal(payload.state.preview.status, 'completed')
+    assert.deepEqual(payload.state.preview.decisions, [])
+    assert.equal(payload.state.preview.taskIntent.kind, 'explanation')
+    assert.equal(payload.state.preview.taskIntent.actionable, false)
+    assert.equal(payload.state.preview.taskIntent.source, 'model')
+    assert.equal(payload.state.preview.taskIntent.confidence, 0.94)
+    assert.equal(payload.state.preview.taskIntent.segmentCount, 1)
+    const created = payload.state.audit.filter(entry => entry.event === 'preview.created')
+    assert.ok(created.length >= 1)
+    assert.equal(created.at(-1).count, 0)
+    assert.deepEqual(created.at(-1).titles, [])
+    assert.equal(harness.prompts.length, 1)
+    assert.match(harness.prompts[0].system, /"taskIntent"/)
+    assert.match(harness.prompts[0].system, /"segments"/)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('preflight route returns model taskIntent and filters discourse cards in mixed requests', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const workspace = path.join(dir, 'workspace')
+  fs.mkdirSync(workspace, { recursive: true })
+  const harness = makeHarness(dir, [mixedCardsReply()])
+  harness.session.header = { cwd: workspace }
+  try {
+    const response = await harness.call('/preflight', {
+      method: 'POST',
+      body: { sessionId: 's1', userRequest: MIXED_REQUEST },
+    })
+    const payload = await response.json()
+    assert.equal(payload.ok, true)
+    assert.equal(payload.predicted, true)
+    assert.equal(payload.decisions.length, 1)
+    assert.equal(payload.decisions[0].title, '推广渠道')
+    assert.equal(payload.taskIntent.kind, 'mixed')
+    assert.equal(payload.taskIntent.mixed, true)
+    assert.equal(payload.taskIntent.actionable, true)
+    assert.equal(payload.taskIntent.source, 'model')
+    assert.equal(payload.taskIntent.confidence, 0.91)
+    assert.equal(payload.taskIntent.segmentCount, 2)
+    const session = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.ok(session.state.audit.some(entry => entry.event === 'preflight.created'))
+    assert.equal(session.state.decisions.length, 0)
+    assert.equal(harness.prompts.length, 1)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('preflight pre-skips obvious explanation requests without calling the model', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const harness = makeHarness(dir, [metaCardsReply()])
+  try {
+    const response = await harness.call('/preflight', {
+      method: 'POST',
+      body: { sessionId: 's1', userRequest: PURE_META_REQUEST },
+    })
+    const payload = await response.json()
+    assert.equal(payload.ok, true)
+    assert.deepEqual(payload.decisions, [])
+    assert.equal(payload.taskIntent.kind, 'explanation')
+    assert.equal(payload.taskIntent.actionable, false)
+    assert.equal(payload.taskIntent.source, 'heuristic')
+    assert.equal(harness.prompts.length, 0)
+    const session = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.ok(session.state.audit.some(entry => entry.event === 'preflight.skipped'))
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('preflight trusts a model explanation taskIntent over the fallback heuristic', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const reply = JSON.stringify({
+    taskIntent: {
+      kind: 'explanation',
+      mixed: false,
+      actionable: false,
+      segments: [{ role: 'explanation', actionable: false, summary: '评估三套界面的分工' }],
+      ignore: '全部分工说明',
+      confidence: 0.9,
+      reason: '只是询问界面分工',
+    },
+    decisions: [{
+      title: '目标用户',
+      dimension: 'value',
+      mode: 'single',
+      options: [{ label: '家长', isDefault: true }, { label: '学生', isDefault: false }],
+      scores: { impact: 80, autonomy: 70, revisionCost: 40, uncertainty: 60 },
+    }],
+  })
+  const harness = makeHarness(dir, [reply])
+  try {
+    const response = await harness.call('/preflight', {
+      method: 'POST',
+      body: { sessionId: 's1', userRequest: '帮我评估一下当前三套界面的分工方式' },
+    })
+    const payload = await response.json()
+    assert.equal(payload.ok, true)
+    assert.deepEqual(payload.decisions, [])
+    assert.equal(payload.taskIntent.kind, 'explanation')
+    assert.equal(payload.taskIntent.actionable, false)
+    assert.equal(payload.taskIntent.source, 'model')
+    assert.equal(payload.taskIntent.confidence, 0.9)
+    assert.equal(harness.prompts.length, 1)
+    assert.match(harness.prompts[0].system, /"taskIntent"/)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('sidebar freshness: old choices hide when next turn starts and clear after new analysis', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const harness = makeHarness(dir, [firstReply, '{"decisions":[],"verifications":[]}'])
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2, type: 'user/message', surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    harness.emit({
+      seq: 3, type: 'assistant/message', surfaceOp: 'append',
+      data: { turn: 1, step: 1, message: { id: 'a1', role: 'assistant', content: [{ type: 'text', text: '我会使用 React，数据先放云端数据库。' }] } },
+    })
+    harness.emit({ seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'done' } } })
+    await wait(140)
+    let payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.equal(payload.state.decisions.length, 1)
+    assert.equal(payload.state.decisionsFresh, true)
+
+    // New turn starts: UI must stop presenting the previous turn's card as current,
+    // while state.decisions is retained internally for pending revision verification.
+    harness.emit({ seq: 5, type: 'turn/start', data: { turn: 2 } })
+    payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.equal(payload.state.decisionsFresh, false)
+    assert.equal(payload.state.decisionsProvisional, false)
+    assert.equal(payload.state.decisions.length, 1)
+    assert.equal(payload.state.status, 'idle')
+
+    harness.emit({
+      seq: 6, type: 'user/message', surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '谢谢，先这样。' }], source: { kind: 'user' } },
+    })
+    harness.emit({
+      seq: 7, type: 'assistant/message', surfaceOp: 'append',
+      data: { turn: 2, step: 1, message: { id: 'a2', role: 'assistant', content: [{ type: 'text', text: '好的，就按当前方案继续。' }] } },
+    })
+    harness.emit({ seq: 8, type: 'turn/end', data: { turn: 2, reason: { kind: 'done' } } })
+    await wait(140)
+    payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.equal(payload.state.decisionsFresh, true)
+    assert.deepEqual(payload.state.decisions, [])
+    assert.equal(payload.state.status, 'completed')
   } finally {
     for (const dispose of harness.cleanups) dispose()
     fs.rmSync(dir, { recursive: true, force: true })

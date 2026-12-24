@@ -1040,6 +1040,10 @@ window.__ModuleLoader__.load({
               setView(null)
               return
             }
+            if (state.decisionsFresh === false && !state.pendingRevision) {
+              setView(null)
+              return
+            }
             const generationId = reminderGenerationId(state)
             const generationKey = reminderAckKey(sessionId, generationId)
             latestGenerationRef.current = { sessionId, key: generationKey }
@@ -1581,7 +1585,7 @@ window.__ModuleLoader__.load({
         refresh(false)
         const timer = setInterval(() => {
           if (document.visibilityState !== 'hidden') refresh(true)
-        }, 2200)
+        }, 1500)
         return () => {
           aliveRef.current = false
           clearInterval(timer)
@@ -1787,7 +1791,8 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const decisions = payload?.state?.decisions || []
+      const decisionsStale = payload?.state?.decisionsFresh === false
+      const decisions = decisionsStale ? [] : (payload?.state?.decisions || [])
       const maxVisible = payload?.state?.maxVisible || 5
       const status = payload?.state?.status || 'idle'
       const pending = payload?.state?.pendingRevision
@@ -1963,6 +1968,8 @@ window.__ModuleLoader__.load({
             ? '检查失败，请稍后重试'
             : status === 'budget_blocked'
               ? '已达额度上限，自动检查已暂停'
+            : decisionsStale
+              ? '等待检查本轮回答 · 上一轮选择已收起'
             : decisions.length > 0
               ? `当前回答检查完成 · ${decisions.length} 项`
               : '当前没有需要确认的选择'
@@ -2017,6 +2024,11 @@ window.__ModuleLoader__.load({
       const futureTabsNode = buildTabs(FUTURE_TABS, futureActive ? tab : 'policy', id => setTab(id), 'ddp-subtab-', 'ddp-tabpanel-', '以后怎么做')
 
       const renderGraphTab = () => {
+        if (payload?.state?.decisionsFresh === false) {
+          return h('div', { className: 'ddp-panel' },
+            h('h3', null, '改动影响'),
+            h('div', { className: 'ddp-panel-empty' }, '本轮回答还没有检查结果；上一轮的影响已收起，等回答完成或点“重新检查”后再看。'))
+        }
         if (!graph || !Array.isArray(graph.nodes) || !graph.nodes.length) {
           return h('div', { className: 'ddp-panel' },
             h('h3', null, '改动影响'),
@@ -2516,7 +2528,7 @@ window.__ModuleLoader__.load({
           ...driftFindings.slice(-5).map(item => h('div', { key: item.key || item.id, className: 'ddp-drift-item' },
             h('strong', null, item.title),
             item.detail ? h('span', null, ` — ${item.detail}`) : null))) : null,
-        graphSummary && graphSummary.decisionNodes > 0 ? h('div', { className: 'ddp-graph-summary' },
+        !decisionsStale && graphSummary && graphSummary.decisionNodes > 0 ? h('div', { className: 'ddp-graph-summary' },
           `这些选择之间有 ${(graph?.edges || []).filter(edge => edge.type === 'depends_on').length} 条影响关系${graphSummary.conflicts > 0 ? `，${graphSummary.conflicts} 处可能对不上` : ''}。`,
           h('button', {
             type: 'button',
@@ -2528,8 +2540,10 @@ window.__ModuleLoader__.load({
         settingsOpen ? h(Settings, { settings: payload?.settings || {}, onSave: saveSettings, onClose: () => setSettingsOpen(false), saving: savingSettings }) : null,
         !payload && loading ? h('div', { className: 'ddp-empty' }, '正在读取选择状态…') : null,
         payload && decisions.length === 0 ? h('div', { className: 'ddp-empty' },
-          h('strong', null, status === 'analyzing' ? '正在检查 AI 自己做的选择' : '没有需要现在确认的选择'),
-          status === 'analyzing' ? '回答完成后，这里会列出会影响结果的选择。' : '当前回答里的选择要么已经明确指定，要么只是执行细节。你可以继续对话。') : null,
+          h('strong', null, decisionsStale ? '本轮回答还没有检查结果' : status === 'analyzing' ? '正在检查 AI 自己做的选择' : '没有需要现在确认的选择'),
+          decisionsStale
+            ? '上一轮的选择已经收起，避免把旧决策当成这一轮的。回答完成后会自动分析当前回答；也可以点“重新检查”。'
+            : status === 'analyzing' ? '回答完成后，这里会列出会影响结果的选择。' : '当前回答里的选择要么已经明确指定，要么只是执行细节。你可以继续对话。') : null,
         visible.map(decision => h(DecisionCard, {
           key: decision.id,
           decision,

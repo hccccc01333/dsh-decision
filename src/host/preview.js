@@ -1,12 +1,18 @@
 import { parseModelJson } from './validate.js'
 import { rankDecision } from './rank.js'
+import { normalizeModelTaskIntent } from './taskintent.js'
 
 export const PREVIEW_SYSTEM = `你是一个执行前的 AI 决策预判器。你只输出 JSON，不执行用户任务，不调用工具。
 
 你的任务：在 Agent 开始执行任务之前，根据用户请求、相关历史和已经确认的要求，预测可能影响结果的待定关键决策。预判只是推断，不是已经发生的事实。
 
 规则：
-0. 先判断请求类型：如果用户只是在问概念、原因、区别、用法、评价，或在讨论插件/UI/文案本身（例如“三套 UI 分别干什么”“这个提醒有什么用”“讲清楚定位”），而不是要产出方案、设计、文档、代码或执行任务，必须返回 {"decisions":[]}。不要预测“回答怎么组织结构”“产品定位用哪句文案”这类论述层面的选择。
+0. 先做语义任务判断（必须做，且先于预测），按用户实际意图输出 taskIntent，不要只按关键词判断：
+   - 纯解释/元讨论/状态/闲聊（问概念、原因、区别、用法、评价，问插件/UI/文案/定位是什么意思、为什么这样，例如“三套 UI 分别干什么”“这个提醒有什么用”“讲清楚定位”）：kind="explanation"，actionable=false，decisions 必须返回 []。不要预测“回答怎么组织结构”“产品定位用哪句文案”这类论述层面的选择。
+   - 产出/探索/执行（要写/改 PRD、方案、文档、设计、文案、代码、计划，或讨论定位/目标用户/技术选型，或实现/修复/优化真实产物）：kind 分别为 artifact / exploration / execution，actionable=true。
+   - 混合（同一请求里既有解释/元讨论/纠正/闲聊，又有产出/探索/执行，或多个诉求）：kind="mixed"，mixed=true；只要存在任一 artifact/exploration/execution 片段，actionable 必须为 true。segments 按顺序列出每个片段：role（explanation|artifact|exploration|execution|smalltalk）、actionable、summary。
+   - 混合/极端混合中只从 artifact/exploration/execution 且 actionable=true 的片段预测决策；解释、元讨论、纠错、回答框架、措辞立场、产品主卖点论述一律忽略；解释片段不能压掉或污染可执行片段的预判。极端混合（多个诉求、纠错、元讨论+产出+解释）要逐个识别诉求。无法判断时才用 kind="unknown"。
+   - 示例：“帮我设计在线教育产品 PRD” → artifact；“先解释 A 的原理，然后设计 B 的产品定位和 PRD” → mixed，只预测 B；“你刚才回答不对，先解释原因，再把这份 PRD 按家长/一次性买断改好” → mixed，只预测改稿决策；“先回答三套 UI 分别干什么，再把插件 README 改清楚并设计推广文案” → mixed，只预测 README 修改与推广文案的实质决策。
 1. 只预测用户没有明确指定、且不同选择会实质改变结果的决策。
 2. 每个决策给出 2 至 4 个选项；把最可能的默认方案标为 isDefault=true，至少再给一个真正不同的替代方案。
 3. 选项标签之间必须有可辨识差异，不要用近义词凑数。
@@ -16,6 +22,18 @@ export const PREVIEW_SYSTEM = `你是一个执行前的 AI 决策预判器。你
 
 只返回一个严格 JSON 对象：
 {
+  "taskIntent": {
+    "kind": "mixed",
+    "mixed": true,
+    "actionable": true,
+    "segments": [
+      { "role": "explanation", "actionable": false, "summary": "解释 A 的原理" },
+      { "role": "artifact", "actionable": true, "summary": "设计 B 的产品定位和 PRD" }
+    ],
+    "ignore": "A 的原理讲解、回答框架、措辞与元讨论立场",
+    "confidence": 0.92,
+    "reason": "先解释后产出 PRD，只有后一片段可执行"
+  },
   "decisions": [
     {
       "title": "数据存储",
@@ -120,16 +138,25 @@ export function normalizePreviewDecision(raw, index = 0, now = Date.now()) {
   }
 }
 
-export function parsePreviewResponse(raw, { now = Date.now(), limit = 6 } = {}) {
-  let parsed
+export function parsePreviewResult(raw, { now = Date.now(), limit = 6, userRequest = '', agentOutput = '' } = {}) {
+  let parsed = null
+  let parsedOk = false
   try {
     parsed = parseModelJson(raw)
+    parsedOk = true
   } catch {
-    return []
+    parsed = null
   }
-  const list = Array.isArray(parsed?.decisions) ? parsed.decisions : []
-  return list
+  const taskIntent = normalizeModelTaskIntent(parsedOk ? parsed?.taskIntent : undefined, { userRequest, agentOutput })
+  const list = parsedOk && taskIntent.actionable && Array.isArray(parsed?.decisions) ? parsed.decisions : []
+  const decisions = list
     .map((item, index) => normalizePreviewDecision(item, index, now))
     .filter(Boolean)
     .slice(0, limit)
+  return { decisions, taskIntent }
+}
+
+/** Back-compat wrapper: existing callers/tests expect a decisions array only. */
+export function parsePreviewResponse(raw, options = {}) {
+  return parsePreviewResult(raw, options).decisions
 }

@@ -51,7 +51,7 @@
 
 ## v2.9.0 实现映射
 
-- `src/host/workphase.js` 新增工作阶段启发式分类：`explore / execute / neutral`，插件推断，不是宿主事实。
+- `src/host/workphase.js` 新增工作阶段分类：`explore / execute / neutral`，使用任务意图；模型语义意图优先，启发式回退；插件推断，不是宿主事实。极端混合请求按段拆分，只有会产出方案/设计/代码的段才生成选择。
 - 设置 `workMode`：`auto`（默认）/ `explore` / `execute`；可在侧栏设置里选择，也可显式强制。
 - `stage.js` 的 `stagePolicy` 接受 `userRequest` 与 `agentOutput`：
   - `explore`：至少展示 `exploreMaxVisible`（默认 8，最高 12）个选择，提示词追加“目标用户、商业模式、核心价值、产品形态、功能范围、定位与差异化”的需求发现指引；

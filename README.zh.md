@@ -17,9 +17,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.10.4"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.11.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-167%20passed-2eaa72?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-186%20passed-2eaa72?style=flat-square">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square"></a>
 </p>
@@ -121,11 +121,11 @@ https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.jso
 
 ### 2. 安装 release tarball
 
-下载 [`dsh-decision-2.10.4.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.10.4/dsh-decision-2.10.4.tgz)，然后安装到 profile：
+下载 [`dsh-decision-2.11.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.11.0/dsh-decision-2.11.0.tgz)，然后安装到 profile：
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.10.4.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.11.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -175,7 +175,8 @@ node $dsh plugin --profile web add "D:\Projects\dsh-decision"
 | 能力 | 说明 |
 |---|---|
 | 决策发现与证据 | 从可见输出提取真正影响交付物的隐性选择；每条必须能在输出中逐字找到原文证据，没有证据或只有措辞差异的候选会被拒绝。 |
-| 值得确认才出现 | 任务意图门禁区分产出任务和纯解释问答；解释、元讨论、状态汇报直接返回空决策，不生成卡片和提醒。 |
+| 语义任务意图门禁 | 观察器/预检模型在同一次调用里判断 `artifact / exploration / execution / explanation / mixed` 并拆分极端混合请求：纯问答返回空决策，混合请求只从方案/设计/代码部分提取。模型未给出意图时回退到启发式。 |
+| 本轮新鲜度 | 新一轮一开始立即隐藏上一轮卡片、提醒和影响图；只有当前回答分析完成后才展示。短回复、纯工具轮次会清掉旧卡，不再显示好多轮之前的选择。 |
 | 发送前预检 | 输入框底部「✦ 预检」读取未发送草稿，展示 AI 可能替你做哪些选择；你选好后把可见要求写回输入框，再由你发送。 |
 | 侧栏决策卡 | 标题、重要程度圆环、关注点、AI 理由、原文引用、选项卡片、替代方案和探索问题；可改可自己填写。 |
 | 修改闭环 | 通过 `Agent.followup()` 发送一条普通 user 消息；不重放已完成工具，不覆盖未涉及工作；只有下一轮可见输出确认后才标记已落实。 |
@@ -281,7 +282,7 @@ detected → modified → applying → applied → verified | not_followed
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-当前 npm 已发布 `2.3.0`，市场索引使用 npm 来源；`2.10.4` 已构建、等待 npm 发布。发布新版本时：升级 `package.json`、重建 release、更新 `market/index.json` 中的版本和来源、推送仓库并更新 GitHub Release 资产。
+当前 npm 已发布 `2.3.0`，市场索引使用 npm 来源；`2.11.0` 已构建、等待 npm 发布。发布新版本时：升级 `package.json`、重建 release、更新 `market/index.json` 中的版本和来源、推送仓库并更新 GitHub Release 资产。
 
 ## 开发
 
@@ -314,7 +315,7 @@ node tools/study/analyze-study.mjs
 
 ## 验证结果
 
-- **167/167 测试通过**：单元、Host fake 集成、60 个固定回归场景、研究分析管线、卡片质量报告、提醒设置、治理策略、审计、硬性预算、基准与证据导航。
+- **186/186 测试通过**：单元、Host fake 集成、60 个固定回归场景、研究分析管线、卡片质量报告、提醒设置、治理策略、审计、硬性预算、基准与证据导航。
 - **真实模型基线**：opendesign-go 的 `deepseek-v4-flash` 提取 5 个候选，4 个通过证据校验、1 个因证据不匹配被拒绝；第二轮修改核验返回 `fulfilled: true`。
 - **发布冒烟**：在全新 web profile 安装 tarball、启动 Web、检查 token 登录、页面 boot payload、client bundle、`/api/decision/health` 200、移除插件并清理 profile。
 - **市场安装**：npm 包 `@rainfun/dsh-decision 2.3.0` 已发布到 npmjs，DSH 市场索引使用 npm 来源。
@@ -324,7 +325,7 @@ node tools/study/analyze-study.mjs
 ## 兼容性与已知限制
 
 - 面向 DSH `0.3.0-rc.2+`；宿主契约已在安装的 `0.3.0-rc.5` 上核对；更高版本需重新验证。
-- 任务意图与“值得确认”门槛是启发式，偶尔可能误判；可用 `workMode` 手动覆盖探索/执行模式。
+- 任务意图主要由语义判断（观察器/预检模型同一次调用输出）；仅当模型未给出 `taskIntent` 时才回退到启发式，可能误判。`workMode` 可手动覆盖探索/执行模式。混合请求的分段归属主要靠提示词约束，确定性过滤无法总是判断某张被污染的卡来自哪一段。
 - 发送前预检是显式点击流程，不是对每次发送的自动拦截。
 - 实时确认与拒绝后重规划有 Host 集成测试；真实模型桌面端完整 E2E 与生成前注入的真实界面呈现仍待录制。Observer↔工具关联仍是推断，不是宿主原生 ID。
 - 只有配置了每百万 Token 单价时费用才是估算；默认单价为 0。

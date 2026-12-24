@@ -2,6 +2,7 @@ import { buildExtractUser, EXTRACT_SYSTEM } from './prompts.js'
 import { parseModelJson, sanitizeDecision, validateDecision } from './validate.js'
 import { mergeDecisions } from './deduplicate.js'
 import { filterExplicitChoices } from './explicit.js'
+import { normalizeModelTaskIntent } from './taskintent.js'
 
 function extractTextFromChunk(chunk, state) {
   if (chunk.type === 'text-delta') {
@@ -126,9 +127,14 @@ export async function runObserver({
   const verifications = Array.isArray(parsed?.verifications)
     ? parsed.verifications.filter(item => item && typeof item === 'object' && typeof item.decisionId === 'string')
     : []
+  const taskIntent = normalizeModelTaskIntent(parsed?.taskIntent, {
+    userRequest: input.userRequest,
+    agentOutput: input.agentOutput,
+  })
   return {
     decisions: merged.decisions,
     verifications,
+    taskIntent,
     dropped: merged.dropped + errors.length + explicit.dropped,
     validationErrors: errors,
     rawText: raw,

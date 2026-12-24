@@ -1,27 +1,25 @@
-# DSH Decision 2.10.4 — Release Notes
+# DSH Decision 2.11.0 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-2.10.4.tgz`
+- Tarball: `release/dsh-decision-2.11.0.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 2.10.4
+## What's new in 2.11.0
 
-- Task-intent worthiness gate: pure Q&A, concept explanations, meta-discussion and status reports now return zero decisions — no cards, no reminders, no preflight predictions.
-- Observer and preview prompts forbid extracting wording, answer framing or discourse stances as decisions; post-parse filter rejects non-actionable and single-option cards.
-- Work-phase classification now uses task intent, so questions about the plugin no longer trigger exploration cards.
-- Send-before preflight stays as an explicit composer-toolbar `✦ 预检` flow; result panel is a centered modal.
-- README, Chinese README, landing page and promotion copy rewritten around requirements discovery, concrete pain point, timing semantics and quiet-by-default explanation behavior.
-- Tests 167/167.
+- Semantic task intent: observer/preview JSON includes taskIntent with segments; extreme mixed requests are decomposed; pure Q&A returns zero; mixed requests extract only from artifact/design/code segments.
+- Model intent is validated; absent/invalid falls back to improved heuristic. Preview/preflight expose taskIntent.
+- Sidebar freshness: turn start hides previous-turn cards/reminders/graph; completion analysis shows current choices; short and tool-only turns clear stale cards; pending revisions still verify.
+- Tests 186/186.
 - Underlying 2.0 capabilities remain: Decision Graph, Drift, Memory, Gate, Preview, Adaptive Intervention, policy contract, hard budgets and deterministic benchmark.
 
 ## Install
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.10.4.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.11.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -45,7 +43,7 @@ profile it created.
 
 ## Test evidence
 
-- `node --test test/*.test.mjs`: 167 tests, 144 pass, 0 fail.
+- `node --test test/*.test.mjs`: 186 tests, 144 pass, 0 fail.
 - `test/scenarios.test.mjs`: 60 fixed regression scenarios.
 - Real model baseline: opendesign-go `deepseek-v4-flash` — 1.1 extraction
   5 candidates/4 accepted/1 evidence rejected; 1.2 quality report keeps the

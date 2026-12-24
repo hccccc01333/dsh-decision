@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.11.0 — 2026-12-24
+
+### Added — Semantic task intent, mixed-request decomposition, fresh-turn sidebar
+
+- AI semantic task intent: observer and preview JSON now include `taskIntent` (`artifact / exploration / execution / explanation / mixed / unknown`, actionable flag, mixed flag, per-segment roles, ignore rules, confidence, reason); the same model call classifies intent and only extracts decisions from actionable segments. No extra model call.
+- Extreme mixed requests are decomposed into segments (sentence punctuation + connectors): question/explanation parts do not suppress or pollute decisions from PRD/design/code/README artifact parts. Pure meta/explanation still returns zero.
+- `normalizeModelTaskIntent` validates model output; missing/invalid/unknown falls back to improved heuristic. Model semantic intent is authoritative when present.
+- Preview/preflight return `taskIntent`; non-actionable preview decisions are zeroed; `/api/decision/preflight` exposes taskIntent.
+- Sidebar freshness: at `turn/start`, `decisionsFresh=false`; client hides previous-turn cards/reminders/graph until current completion analysis finishes. Short outputs (<20 chars) and tool-only/empty turns now close stale cards (`decisionsFresh=true`, decisions=[] when no pending revision). Pending revisions still verify. Polling 1500ms.
+- Tests 186/186.
+
 ## 2.10.4 — 2026-12-24
 
 ### Changed — 决策值得确认门槛与产品定位重写

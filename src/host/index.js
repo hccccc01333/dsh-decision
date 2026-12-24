@@ -6,7 +6,7 @@ import { DecisionStore } from './store.js'
 import { appendAudit, auditSummary } from './audit.js'
 import { evaluatePolicy, loadPolicy, parsePolicy, POLICY_FILENAMES } from './policy.js'
 import { evaluateToolPolicy, toPreToolDecision } from './gate.js'
-import { PREVIEW_SYSTEM, buildPreviewUser, parsePreviewResponse } from './preview.js'
+import { PREVIEW_SYSTEM, buildPreviewUser, parsePreviewResult } from './preview.js'
 import { evaluateIntervention } from './intervention.js'
 import { buildDecisionGraph, graphSummary, localReplan } from './graph.js'
 import { findDecisionDrift, findToolDrift, mergeFindings } from './drift.js'
@@ -25,7 +25,7 @@ import {
   checkpointChoiceToDecision,
   findRelatedDecision,
 } from './checkpoint.js'
-import { assessTaskIntent, filterWorthyDecisions } from './taskintent.js'
+import { assessTaskIntent, filterWorthyDecisions, normalizeModelTaskIntent, publicTaskIntent } from './taskintent.js'
 import { callObserverModel, runObserver } from './observer.js'
 import { buildChangeSet, buildRevisionText } from './revision.js'
 import { isUserConfirmed } from './deduplicate.js'
@@ -108,6 +108,9 @@ function publicState(state, settings, preferences) {
     preview: state.preview || null,
     checkpoint: state.checkpoint || null,
     taskIntent: state.taskIntent || null,
+    decisionsFresh: state.decisionsFresh !== false,
+    decisionsProvisional: state.decisionsProvisional === true,
+    decisionsGenerationId: state.decisionsGenerationId || '',
     policy: state.policy || null,
     graph: state.graph || null,
     graphSummary: state.graph ? graphSummary(state.graph) : null,
@@ -442,7 +445,18 @@ export function apply(ctx, rawConfig = {}) {
       return saveState(state)
     }
     const output = String(data.agentOutput || '').trim()
-    if (output.length < 20) return state
+    if (output.length < 20) {
+      state.decisionsFresh = true
+      state.decisionsProvisional = false
+      state.decisionsGenerationId = String(data.generationId || '')
+      state.decisionsMessageId = String(data.messageId || '')
+      state.decisionsTurn = runtime.turn ?? state.turnCount
+      if (!state.pendingRevision) {
+        state.decisions = []
+        if (!['budget_blocked', 'applying', 'applied'].includes(state.status)) state.status = 'completed'
+      }
+      return saveState(state)
+    }
     const maxCalls = store.settings.maxCallsPerResponse
     if (!manual && source === 'completion' && runtime.callsThisTurn >= maxCalls) return state
     if (!manual && (source === 'stream' || source === 'plan')) {
@@ -554,9 +568,11 @@ export function apply(ctx, rawConfig = {}) {
         error: policyInfo.error || null,
         loadedAt: now,
       }
-      const taskIntent = assessTaskIntent({ userRequest, agentOutput: output })
+      const taskIntent = result.taskIntent && typeof result.taskIntent === 'object'
+        ? result.taskIntent
+        : normalizeModelTaskIntent(null, { userRequest, agentOutput: output })
       const worthyDecisions = filterWorthyDecisions(result.decisions, { taskIntent, userRequest })
-      state.taskIntent = { kind: taskIntent.kind, label: taskIntent.label, reason: taskIntent.reason }
+      state.taskIntent = publicTaskIntent(taskIntent)
       state.decisions = personalizeDecisions(worthyDecisions, preferences)
         .slice(0, store.settings.maxTotalDecisions)
       for (const decision of state.decisions) {
@@ -645,6 +661,11 @@ export function apply(ctx, rawConfig = {}) {
       const costUsd = estimateCostUsd(state.usage, store.settings)
       state.usage.costUsd = costUsd
       state.status = provisional ? 'analyzing' : 'completed'
+      state.decisionsFresh = true
+      state.decisionsProvisional = provisional === true
+      state.decisionsGenerationId = String(data.generationId || '')
+      state.decisionsMessageId = String(data.messageId || '')
+      state.decisionsTurn = runtime.turn ?? state.turnCount
       state.analysis = {
         ...state.analysis,
         completedAt: now,
@@ -709,6 +730,7 @@ export function apply(ctx, rawConfig = {}) {
       startedAt: Date.now(),
       completedAt: 0,
       decisions: [],
+      taskIntent: null,
       error: '',
     }
     saveState(state)
@@ -740,8 +762,10 @@ export function apply(ctx, rawConfig = {}) {
         maxTokens: 2500,
       })
       if (disposed || runtime.previewToken !== token || controller.signal.aborted) return
-      const decisions = filterWorthyDecisions(parsePreviewResponse(response.text, { limit: 6 }), {
-        taskIntent: assessTaskIntent({ userRequest }),
+      const parsedPreview = parsePreviewResult(response.text, { limit: 6, userRequest })
+      const previewTaskIntent = parsedPreview.taskIntent
+      const decisions = filterWorthyDecisions(parsedPreview.decisions, {
+        taskIntent: previewTaskIntent,
         userRequest,
       })
       const workspaceDir = session?.header?.cwd || ''
@@ -768,6 +792,7 @@ export function apply(ctx, rawConfig = {}) {
         status: 'completed',
         completedAt: Date.now(),
         decisions,
+        taskIntent: publicTaskIntent(previewTaskIntent),
         error: '',
       }
       addAuditEntry(state, {
@@ -806,7 +831,7 @@ export function apply(ctx, rawConfig = {}) {
         timestamp: Date.now(),
       })
       saveState(state)
-      return []
+      return { decisions: [], taskIntent }
     }
     const budget = budgetStatus(state)
     if (budget.exceeded) {
@@ -845,8 +870,10 @@ export function apply(ctx, rawConfig = {}) {
         signal: controller.signal,
         maxTokens: 2500,
       })
-      const decisions = filterWorthyDecisions(parsePreviewResponse(response.text, { limit: 6 }), {
-        taskIntent,
+      const parsedPreview = parsePreviewResult(response.text, { limit: 6, userRequest })
+      const modelTaskIntent = parsedPreview.taskIntent
+      const decisions = filterWorthyDecisions(parsedPreview.decisions, {
+        taskIntent: modelTaskIntent,
         userRequest,
       })
       const workspaceDir = session?.header?.cwd || ''
@@ -876,7 +903,7 @@ export function apply(ctx, rawConfig = {}) {
         timestamp: Date.now(),
       })
       saveState(state)
-      return decisions
+      return { decisions, taskIntent: modelTaskIntent }
     } finally {
       clearTimeout(timeout)
     }
@@ -960,8 +987,12 @@ export function apply(ctx, rawConfig = {}) {
         const state = getState(sessionId)
         if (turnNumber > (state.turnCount || 0)) {
           state.turnCount = turnNumber
-          saveState(state)
         }
+        state.decisionsFresh = false
+        state.decisionsProvisional = false
+        state.decisionsTurn = turnNumber
+        if (!state.pendingRevision && !['applying', 'applied', 'budget_blocked'].includes(state.status)) state.status = 'idle'
+        saveState(state)
       }
       return
     }
@@ -1042,6 +1073,19 @@ export function apply(ctx, rawConfig = {}) {
     }
     if (event.type === 'turn/end') {
       if (!store.settings.enabled) return
+      if (runtime.segments.length === 0) {
+        const state = getState(sessionId)
+        state.decisionsFresh = true
+        state.decisionsProvisional = false
+        state.decisionsGenerationId = `turn:${runtime.turn ?? state.turnCount}`
+        state.decisionsTurn = runtime.turn ?? state.turnCount
+        if (!state.pendingRevision) {
+          state.decisions = []
+          if (!['budget_blocked', 'applying', 'applied'].includes(state.status)) state.status = 'completed'
+        }
+        saveState(state)
+        return
+      }
       if (!store.settings.analyzeOnCompletion) return
       if (store.settings.analysisMode === 'manual') return
       if (runtime.segments.length === 0) return
@@ -1066,7 +1110,7 @@ export function apply(ctx, rawConfig = {}) {
     const sessionId = String(session.id)
     const state = getState(sessionId)
     const id = `cp_${randomUUID()}`
-    const relatedMatch = findRelatedDecision(exec, state.decisions, category)
+    const relatedMatch = state.decisionsFresh === false ? null : findRelatedDecision(exec, state.decisions, category)
     const related = relatedMatch?.decision || null
     const prompt = buildCheckpointPrompt(exec, category, related)
     const choices = buildCheckpointChoices(exec, category, related)
@@ -1411,13 +1455,12 @@ export function apply(ctx, rawConfig = {}) {
         if (!session) {
           return errorResponse(Object.assign(new Error('会话不可用，无法进行发送前预检。'), { code: 'SESSION_NOT_LIVE' }), 409)
         }
-        const decisions = await runPreflight(session, userRequest)
-        const taskIntent = assessTaskIntent({ userRequest })
+        const preflight = await runPreflight(session, userRequest)
         return jsonResponse({
           ok: true,
-          decisions,
+          decisions: preflight.decisions,
           predicted: true,
-          taskIntent: { kind: taskIntent.kind, label: taskIntent.label, reason: taskIntent.reason, actionable: taskIntent.actionable },
+          taskIntent: publicTaskIntent(preflight.taskIntent),
         })
       }
       if (path === `${ROUTE_PREFIX}/memory` && request.method === 'POST') {

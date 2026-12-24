@@ -91,3 +91,79 @@ test('observer fails with NO_MODEL before calling the model', async () => {
     error => error.code === 'NO_MODEL',
   )
 })
+
+test('observer returns normalized model taskIntent alongside decisions', async () => {
+  const reply = JSON.stringify({
+    taskIntent: {
+      kind: 'mixed',
+      mixed: true,
+      actionable: true,
+      segments: [
+        { role: 'explanation', actionable: false, summary: '回答三套 UI 分别干什么' },
+        { role: 'artifact', actionable: true, summary: '修改 README 并设计推广文案' },
+      ],
+      ignore: 'UI 解说、回答框架',
+      confidence: 0.9,
+      reason: '先问答再改稿',
+    },
+    decisions: [
+      {
+        title: '技术架构',
+        dimension: 'practical',
+        mode: 'single',
+        explanation: '前端采用 React，影响视觉与交付方式。',
+        options: [
+          { label: 'React Web', isDefault: true },
+          { label: 'Electron 桌面应用', isDefault: false },
+        ],
+        evidenceQuote: '前端用 React 和通用组件库',
+        scores: { impact: 85, autonomy: 95, revisionCost: 75, uncertainty: 50 },
+        confidence: 0.92,
+      },
+    ],
+    verifications: [],
+  })
+  let capturedPrompt = ''
+  const result = await runObserver({
+    llm: { stream() {} },
+    provider: 'p',
+    model: 'm',
+    input: {
+      sessionId: 's1', messageId: 'm1', generationId: '1:5',
+      userRequest: '先回答我三套 UI 分别干什么，再把插件 README 改清楚并设计推广文案',
+      history: [], agentOutput: OUTPUT,
+    },
+    callModel: async ({ system, user }) => {
+      capturedPrompt = `${system}\n${user}`
+      return reply
+    },
+  })
+  assert.equal(result.decisions.length, 1)
+  assert.equal(result.taskIntent.kind, 'mixed')
+  assert.equal(result.taskIntent.actionable, true)
+  assert.equal(result.taskIntent.source, 'model')
+  assert.equal(result.taskIntent.confidence, 0.9)
+  assert.equal(result.taskIntent.segments.length, 2)
+  assert.equal(result.taskIntent.segments[0].role, 'explanation')
+  assert.equal(result.taskIntent.segments[1].actionable, true)
+  assert.match(capturedPrompt, /"taskIntent"/)
+  assert.match(capturedPrompt, /"segments"/)
+})
+
+test('observer falls back to heuristic taskIntent when the model omits it', async () => {
+  const result = await runObserver({
+    llm: { stream() {} },
+    provider: 'p',
+    model: 'm',
+    input: {
+      sessionId: 's1', messageId: 'm1', generationId: '1:6',
+      userRequest: '帮我设计一个在线教育产品 PRD',
+      history: [], agentOutput: OUTPUT,
+    },
+    callModel: async () => MODEL_REPLY,
+  })
+  assert.equal(result.taskIntent.source, 'heuristic')
+  assert.equal(result.taskIntent.kind, 'artifact')
+  assert.equal(result.taskIntent.actionable, true)
+  assert.equal(result.decisions.length, 1)
+})

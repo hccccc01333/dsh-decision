@@ -72,7 +72,7 @@
       <text x="22" y="188" font-size="15" fill="#cbd5e1">build structure. Confirm / alternative /</text>
       <text x="22" y="216" font-size="15" fill="#cbd5e1">reject and replan / cancel.</text>
       <rect x="22" y="238" width="336" height="28" rx="8" fill="#14151c" stroke="#5a4722"/>
-      <text x="190" y="257" text-anchor="middle" font-size="12.5" fill="#fcd34d">Default wait 1500 ms → host approval fallback</text>
+      <text x="190" y="257" text-anchor="middle" font-size="12.5" fill="#fcd34d">Default wait 30 s → host approval fallback</text>
       <text x="22" y="275" font-size="12" fill="#a99f8c">Execution safety net · tool arguments never rewritten</text>
     </g>
   </g>

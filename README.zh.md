@@ -192,7 +192,7 @@ node $dsh plugin --profile web add "D:\Projects\dsh-decision"
 | 🌱 需求探索模式 | `workMode=explore`：展示更多选择（默认最多 8），引导目标用户、商业模式、核心价值、产品形态、范围、定位与差异化。 |
 | 🛡️ 执行优先模式 | `workMode=execute`：普通卡片压缩到 1 个，只保留高影响/阻塞/不可逆选择。 |
 | 📜 做事规则 | 工作区 `.dsh-decision.policy.yml` 控制写文件、装依赖、删除文件、读凭证、改项目结构等动作：直接做 / 先问 / 禁止。 |
-| ⚡ 实时确认 | 高风险工具调用执行前暂停等待确认（默认 1500ms；超时转宿主审批）；拒绝时把用户选择作为 `deny.reason` 交回模型重新规划，不改写工具参数。 |
+| ⚡ 实时确认 | 高风险工具调用执行前暂停等待确认（默认 30000ms（30 秒）；超时转宿主审批）；拒绝时把用户选择作为 `deny.reason` 交回模型重新规划，不改写工具参数。 |
 | 🧩 生成前上下文注入 | 每轮第一步把当前工作区规则整理成简短约束注入上下文；可关闭。 |
 | 🧾 操作记录 | 侧栏时间线记录检查、规则门控、实时确认、修改、核验、偏离与预算；支持导出 JSON / Markdown。 |
 | 🔒 隐私 | 只保存决策状态、用户选择、修订历史与 Token 用量；不复制完整聊天记录或项目源码；模型凭证留在 DSH 宿主。 |
@@ -351,6 +351,7 @@ node tools/study/analyze-study.mjs
 - [治理路线](docs/GOVERNANCE-ROADMAP.md)
 - [实时干预与宿主能力核验](docs/REALTIME-INTERVENTION.md)
 - [需求发现定位与工作阶段策略](docs/REQUIREMENTS-DISCOVERY.md)
+- [问题清单与处置状态](docs/KNOWN-ISSUES.md)
 - [决策契约](docs/DECISION-POLICY.md)
 - [决策基准](docs/BENCHMARK.md)
 - [用户研究](docs/USER-STUDY.md)

@@ -85,11 +85,11 @@ tools/pre-execute(exec)
 - `src/host/checkpoint.js`：`checkpointCategory(exec)` 用确定性规则识别 `new_dependency` / `delete_existing_files` / `expose_credentials` / `architecture_change`；`buildCheckpointChoices` 生成“确认并继续 / 关联决策中的非默认备选 / 不采用并让 AI 重新规划 / 取消这次操作”；`buildCheckpointPrompt` 生成普通中文说明。
 - `index.js` 的 `tools/pre-execute`：先执行工作区策略（block/ask 仍走宿主语义）；若策略未显式放行（或没有策略文件）且命中高风险类别，则：
   1. 若当前 runtime 有进行中的 observer `analysisPromise`，最多等待 `min(800ms, checkpointWaitMs)`；
-  2. 创建 `state.checkpoint`（带 choices、createdAt、expiresAt），等待 `POST /api/decision/checkpoint` 或 `checkpointWaitMs` 超时（默认 1500ms）；
+  2. 创建 `state.checkpoint`（带 choices、createdAt、expiresAt），等待 `POST /api/decision/checkpoint` 或 `checkpointWaitMs` 超时（默认 30000ms（30 秒））；
   3. 选择 `allow` → 继续；`reject` 或某个备选 → `deny{reason}`（不改写工具参数，reason 告诉模型用户选了哪个方案并请它重新规划）；`cancel` → `cancel`；超时按 `checkpointTimeoutAction` 默认 `ask` 转交宿主审批。
 - `publicState` 暴露 `checkpoint`；`POST /checkpoint` 以 `CHECKPOINT_GONE`/`INVALID_CHECKPOINT_CHOICE` 拒绝过期或无效选择；写 `checkpoint.created/resolved/timeout` 审计；session 销毁时取消 pending checkpoint。
 - 客户端新增 `CheckpointOverlay`（`shell.overlay`）：轮询当前 session 的 pending checkpoint，显示标题、风险说明和按钮；点击调用 `/checkpoint`；有 pending checkpoint 时提醒 overlay 自动隐藏。
-- 设置新增 `realtimeCheckpoint`（默认 true）、`checkpointWaitMs`（默认 1500）、`checkpointTimeoutAction`（默认 ask）。
+- 设置新增 `realtimeCheckpoint`（默认 true）、`checkpointWaitMs`（默认 30000）、`checkpointTimeoutAction`（默认 ask）。
 - **关联增强**：`findRelatedDecision` 综合类别/kind/tags 与工具参数中的关键词（例如 `pnpm add redis` 的 `redis` 匹配决策文本/选项）打分，checkpoint 记录 `correlation:{decisionId,confidence:'inferred',reason}`。没有宿主原生 ID，仍只能标为推断。UI 里的备选只来自关联决策的 non-default options；不是任意自由输入。未做真实 DSH Desktop E2E。
 
 ### v2.8 任务状态（更新）

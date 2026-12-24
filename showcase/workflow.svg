@@ -72,7 +72,7 @@
       <text x="22" y="160" font-size="15" fill="#cbd5e1">改项目结构等高风险工具调用前暂停</text>
       <text x="22" y="188" font-size="15" fill="#cbd5e1">确认继续 / 换备选 / 拒绝重规划 / 取消</text>
       <rect x="22" y="216" width="336" height="28" rx="8" fill="#14151c" stroke="#5a4722"/>
-      <text x="190" y="235" text-anchor="middle" font-size="12.5" fill="#fcd34d">默认等待 1500ms → 超时转宿主审批</text>
+      <text x="190" y="235" text-anchor="middle" font-size="12.5" fill="#fcd34d">默认等待 30 秒 → 超时转宿主审批</text>
       <text x="22" y="275" font-size="12" fill="#a99f8c">执行期安全网 · 不改写工具参数</text>
     </g>
   </g>

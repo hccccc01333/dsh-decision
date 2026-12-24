@@ -20,7 +20,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   previewEnabled: false,
   contextInjection: true,
   realtimeCheckpoint: true,
-  checkpointWaitMs: 1500,
+  checkpointWaitMs: 30000,
   checkpointTimeoutAction: 'ask',
   workMode: 'auto',
   exploreMaxVisible: 8,
@@ -84,7 +84,7 @@ export function normalizeSettings(input, fallback = DEFAULT_SETTINGS) {
     previewEnabled: pickBoolean(raw.previewEnabled, fallback.previewEnabled ?? false),
     contextInjection: pickBoolean(raw.contextInjection, fallback.contextInjection ?? true),
     realtimeCheckpoint: pickBoolean(raw.realtimeCheckpoint, fallback.realtimeCheckpoint ?? true),
-    checkpointWaitMs: pickInteger(raw.checkpointWaitMs, fallback.checkpointWaitMs ?? 1500, 100, 10000),
+    checkpointWaitMs: pickInteger(raw.checkpointWaitMs, fallback.checkpointWaitMs ?? 30000, 1000, 120000),
     checkpointTimeoutAction: ['ask', 'allow', 'deny'].includes(raw.checkpointTimeoutAction)
       ? raw.checkpointTimeoutAction
       : (['ask', 'allow', 'deny'].includes(fallback.checkpointTimeoutAction) ? fallback.checkpointTimeoutAction : 'ask'),

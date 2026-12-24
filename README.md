@@ -163,7 +163,7 @@ After installation, open any conversation. **Decision** appears in the right sid
 | 🌱 Exploration mode | `workMode=explore`: surfaces up to 8 choices with guidance for target users, business model, core value, product form, scope and positioning. |
 | 🛡️ Execution mode | `workMode=execute`: reduces ordinary cards to 1, keeping only high-impact, blocking or irreversible choices. |
 | 📜 Workspace rules | `.dsh-decision.policy.yml` gates write/edit, new dependency, deleting files, reading credentials and architecture changes: allow / ask / forbid. |
-| ⚡ Realtime checkpoint | High-risk tool calls pause before dispatch (default 1500ms; timeout falls back to host approval). Denial passes the user's choice back as `deny.reason` for the agent to replan; tool arguments are never rewritten. |
+| ⚡ Realtime checkpoint | High-risk tool calls pause before dispatch (default 30000ms (30s); timeout falls back to host approval). Denial passes the user's choice back as `deny.reason` for the agent to replan; tool arguments are never rewritten. |
 | 🧩 Pre-generation context | Injects a compact brief built from workspace rules on step 1 of a turn; can be disabled. |
 | 🧾 Audit trail | Sidebar timeline for analysis, gates, checkpoints, revisions, verification, drift and budget; export JSON or Markdown. |
 | 🔒 Privacy | Stores decision state, user selections, revision history and token usage only; does not copy full transcripts or project source; model credentials stay in DSH. |
@@ -322,6 +322,7 @@ The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-e
 - [Governance roadmap](docs/GOVERNANCE-ROADMAP.md)
 - [Realtime intervention & host verification](docs/REALTIME-INTERVENTION.md)
 - [Requirements discovery positioning](docs/REQUIREMENTS-DISCOVERY.md)
+- [Known issues & status](docs/KNOWN-ISSUES.md)
 - [Decision policy](docs/DECISION-POLICY.md)
 - [Benchmark](docs/BENCHMARK.md)
 - [User study](docs/USER-STUDY.md)

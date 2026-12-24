@@ -941,7 +941,7 @@ window.__ModuleLoader__.load({
               h('option', { value: 'explore' }, '需求探索 / 方案讨论优先'),
               h('option', { value: 'execute' }, '执行优先（少打扰）'))),
           h('label', { className: 'ddp-field' }, '实时确认等待毫秒',
-            h('input', { className: 'ddp-input', type: 'number', min: 100, max: 10000, value: draft.checkpointWaitMs ?? 1500, onChange: event => set('checkpointWaitMs', Number(event.target.value)) }))),
+            h('input', { className: 'ddp-input', type: 'number', min: 1000, max: 120000, value: draft.checkpointWaitMs ?? 30000, onChange: event => set('checkpointWaitMs', Number(event.target.value)) }))),
         h('div', { className: 'ddp-row' },
           h('label', { className: 'ddp-field' }, '提醒方式',
             h('select', { className: 'ddp-input', value: draft.reminderMode || 'ask', onChange: event => set('reminderMode', event.target.value) },
@@ -985,7 +985,7 @@ window.__ModuleLoader__.load({
               enabled: draft.enabled !== false,
               analysisMode: draft.analysisMode,
               workMode: draft.workMode || 'auto',
-              checkpointWaitMs: draft.checkpointWaitMs ?? 1500,
+              checkpointWaitMs: draft.checkpointWaitMs ?? 30000,
               maxVisibleDecisions: draft.maxVisibleDecisions,
               maxCallsPerResponse: draft.maxCallsPerResponse ?? 3,
               minNewCharacters: draft.minNewCharacters ?? 800,
@@ -1201,7 +1201,7 @@ window.__ModuleLoader__.load({
           }
         }
         void tick()
-        const timer = setInterval(tick, 800)
+        const timer = setInterval(tick, 500)
         return () => {
           aliveRef.current = false
           clearInterval(timer)

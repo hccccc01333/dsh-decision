@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased (planned 2.12.1)
+
+### Fixed / changed
+
+- Realtime checkpoint default wait raised from 1500ms to 30000ms (allowed 1000–120000ms); checkpoint UI poll reduced to 500ms so the card does not time out before it renders.
+- `package.json` description/keywords updated to requirements-discovery positioning.
+- `docs/ROADMAP.md` updated through V2.12; added `docs/KNOWN-ISSUES.md` tracking all P0/P1/P2 issues with status and limitations.
+- README/REALTIME/workflow SVG timeout copy updated to 30 seconds.
+
+### Still open
+
+- Real-model desktop E2E, native Observer↔tool correlation, stronger file-backed verification, broader realtime coverage, and real-world benefit metrics remain open; see `docs/KNOWN-ISSUES.md`.
+
 ## 2.12.0 — 2026-12-24
 
 ### Changed — 精简产品闭环，移除主界面的“记住这个选择”

@@ -6,6 +6,9 @@ import { evaluatePolicy, loadPolicy } from './policy.js'
 import { evaluateToolPolicy, toPreToolDecision } from './gate.js'
 import { PREVIEW_SYSTEM, buildPreviewUser, parsePreviewResponse } from './preview.js'
 import { evaluateIntervention } from './intervention.js'
+import { buildDecisionGraph, graphSummary, localReplan } from './graph.js'
+import { findDecisionDrift, findToolDrift, mergeFindings } from './drift.js'
+import { memoryEntryFromDecision, mergeMemory } from './memory.js'
 import { callObserverModel, runObserver } from './observer.js'
 import { buildChangeSet, buildRevisionText } from './revision.js'
 import { isUserConfirmed } from './deduplicate.js'
@@ -86,6 +89,9 @@ function publicState(state, settings, preferences) {
     auditSummary: auditSummary(state),
     preview: state.preview || null,
     policy: state.policy || null,
+    graph: state.graph || null,
+    graphSummary: state.graph ? graphSummary(state.graph) : null,
+    drift: Array.isArray(state.drift) ? state.drift.slice(-50) : [],
     pendingRevision: state.pendingRevision
       ? {
           submittedAt: state.pendingRevision.submittedAt,
@@ -520,6 +526,17 @@ export function apply(ctx, rawConfig = {}) {
         decision.policyId = evaluation.policyId
         decision.intervention = evaluateIntervention(decision, store.settings)
       }
+      state.graph = buildDecisionGraph({
+        decisions: state.decisions,
+        history: state.history,
+        policy: policyInfo.policy,
+        userRequest: data.userRequest || state.lastUserRequest || '',
+        now,
+      })
+      if (state.graph.conflicts.length) {
+        const changedIds = [...new Set(state.graph.conflicts.flatMap(conflict => [conflict.a, conflict.b]))]
+        state.graph.replan = localReplan(state.graph, changedIds)
+      }
       for (const decision of state.decisions) {
         if (previousIds.has(decision.id)) continue
         addAuditEntry(state, {
@@ -549,6 +566,35 @@ export function apply(ctx, rawConfig = {}) {
         }
       }
       if (!provisional && !data.planOnly) markVerified(state, result.verifications)
+      if (!provisional && !data.planOnly) {
+        const driftFindings = findDecisionDrift({
+          decisions: state.decisions,
+          history: state.history,
+          policy: policyInfo.policy,
+        }, now)
+        const knownKeys = new Set((state.drift || []).map(item => item.key || item.id))
+        state.drift = mergeFindings(state.drift || [], driftFindings, 50)
+        for (const drift of driftFindings) {
+          if (knownKeys.has(drift.key)) continue
+          addAuditEntry(state, {
+            event: 'drift.detected',
+            status: 'detected',
+            driftKind: drift.kind,
+            severity: drift.severity,
+            title: clipText(drift.title, AUDIT_TITLE_MAX),
+            decisionId: drift.decisionId || undefined,
+            toolName: drift.toolName || undefined,
+            timestamp: now,
+          })
+        }
+        const memoryEntries = state.history
+          .filter(decision => decision.status === 'verified')
+          .map(decision => memoryEntryFromDecision(decision, { workspace: workspaceDir || 'global', now }))
+          .filter(Boolean)
+        if (memoryEntries.length) {
+          store.saveMemory(mergeMemory(store.loadMemory(), memoryEntries, { limit: 500 }))
+        }
+      }
       const callUsage = { ...normalizeUsage(result.usage), calls: 1 }
       state.usage = addUsage(state.usage, callUsage)
       const costUsd = estimateCostUsd(state.usage, store.settings)
@@ -775,6 +821,42 @@ export function apply(ctx, rawConfig = {}) {
           saveState(state)
         }
       }
+      return
+    }
+    if (event.type === 'tool/call') {
+      const workspaceDir = session?.header?.cwd || ''
+      if (!workspaceDir || !store.settings.enabled) return
+      let policyInfo
+      try {
+        policyInfo = loadPolicy(workspaceDir)
+      } catch {
+        return
+      }
+      if (!policyInfo.policy) return
+      const state = getState(sessionId)
+      const now = Date.now()
+      const findings = findToolDrift({
+        name: event.data?.name,
+        arguments: event.data?.arguments,
+        seq: event.seq,
+        turn: event.data?.turn,
+      }, policyInfo.policy, { workspaceDir, now })
+      if (!findings.length) return
+      const knownKeys = new Set((state.drift || []).map(item => item.key || item.id))
+      state.drift = mergeFindings(state.drift || [], findings, 50)
+      for (const drift of findings) {
+        if (knownKeys.has(drift.key)) continue
+        addAuditEntry(state, {
+          event: 'drift.detected',
+          status: 'detected',
+          driftKind: drift.kind,
+          severity: drift.severity,
+          title: clipText(drift.title, AUDIT_TITLE_MAX),
+          toolName: drift.toolName || clipText(event.data?.name, 80),
+          timestamp: now,
+        })
+      }
+      saveState(state)
       return
     }
     if (event.type === 'user/message' && event.surfaceOp !== 'replace') {
@@ -1065,6 +1147,8 @@ export function apply(ctx, rawConfig = {}) {
           userModified: false,
           status: 'detected',
         }))
+        state.graph = null
+        state.drift = []
         addAuditEntry(state, {
           event: 'decisions.reset',
           status: 'reset',

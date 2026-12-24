@@ -453,6 +453,9 @@ test('workspace decision policy annotates decisions and writes policy audit', as
     assert.ok(['allow', 'remind', 'require_approval', 'block'].includes(payload.state.decisions[0].intervention?.action))
     assert.equal(payload.state.policy.policyId, 'project-rules')
     assert.ok(payload.state.audit.some(entry => entry.event === 'policy.evaluated' && entry.status === 'block'))
+    assert.ok(payload.state.graph.nodes.some(node => node.type === 'decision'))
+    assert.ok(payload.state.graphSummary.edges >= 1)
+    assert.ok(payload.state.drift.some(item => item.kind === 'policy_violation'))
   } finally {
     for (const dispose of harness.cleanups) dispose()
     fs.rmSync(dir, { recursive: true, force: true })
@@ -511,6 +514,7 @@ test('tools/pre-execute gate denies prohibited tools and asks for new dependenci
     '',
   ].join('\n'), 'utf8')
   const harness = makeHarness(dir, [])
+  harness.session.header = { cwd: workspace }
   try {
     const listeners = [...(harness.listeners.get('tools/pre-execute') || [])]
     assert.equal(listeners.length, 1)
@@ -533,6 +537,13 @@ test('tools/pre-execute gate denies prohibited tools and asks for new dependenci
     const events = payload.state.audit.map(entry => entry.event)
     assert.ok(events.includes('gate.blocked'))
     assert.ok(events.includes('gate.approval_requested'))
+    harness.emit({
+      seq: 10, type: 'tool/call',
+      data: { turn: 1, step: 1, callId: 'c1', name: 'bash', arguments: JSON.stringify({ command: 'rm -rf ./build' }) },
+    })
+    const after = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.ok(after.state.drift.some(item => item.kind === 'prohibited_tool_call'))
+    assert.ok(after.state.audit.some(entry => entry.event === 'drift.detected'))
   } finally {
     for (const dispose of harness.cleanups) dispose()
     fs.rmSync(dir, { recursive: true, force: true })

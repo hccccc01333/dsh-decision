@@ -39,6 +39,8 @@ export function emptySession(sessionId) {
     audit: [],
     pendingRevision: null,
     preview: null,
+    graph: null,
+    drift: [],
     usage: {
       calls: 0,
       inputTokens: 0,
@@ -64,6 +66,7 @@ export class DecisionStore {
     this.dir = resolveStateDir(config)
     this.settingsFile = path.join(this.dir, 'settings.json')
     this.preferencesFile = path.join(this.dir, 'preferences.json')
+    this.memoryFile = path.join(this.dir, 'memory.json')
     this.sessionsDir = path.join(this.dir, 'sessions')
     this.settings = normalizeSettings({
       ...(readJson(this.settingsFile, {})),
@@ -104,6 +107,7 @@ export class DecisionStore {
       decisions: Array.isArray(value.decisions) ? value.decisions.map(withJustification) : [],
       history: Array.isArray(value.history) ? value.history.map(withJustification) : [],
       revisionHistory: Array.isArray(value.revisionHistory) ? value.revisionHistory : [],
+      drift: Array.isArray(value.drift) ? value.drift : [],
       audit: Array.isArray(value.audit)
         ? value.audit.filter(entry => entry && typeof entry === 'object').slice(-AUDIT_LIMIT)
         : [],
@@ -131,5 +135,16 @@ export class DecisionStore {
   savePreferences(preferences) {
     writeJsonAtomic(this.preferencesFile, preferences)
     return preferences
+  }
+
+  loadMemory() {
+    const value = readJson(this.memoryFile, [])
+    return Array.isArray(value) ? value : []
+  }
+
+  saveMemory(memory) {
+    const next = Array.isArray(memory) ? memory : []
+    writeJsonAtomic(this.memoryFile, next)
+    return next
   }
 }

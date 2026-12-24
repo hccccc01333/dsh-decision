@@ -5,7 +5,7 @@
 - 项目页：https://hccccc01333.github.io/dsh-decision/
 - 仓库：https://github.com/hccccc01333/dsh-decision
 - 中文 README：https://github.com/hccccc01333/dsh-decision/blob/main/README.zh.md
-- Release：https://github.com/hccccc01333/dsh-decision/releases/tag/v1.5.0
+- Release：https://github.com/hccccc01333/dsh-decision/releases/tag/v2.0.0
 - DSH 插件索引：https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 
 ## 一句话
@@ -22,7 +22,7 @@ DSH Decision 会监听真实会话，从 AI 的可见输出里提取「它替你
 
 默认不抢焦点：高优先级决策出现时先在右下角弹一张提醒卡，想比较和批量修改再打开侧栏。
 
-- 测试 138/138
+- 测试 144/144
 - 真实模型评估：5 候选 / 4 通过证据
 - DSH 0.3.0-rc.2，MIT
 
@@ -61,7 +61,7 @@ It extracts implicit decisions from visible assistant output and plans, requires
 
 - Reminder-first UI (`shell.overlay`) + sidebar for deeper edits
 - First-run choice: sidebar only / reminder / both
-- 138/138 tests; real-model extraction 5 candidates, 4 accepted
+- 144/144 tests; real-model extraction 5 candidates, 4 accepted
 - No transcript copy, no project source copy, no credential storage
 - MIT, DSH 0.3.0-rc.2
 
@@ -90,7 +90,7 @@ Code, screenshots, and install instructions: https://github.com/hccccc01333/dsh-
 
 - [x] 公开仓库、MIT LICENSE、README 中英文
 - [x] 真实 DSH 截图（隔离演示环境，无个人信息）
-- [x] v1.5.0 Release 与 tarball
+- [x] v2.0.0 Release 与 tarball
 - [x] DSH 自定义插件索引与固定 Git 提交
 - [x] GitHub Pages 项目页
 - [x] GitHub topics / homepage 配置

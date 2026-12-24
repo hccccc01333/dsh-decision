@@ -106,6 +106,12 @@ window.__ModuleLoader__.load({
       .ddp-preview-options{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
       .ddp-preview-option{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--dsh-surface-subtle,rgba(128,128,128,.1));color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 70%,transparent))}
       .ddp-preview-option.default{color:var(--dsh-text-primary,inherit);background:var(--dsh-surface-subtle,rgba(128,128,128,.18));font-weight:600}
+      .ddp-drift{margin:0 0 12px;padding:9px 10px;border:1px solid rgba(229,83,83,.35);border-radius:11px;background:rgba(229,83,83,.05)}
+      .ddp-drift-title{font-size:12px;font-weight:650;color:#d94b4b;margin-bottom:5px}
+      .ddp-drift-item{font-size:11px;padding:4px 0;border-top:1px solid rgba(229,83,83,.15)}
+      .ddp-drift-item strong{font-size:11px}
+      .ddp-drift-item span{color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 65%,transparent))}
+      .ddp-graph-summary{margin:0 0 10px;font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent))}
       .ddp-options{display:flex;flex-direction:column;gap:4px}
       .ddp-option{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;appearance:none;border:1px solid transparent;background:transparent;color:inherit;padding:7px 8px;border-radius:8px;cursor:pointer;font:inherit}
       .ddp-option:hover{background:var(--dsh-surface-subtle,rgba(128,128,128,.09))}
@@ -814,6 +820,8 @@ window.__ModuleLoader__.load({
       const personalization = payload?.state?.personalization
       const preview = payload?.state?.preview
       const previewDecisions = Array.isArray(preview?.decisions) ? preview.decisions : []
+      const graphSummary = payload?.state?.graphSummary
+      const driftFindings = Array.isArray(payload?.state?.drift) ? payload.state.drift : []
       const statusText = status === 'analyzing'
         ? (analysis?.source === 'plan' ? '正在分析可见计划…' : analysis?.source === 'stream' ? '正在增量分析回答…' : '正在发现隐性决策…')
         : status === 'applying' || status === 'applied'
@@ -854,6 +862,13 @@ window.__ModuleLoader__.load({
                 key: option.id,
                 className: `ddp-preview-option${option.isDefault ? ' default' : ''}`,
               }, option.isDefault ? `${option.label} · 默认` : option.label)))))) : null,
+        driftFindings.length > 0 ? h('section', { className: 'ddp-drift' },
+          h('div', { className: 'ddp-drift-title' }, `决策漂移 · ${driftFindings.length} 项`),
+          ...driftFindings.slice(-5).map(item => h('div', { key: item.key || item.id, className: 'ddp-drift-item' },
+            h('strong', null, item.title),
+            item.detail ? h('span', null, ` — ${item.detail}`) : null))) : null,
+        graphSummary && graphSummary.decisionNodes > 0 ? h('div', { className: 'ddp-graph-summary' },
+          `决策依赖图：${graphSummary.decisionNodes} 个决策节点 · ${graphSummary.edges} 条边 · ${graphSummary.conflicts} 个冲突`) : null,
         error ? h('p', { className: 'ddp-error' }, error) : null,
         notice ? h('p', { className: 'ddp-notice' }, notice) : null,
         settingsOpen ? h(Settings, { settings: payload?.settings || {}, onSave: saveSettings, onClose: () => setSettingsOpen(false), saving: savingSettings }) : null,

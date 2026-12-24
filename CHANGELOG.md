@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.0 — 2026-12-24
+
+### Added
+
+- Decision Graph: deterministic plugin-owned graph with goal, decision, constraint nodes; explicit/inferred `depends_on` edges; constraint edges; same-category conflict detection; `impactScope()` and `localReplan()`.
+- Decision Drift: deterministic checks for policy-prohibited decisions, approval-required decisions, cost/public-API constraint violations, changed confirmed choices, prohibited/approval tool calls, and tool paths escaping the workspace. Findings are deduped/capped in `state.drift` and audited as `drift.detected`.
+- Decision Memory: verified user choices are promoted to `memory.json` with workspace scope, dedupe, 500-entry cap, and `memoryForWorkspace()` retrieval; only verified choices enter memory.
+- Host integration: `state.graph`, `state.graphSummary`, `state.drift` exposed by `/session`; sidebar shows drift banner and graph summary; `/reset` clears graph/drift.
+- New tests for graph, drift, memory and host integration; full suite 144/144.
+
+### Notes
+
+- Graph edges are explicitly marked `explicit` or `inferred`; they are plugin-owned inference, not host facts.
+- Local replanning is a deterministic affected-node review list; it never executes tools or edits files. Semantic rewriting and file-level rollback remain future work.
+
 ## 1.5.0 — 2026-12-24
 
 ### Added

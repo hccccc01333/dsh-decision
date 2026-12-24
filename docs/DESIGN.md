@@ -86,7 +86,14 @@ agent/assistant-stream(start → text-delta chunks → end)
 - `previewEnabled` 默认关闭。开启后，用户消息事件在 Agent 回答前触发一次 `preview` 模型调用；`src/host/preview.js` 解析 2–6 个预判决策（无 `evidenceQuote`，明确标注为推断），存入 `state.preview` 并在侧栏显示。预判调用计入同一费用/Token 预算，并写 `preview.created` 审计。
 - `src/host/intervention.js` 实现 `U = P_m × L_m - C_i - C_d`。每个决策附加 `intervention = { utility, action, threshold, components }`；`policyAction` 为 `block` / `require_approval` 时保留强制语义，否则按阈值决定是否 `remind`。
 - 侧栏设置新增 `previewEnabled`、`interruptionCost`（默认 20）、`confirmationDelayCost`（默认 5）、`interventionThreshold`（默认 0）。提醒候选优先选择 `block` / `require_approval`，并抑制低效用提醒。
-- 限制：Preview 是模型推断，不是已发生事实；它不替代证据校验。v2.0 的 Decision Drift / Graph 仍未实现。
+- 限制：Preview 是模型推断，不是已发生事实；它不替代证据校验。
+
+## 决策拓扑与漂移（2.0）
+
+- `src/host/graph.js` 构建插件自有图：`goal`、`decision`、`constraint` 节点；显式 `dependsOn` 与选项文本提及形成 `depends_on` 边，策略形成 `constrains` 边；同类不同选择的决策形成 `conflicts_with` 冲突。边带 `confidence: explicit | inferred`，不冒充宿主事实。`impactScope()` 返回传递依赖，`localReplan()` 生成受影响复核清单，不执行工具、不改文件。
+- `src/host/drift.js` 做确定性漂移检查：禁止/需确认决策、成本与公共 API 约束、已确认选择变化、被禁止或需确认的工具调用、工作区外路径。工具原始参数不落盘；`state.drift` 以 `key` 去重并保留最近 50 条，产生 `drift.detected` 审计。
+- `src/host/memory.js` 只把 `status=verified` 的用户选择提升为结构化记忆，按 workspace 作用域去重，保存到 `memory.json`（上限 500）；`memoryForWorkspace()` 提供检索。
+- 侧栏显示漂移横幅与图摘要；`/session` 暴露 `graph / graphSummary / drift`；`/reset` 清空 graph 与 drift。语义重写、自动重规划执行、文件级回滚仍未实现。
 
 ## 评分
 

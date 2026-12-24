@@ -1,24 +1,25 @@
-# DSH Decision 1.5.0 — Release Notes
+# DSH Decision 2.0.0 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-1.5.0.tgz`
+- Tarball: `release/dsh-decision-2.0.0.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 1.5.0
+## What's new in 2.0.0
 
-- Decision Preview: opt-in `previewEnabled` predicts likely decisions before the assistant answers; results are stored in `state.preview` and shown as inferred cards in the sidebar.
-- Adaptive Intervention: `evaluateIntervention` computes `U = P_m * L_m - C_i - C_d`; reminders prefer policy-required decisions and suppress low-utility interruptions.
+- Decision Graph: goal/decision/constraint nodes, explicit and inferred dependency edges, conflict detection, impact scope and local replan review lists.
+- Decision Drift: deterministic findings for policy/constraint violations, changed confirmed choices, prohibited/approval tool calls and workspace path escapes.
+- Decision Memory: verified user choices saved to `memory.json` with workspace scope, dedupe and retrieval.
 - Decision Gate from 1.4.1: real `tools/pre-execute` enforcement (`deny` for prohibited rules, `ask` for require_approval).
-- Decision policy contract, hard cost/token budgets, persistent audit trail, evidence navigation and deterministic decision benchmark.
+- Decision Preview, Adaptive Intervention, policy contract, hard budgets, audit trail and deterministic benchmark remain included.
 
 ## Install
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-1.5.0.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.0.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -42,7 +43,7 @@ profile it created.
 
 ## Test evidence
 
-- `node --test test/*.test.mjs`: 138 tests, 138 pass, 0 fail.
+- `node --test test/*.test.mjs`: 144 tests, 144 pass, 0 fail.
 - `test/scenarios.test.mjs`: 60 fixed regression scenarios.
 - Real model baseline: opendesign-go `deepseek-v4-flash` — 1.1 extraction
   5 candidates/4 accepted/1 evidence rejected; 1.2 quality report keeps the

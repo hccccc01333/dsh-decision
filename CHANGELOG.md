@@ -8,6 +8,7 @@
 - Correlation now requires argument-keyword evidence (category-only matches no longer attach unrelated cards), records `strength/score`, and supports scoped package tokens.
 - New `checkpointCategories` setting (default: new_dependency/delete_existing_files/expose_credentials/architecture_change) can add write_files/edit_files/modify_files checkpoints.
 - Added `tools/verify-host-matrix.mjs` + `pnpm check:host-matrix`; verified required host API markers exist in npm-published DSH `0.3.0-rc.2` through `0.3.0-rc.5`; documented in `docs/HOST-COMPATIBILITY.md`.
+- Verification now uses tool evidence: captures tool/call + tool/result (success/failure + fs diff paths), records `decision.verificationEvidence`, and refuses to mark `verified` when the answer claims fulfillment but only failed tools ran. Audit records verification basis/tool counts/path count.
 - `package.json` description/keywords updated to requirements-discovery positioning.
 - `docs/ROADMAP.md` updated through V2.12; added `docs/KNOWN-ISSUES.md` tracking all P0/P1/P2 issues with status and limitations.
 - README/REALTIME/workflow SVG timeout copy updated to 30 seconds.

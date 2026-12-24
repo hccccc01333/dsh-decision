@@ -1412,3 +1412,77 @@ test('sidebar freshness: old choices hide when next turn starts and clear after 
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('verification uses tool evidence and refuses verified claim when only failed tools ran', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const replies = [firstReply, '{}', '{}']
+  const harness = makeHarness(dir, replies)
+  try {
+    harness.emit({ seq: 1, type: 'turn/start', data: { turn: 1 } })
+    harness.emit({
+      seq: 2, type: 'user/message', surfaceOp: 'append',
+      data: { role: 'user', content: [{ type: 'text', text: '帮我做一个个人记账 APP。' }], source: { kind: 'user' } },
+    })
+    harness.emit({
+      seq: 3, type: 'assistant/message', surfaceOp: 'append',
+      data: { turn: 1, step: 1, message: { id: 'a1', role: 'assistant', content: [{ type: 'text', text: '我会使用 React，数据先放云端数据库。' }] } },
+    })
+    harness.emit({ seq: 4, type: 'turn/end', data: { turn: 1, reason: { kind: 'done' } } })
+    await wait()
+    let payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    const decision = payload.state.decisions[0]
+    assert.ok(decision)
+    const reply2 = JSON.stringify({ decisions: [], verifications: [{ decisionId: decision.id, fulfilled: true, reason: '已改用 SQLite。' }] })
+    replies[1] = reply2
+    replies[2] = reply2
+    let applied = await (await harness.call('/apply', { body: { sessionId: 's1', selections: [{ decisionId: decision.id, optionIds: ['o2'] }] } })).json()
+    assert.equal(applied.ok, true)
+
+    // Next turn claims SQLite in prose, but the only tool call failed.
+    harness.emit({ seq: 5, type: 'turn/start', data: { turn: 2 } })
+    harness.emit({ seq: 6, type: 'tool/call', data: { turn: 2, step: 1, callId: 'c1', name: 'write_file', arguments: '{"path":"src/db.js"}' } })
+    harness.emit({ seq: 7, type: 'tool/result', data: { turn: 2, step: 1, message: { id: 't1', role: 'tool', toolCallId: 'c1', isError: true, content: [{ type: 'text', text: 'permission denied' }] }, error: { name: 'Error', code: 'EACCES', reason: 'permission denied' } } })
+    harness.emit({
+      seq: 8, type: 'assistant/message', surfaceOp: 'append',
+      data: { turn: 2, step: 1, message: { id: 'a2', role: 'assistant', content: [{ type: 'text', text: '已改用 SQLite 本地存储，并保留原有记账目标和导出功能。' }] } },
+    })
+    harness.emit({ seq: 9, type: 'turn/end', data: { turn: 2, reason: { kind: 'done' } } })
+    await wait(160)
+    payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    const failedDecision = payload.state.decisions.find(item => item.id === decision.id)
+    assert.equal(payload.state.pendingRevision, null)
+    assert.equal(payload.state.history.length, 0)
+    assert.equal(failedDecision.status, 'not_followed')
+    assert.equal(failedDecision.verificationEvidence.basis, 'visible_output+tools')
+    assert.equal(failedDecision.verificationEvidence.failedTools, 1)
+    assert.equal(failedDecision.verificationEvidence.successfulTools, 0)
+    assert.equal(failedDecision.verificationEvidence.toolCalls, 1)
+
+    // Retry: successful write with fs diff metadata is recorded as file-backed evidence.
+    applied = await (await harness.call('/apply', { body: { sessionId: 's1', selections: [{ decisionId: decision.id, optionIds: ['o2'] }] } })).json()
+    assert.equal(applied.ok, true)
+    harness.emit({ seq: 10, type: 'turn/start', data: { turn: 3 } })
+    harness.emit({ seq: 11, type: 'tool/call', data: { turn: 3, step: 1, callId: 'c2', name: 'write_file', arguments: '{"path":"src/db.js"}' } })
+    harness.emit({ seq: 12, type: 'tool/result', data: { turn: 3, step: 1, message: { id: 't2', role: 'tool', toolCallId: 'c2', isError: false, content: [{ type: 'text', text: 'written' }] }, meta: { diffs: [{ path: 'src/db.js' }] } } })
+    harness.emit({
+      seq: 13, type: 'assistant/message', surfaceOp: 'append',
+      data: { turn: 3, step: 1, message: { id: 'a3', role: 'assistant', content: [{ type: 'text', text: '已改用 SQLite 本地存储，并写入 src/db.js，同时保留原有记账目标。' }] } },
+    })
+    harness.emit({ seq: 14, type: 'turn/end', data: { turn: 3, reason: { kind: 'done' } } })
+    await wait(160)
+    payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    const verified = payload.state.history.at(-1)
+    assert.equal(payload.state.pendingRevision, null)
+    assert.equal(verified.status, 'verified')
+    assert.equal(verified.verificationEvidence.basis, 'visible_output+fs_diff')
+    assert.deepEqual(verified.verificationEvidence.changedPaths, ['src/db.js'])
+    assert.equal(verified.verificationEvidence.failedTools, 0)
+    assert.equal(verified.verificationEvidence.successfulTools, 1)
+    const verifiedAudit = payload.state.audit.filter(entry => entry.event === 'decision.verified').at(-1)
+    assert.equal(verifiedAudit.verificationBasis, 'visible_output+fs_diff')
+    assert.equal(verifiedAudit.changedPathsCount, 1)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

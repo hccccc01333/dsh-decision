@@ -268,6 +268,8 @@ export function apply(ctx, rawConfig = {}) {
         previewToken: 0,
         checkpoints: new Map(),
         analysisPromise: null,
+        toolCalls: new Map(),
+        toolResults: [],
       }
       runtimes.set(sessionId, runtime)
     }
@@ -304,15 +306,42 @@ export function apply(ctx, rawConfig = {}) {
     }
   }
 
-  const markVerified = (state, verifications) => {
+  const markVerified = (state, verifications, toolEvidence = null) => {
     if (!state.pendingRevision || !Array.isArray(verifications)) return
     const pendingIds = new Set((state.pendingRevision.changes || []).map(change => change.decisionId))
+    const toolResults = Array.isArray(toolEvidence?.toolResults) ? toolEvidence.toolResults : []
+    const failedTools = toolResults.filter(item => item && item.ok === false)
+    const successfulTools = toolResults.filter(item => item && item.ok !== false)
+    const changedPaths = [...new Set(toolResults.flatMap(item => Array.isArray(item?.changedPaths) ? item.changedPaths : []))]
+      .filter(value => typeof value === 'string' && value)
+      .slice(0, 20)
+    const evidence = {
+      basis: changedPaths.length > 0 ? 'visible_output+fs_diff' : toolResults.length > 0 ? 'visible_output+tools' : 'visible_output_only',
+      toolCalls: toolResults.length,
+      successfulTools: successfulTools.length,
+      failedTools: failedTools.length,
+      changedPaths,
+    }
     for (const decision of [...state.decisions]) {
       if (!pendingIds.has(decision.id)) continue
       const verification = verifications.find(item => item.decisionId === decision.id)
       if (!verification) continue
       decision.updatedAt = Date.now()
-      if (verification.fulfilled === true) {
+      decision.verificationEvidence = evidence
+      if (verification.fulfilled === true && failedTools.length > 0 && successfulTools.length === 0) {
+        decision.status = 'not_followed'
+        decision.verificationReason = `${String(verification.reason ?? '')}（本轮只有失败的工具调用，不能仅凭回答文字视为已落实）`
+        addAuditEntry(state, {
+          event: 'decision.not_followed',
+          status: 'not_followed',
+          decisionId: decision.id,
+          title: clipText(decision.title, AUDIT_TITLE_MAX),
+          reason: clipText(decision.verificationReason, AUDIT_REASON_MAX),
+          verificationBasis: evidence.basis,
+          failedTools: evidence.failedTools,
+          timestamp: decision.updatedAt,
+        })
+      } else if (verification.fulfilled === true) {
         decision.status = 'verified'
         decision.verificationReason = String(verification.reason ?? '')
         state.history.push(decision)
@@ -323,6 +352,10 @@ export function apply(ctx, rawConfig = {}) {
           decisionId: decision.id,
           title: clipText(decision.title, AUDIT_TITLE_MAX),
           reason: clipText(verification.reason, AUDIT_REASON_MAX),
+          verificationBasis: evidence.basis,
+          toolCalls: evidence.toolCalls,
+          failedTools: evidence.failedTools,
+          changedPathsCount: evidence.changedPaths.length,
           timestamp: decision.updatedAt,
         })
       } else if (verification.fulfilled === false) {
@@ -374,6 +407,10 @@ export function apply(ctx, rawConfig = {}) {
       agentOutput: merged.agentOutput,
       provisional: false,
       source: 'completion',
+      toolEvidence: {
+        toolCalls: [...(runtime.toolCalls?.values?.() || [])].map(item => ({ callId: item.callId, name: item.name })),
+        toolResults: Array.isArray(runtime.toolResults) ? runtime.toolResults : [],
+      },
     }
   }
 
@@ -621,7 +658,7 @@ export function apply(ctx, rawConfig = {}) {
           })
         }
       }
-      if (!provisional && !data.planOnly) markVerified(state, result.verifications)
+      if (!provisional && !data.planOnly) markVerified(state, result.verifications, data.toolEvidence)
       if (!provisional && !data.planOnly) {
         const driftFindings = findDecisionDrift({
           decisions: state.decisions,
@@ -972,6 +1009,8 @@ export function apply(ctx, rawConfig = {}) {
       runtime.latestMessageId = ''
       runtime.latestSeq = event.seq
       runtime.callsThisTurn = 0
+      runtime.toolCalls = new Map()
+      runtime.toolResults = []
       runtime.requested = false
       runtime.manual = false
       runtime.queuedSnapshot = null
@@ -997,6 +1036,16 @@ export function apply(ctx, rawConfig = {}) {
       return
     }
     if (event.type === 'tool/call') {
+      const callId = String(event.data?.callId || '')
+      if (callId) {
+        runtime.toolCalls.set(callId, {
+          callId,
+          name: String(event.data?.name || ''),
+          arguments: String(event.data?.arguments || ''),
+          turn: event.data?.turn,
+          step: event.data?.step,
+        })
+      }
       const workspaceDir = session?.header?.cwd || ''
       if (!workspaceDir || !store.settings.enabled) return
       let policyInfo
@@ -1030,6 +1079,28 @@ export function apply(ctx, rawConfig = {}) {
         })
       }
       saveState(state)
+      return
+    }
+    if (event.type === 'tool/result') {
+      const message = event.data?.message
+      const callId = String(message?.toolCallId || '')
+      const meta = event.data?.meta
+      const changedPaths = []
+      if (meta && typeof meta === 'object') {
+        if (Array.isArray(meta.diffs)) {
+          for (const diff of meta.diffs) {
+            if (diff && typeof diff.path === 'string' && diff.path) changedPaths.push(diff.path)
+          }
+        }
+        if (typeof meta.path === 'string' && meta.path) changedPaths.push(meta.path)
+      }
+      runtime.toolResults.push({
+        callId,
+        name: runtime.toolCalls.get(callId)?.name || '',
+        ok: message?.isError !== true && !event.data?.error,
+        error: event.data?.error?.reason || event.data?.error?.code || '',
+        changedPaths: [...new Set(changedPaths)].slice(0, 20),
+      })
       return
     }
     if (event.type === 'user/message' && event.surfaceOp !== 'replace') {

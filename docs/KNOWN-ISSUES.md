@@ -11,7 +11,7 @@
 | P1 | 发送前预测存在偏差 | accepted limitation | Preflight 是发送前主动点击的推断，不是事实，也不保证 Agent 最终采用；UI/README 均标注 predicted。 |
 | P1 | 实时干预覆盖有限 | mitigated | 新增 `checkpointCategories` 配置（默认仍是四类高风险工具）；可按需加入 `write_files` / `edit_files` / `modify_files`，让文件写入也在执行前确认。仍不把普通设计决策全部门控化；语义型设计选择继续由 Review/工作模式处理。 |
 | P1 | 事后决策仍然慢一拍 | accepted limitation | 已展示的上一轮回答与已完成工具动作不能通过卡片撤销；修改经 `Agent.followup()` 只影响下一轮。需要真正事中控制时用 Realtime Checkpoint 或规则门控。 |
-| P1 | 结果核验不够充分 | open | 目前 only 后续可见输出判定 fulfilled；不能证明实际文件/代码正确。后续需要接入文件状态或测试结果证据（不能仅靠模型自述）。 |
+| P1 | 结果核验不够充分 | mitigated | 核验现在结合本轮工具执行证据：记录 `verificationEvidence:{basis, toolCalls, successfulTools, failedTools, changedPaths}`；若回答声称已修改但本轮只有失败的工具调用，改判 `not_followed`；成功的文件工具若带 `meta.diffs[].path`，标记 `visible_output+fs_diff` 并保留修改路径。仍不能证明文件内容语义或测试全通过（无工具的文档类任务仍只依据可见回答；未跑测试）。 |
 | P1 | 语义任务分类可能误判 | mitigated | 任务意图由观察器/预检模型同一次调用语义判断，极端混合请求按段拆分；启发式回退与确定性过滤只能减少误判，不能消除。`workMode` 可手动覆盖。 |
 | P1 | 实际使用收益尚未验证 | open | 尚无需求发现率、返工减少率、干预成功率、额外 Token 成本的真实对照数据；本地 study harness 未招募真人。 |
 | P2 | DSH 跨版本兼容性不足 | mitigated | 新增 `tools/verify-host-matrix.mjs` / `pnpm check:host-matrix`：从 npm 下载并检查 `0.3.0-rc.2`–`0.3.0-rc.5` 的 agent/tools/llm/session 包，所需 API 标记全部存在，矩阵写入 `docs/HOST-COMPATIBILITY.md`。这是静态契约检查，不等于各版本真实模型桌面 E2E；运行时行为仍需后续版本矩阵测试。 |

@@ -22,6 +22,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   realtimeCheckpoint: true,
   checkpointWaitMs: 1500,
   checkpointTimeoutAction: 'ask',
+  workMode: 'auto',
+  exploreMaxVisible: 8,
+  executeMaxVisible: 1,
   interruptionCost: 20,
   confirmationDelayCost: 5,
   interventionThreshold: 0,
@@ -84,6 +87,11 @@ export function normalizeSettings(input, fallback = DEFAULT_SETTINGS) {
     checkpointTimeoutAction: ['ask', 'allow', 'deny'].includes(raw.checkpointTimeoutAction)
       ? raw.checkpointTimeoutAction
       : (['ask', 'allow', 'deny'].includes(fallback.checkpointTimeoutAction) ? fallback.checkpointTimeoutAction : 'ask'),
+    workMode: ['auto', 'explore', 'execute'].includes(raw.workMode)
+      ? raw.workMode
+      : (['auto', 'explore', 'execute'].includes(fallback.workMode) ? fallback.workMode : 'auto'),
+    exploreMaxVisible: pickInteger(raw.exploreMaxVisible, fallback.exploreMaxVisible ?? 8, 1, 12),
+    executeMaxVisible: pickInteger(raw.executeMaxVisible, fallback.executeMaxVisible ?? 1, 1, 6),
     interruptionCost: pickNumber(raw.interruptionCost, fallback.interruptionCost ?? 20, 0, 100),
     confirmationDelayCost: pickNumber(raw.confirmationDelayCost, fallback.confirmationDelayCost ?? 5, 0, 100),
     interventionThreshold: pickNumber(raw.interventionThreshold, fallback.interventionThreshold ?? 0, -100, 100),
@@ -116,6 +124,9 @@ export const SETTINGS_ALLOWLIST = new Set([
   'realtimeCheckpoint',
   'checkpointWaitMs',
   'checkpointTimeoutAction',
+  'workMode',
+  'exploreMaxVisible',
+  'executeMaxVisible',
   'interruptionCost',
   'confirmationDelayCost',
   'interventionThreshold',

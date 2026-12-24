@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "name": "@rainfun/dsh-decision",
-  "version": "2.8.0",
-  "commit": "9b9e275d973bfb04feafc2306814b7e0aff1b179",
+  "version": "2.9.0",
+  "commit": "761a431960cc2318adff587d5102576268180de3",
   "dshVersionRange": "^0.3.0-rc.2",
-  "createdAt": "2026-12-24T08:48:41.103Z",
-  "tarball": "dsh-decision-2.8.0.tgz",
-  "sha256": "bfd571d87dbb3ec5ec4fae2a47983fc116feff2e00dda8b08e2b177a298bf4af",
-  "sizeBytes": 352637,
+  "createdAt": "2026-12-24T08:52:45.856Z",
+  "tarball": "dsh-decision-2.9.0.tgz",
+  "sha256": "6f2335f174f47283370d00648de0e7aa5e2d23c5d43539d595cef8b4d8a5a8c6",
+  "sizeBytes": 357109,
   "files": [
     "package/AGENTS.md",
     "package/CHANGELOG.md",
@@ -24,6 +24,7 @@
     "package/docs/HOST-INVESTIGATION.md",
     "package/docs/REALTIME-INTERVENTION.md",
     "package/docs/RELEASE.md",
+    "package/docs/REQUIREMENTS-DISCOVERY.md",
     "package/docs/ROADMAP.md",
     "package/docs/USER-STUDY.md",
     "package/docs/assets/dsh-decision-panel.png",
@@ -60,6 +61,7 @@
     "package/src/host/store.js",
     "package/src/host/stream.js",
     "package/src/host/validate.js",
+    "package/src/host/workphase.js",
     "package/test/audit.test.mjs",
     "package/test/benchmark.test.mjs",
     "package/test/brief.test.mjs",
@@ -93,7 +95,8 @@
     "package/test/store.test.mjs",
     "package/test/stream.test.mjs",
     "package/test/study.test.mjs",
-    "package/test/validate.test.mjs"
+    "package/test/validate.test.mjs",
+    "package/test/workphase.test.mjs"
   ],
   "build": {
     "method": "pnpm-pack",

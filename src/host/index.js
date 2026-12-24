@@ -91,6 +91,7 @@ function publicState(state, settings, preferences) {
   const policy = stagePolicy(stage, settings, {
     decisions: state.decisions,
     pendingRevision: state.pendingRevision,
+    userRequest: state.lastUserRequest || '',
   })
   return {
     sessionId: state.sessionId,
@@ -495,6 +496,8 @@ export function apply(ctx, rawConfig = {}) {
       const stageInfo = stagePolicy(stage, store.settings, {
         decisions: state.decisions,
         pendingRevision: state.pendingRevision,
+        userRequest,
+        agentOutput: output,
       })
       const history = historyBefore(
         session,
@@ -713,6 +716,7 @@ export function apply(ctx, rawConfig = {}) {
       const stageInfo = stagePolicy(stage, store.settings, {
         decisions: state.decisions,
         pendingRevision: state.pendingRevision,
+        userRequest,
       })
       const response = await callObserverModel({
         llm: ctx.llm,

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.9.0 — 2026-12-24
+
+### Changed — 需求发现优先的工作阶段策略
+
+- Added `src/host/workphase.js`: heuristic `explore / execute / neutral` work-phase classification from user request + visible output (plugin inference, not host fact).
+- Added `workMode` setting (`auto` default / `explore` / `execute`), `exploreMaxVisible` (8), `executeMaxVisible` (1); settings UI exposes work mode and checkpoint wait.
+- `stagePolicy` now:
+  - exploration: surfaces up to 8 choices with guidance for target users, business model, core value, product form, scope, positioning and differentiation;
+  - execution: reduces ordinary cards to 1 and only keeps blocking/high-impact/irreversible decisions;
+  - neutral: keeps previous stage behavior.
+- Added `docs/REQUIREMENTS-DISCOVERY.md` with the positioning insight, audience analysis (explicitly non-empirical), and stage-based behavior table.
+- Tests 163/163.
+
 ## 2.8.0 — 2026-12-24
 
 ### Added — 基础实时决策检查点（v2.8 第一版）

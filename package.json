@@ -54,6 +54,7 @@
     "test": "node --test test/*.test.mjs",
     "test:scenarios": "node --test test/scenarios.test.mjs",
     "check:host-matrix": "node tools/verify-host-matrix.mjs",
+    "metrics:local": "node tools/local-metrics.mjs",
     "build:release": "node tools/release/build-release.mjs",
     "verify:release": "node tools/release/verify-release.mjs",
     "smoke:release": "node tools/release-smoke.mjs",

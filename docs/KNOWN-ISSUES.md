@@ -13,7 +13,7 @@
 | P1 | 事后决策仍然慢一拍 | accepted limitation | 已展示的上一轮回答与已完成工具动作不能通过卡片撤销；修改经 `Agent.followup()` 只影响下一轮。需要真正事中控制时用 Realtime Checkpoint 或规则门控。 |
 | P1 | 结果核验不够充分 | mitigated | 核验现在结合本轮工具执行证据：记录 `verificationEvidence:{basis, toolCalls, successfulTools, failedTools, changedPaths}`；若回答声称已修改但本轮只有失败的工具调用，改判 `not_followed`；成功的文件工具若带 `meta.diffs[].path`，标记 `visible_output+fs_diff` 并保留修改路径。仍不能证明文件内容语义或测试全通过（无工具的文档类任务仍只依据可见回答；未跑测试）。 |
 | P1 | 语义任务分类可能误判 | mitigated | 任务意图由观察器/预检模型同一次调用语义判断，极端混合请求按段拆分；启发式回退与确定性过滤只能减少误判，不能消除。`workMode` 可手动覆盖。 |
-| P1 | 实际使用收益尚未验证 | open | 尚无需求发现率、返工减少率、干预成功率、额外 Token 成本的真实对照数据；本地 study harness 未招募真人。 |
+| P1 | 实际使用收益尚未验证 | mitigated / partial | 新增 `tools/local-metrics.mjs`（`pnpm metrics:local`）本地统计：分析回答数、检测决策数、修订提交/核验率、checkpoint 选择与超时、preflight 次数、observer tokens/估算成本。首次本地基线（22 sessions / 85 answers / 120 decisions / 112 checkpoints / 109 timeouts old default）直接验证了 1500ms 超时问题；见 `docs/METRICS.md`。仍无对照实验证明返工减少/需求发现提升，本地 study 未招募真人。 |
 | P2 | DSH 跨版本兼容性不足 | mitigated | 新增 `tools/verify-host-matrix.mjs` / `pnpm check:host-matrix`：从 npm 下载并检查 `0.3.0-rc.2`–`0.3.0-rc.5` 的 agent/tools/llm/session 包，所需 API 标记全部存在，矩阵写入 `docs/HOST-COMPATIBILITY.md`。这是静态契约检查，不等于各版本真实模型桌面 E2E；运行时行为仍需后续版本矩阵测试。 |
 | P2 | 历史模块可能存在冗余 | accepted / planned removal | 记忆后端、routes、自动提升逻辑仅为兼容保留；主界面已移除，`memoryInjection` 默认 false，不再作为卖点。计划在后续大版本移除。 |
 | P2 | 产品定位不统一 | fixed (unreleased) | `package.json` description 与 keywords 已改为需求发现 / 预检 / 回答后回看 / 下一轮修改；GitHub repo description 同步更新。 |

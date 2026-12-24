@@ -353,6 +353,7 @@ node tools/study/analyze-study.mjs
 - [需求发现定位与工作阶段策略](docs/REQUIREMENTS-DISCOVERY.md)
 - [问题清单与处置状态](docs/KNOWN-ISSUES.md)
 - [DSH 宿主兼容矩阵](docs/HOST-COMPATIBILITY.md)
+- [本地产品指标](docs/METRICS.md)
 - [决策契约](docs/DECISION-POLICY.md)
 - [决策基准](docs/BENCHMARK.md)
 - [用户研究](docs/USER-STUDY.md)

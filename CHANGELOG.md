@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 — 2026-12-24
+
+### Added
+
+- Interactive graph tab: click a node to highlight downstream dependency impact and dim unrelated nodes; selected-node detail panel with "focus decision card" jump.
+- Audit timeline filters: 全部 / 门控 / 漂移 / 修订 / 预算 / 策略; drift findings listed alongside events; export current session audit as JSON or Markdown.
+- Policy templates in strategy editor: 安全编码代理 / 只读审计 / 研究型代理 / 高自主低打扰 / 严格审批模式.
+
 ## 2.2.0 — 2026-12-24
 
 ### Added

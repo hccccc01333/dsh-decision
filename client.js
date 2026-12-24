@@ -716,6 +716,8 @@ window.__ModuleLoader__.load({
       const [policyErr, setPolicyErr] = useState('')
       const [memory, setMemory] = useState([])
       const [memoryBusy, setMemoryBusy] = useState(false)
+      const [selectedGraphNode, setSelectedGraphNode] = useState('')
+      const [auditFilter, setAuditFilter] = useState('all')
       const dirtyRef = useRef(new Set())
       const aliveRef = useRef(true)
 
@@ -765,6 +767,8 @@ window.__ModuleLoader__.load({
         setPolicyMsg('')
         setPolicyErr('')
         setMemory([])
+        setSelectedGraphNode('')
+        setAuditFilter('all')
         setError('')
         setNotice('')
         refresh(false)
@@ -792,6 +796,29 @@ window.__ModuleLoader__.load({
     max_extra_cost_usd: 0.5
     preserve_public_api: true
 `
+
+      const POLICY_TEMPLATES = [
+        {
+          id: 'safe-coding', label: '安全编码代理',
+          text: `decision_policy:\n  id: safe-coding\n  scope: current_project\n  autonomous:\n    - variable_naming\n    - code_formatting\n    - test_naming\n  require_approval:\n    - new_dependency\n    - architecture_change\n    - schema_change\n  prohibited:\n    - delete_existing_files\n    - expose_credentials\n  constraints:\n    max_extra_cost_usd: 0.5\n    preserve_public_api: true\n`,
+        },
+        {
+          id: 'readonly-audit', label: '只读审计',
+          text: `decision_policy:\n  id: readonly-audit\n  scope: current_project\n  prohibited:\n    - delete_existing_files\n    - write_files\n    - edit_files\n    - new_dependency\n    - expose_credentials\n  remind:\n    - architecture_change\n`,
+        },
+        {
+          id: 'research', label: '研究型代理',
+          text: `decision_policy:\n  id: research-agent\n  scope: current_project\n  autonomous:\n    - source_selection\n    - note_structure\n    - example_selection\n  require_approval:\n    - publish_external\n    - new_dependency\n  prohibited:\n    - expose_credentials\n    - delete_existing_files\n  constraints:\n    max_extra_cost_usd: 2\n`,
+        },
+        {
+          id: 'high-autonomy', label: '高自主低打扰',
+          text: `decision_policy:\n  id: high-autonomy\n  scope: current_project\n  autonomous:\n    - implementation_detail\n    - library_choice\n    - test_framework\n    - file_structure\n  require_approval:\n    - architecture_change\n    - public_api_change\n  prohibited:\n    - expose_credentials\n    - delete_existing_files\n`,
+        },
+        {
+          id: 'strict', label: '严格审批模式',
+          text: `decision_policy:\n  id: strict-review\n  scope: current_project\n  require_approval:\n    - new_dependency\n    - architecture_change\n    - schema_change\n    - public_api_change\n    - file_delete\n  prohibited:\n    - delete_existing_files\n    - expose_credentials\n  constraints:\n    max_extra_cost_usd: 0.25\n    preserve_public_api: true\n`,
+        },
+      ]
 
       const loadPolicy = useCallback(async () => {
         if (!sessionId) return
@@ -1073,16 +1100,30 @@ window.__ModuleLoader__.load({
         place(groups.goal, 24)
         place(groups.decision, 105)
         place(groups.constraint, 196)
+        const selected = graph.nodes.find(node => node.id === selectedGraphNode) || null
+        const impacted = new Set()
+        if (selected) {
+          const queue = [selected.id]
+          while (queue.length) {
+            const current = queue.shift()
+            for (const edge of graph.edges || []) {
+              if (edge.type !== 'depends_on' || edge.from !== current || impacted.has(edge.to)) continue
+              impacted.add(edge.to)
+              queue.push(edge.to)
+            }
+          }
+        }
         const lines = (graph.edges || []).map((edge, index) => {
           const from = positions.get(edge.from)
           const to = positions.get(edge.to)
           if (!from || !to) return null
           const color = edge.type === 'conflicts_with' ? '#d94b4b' : edge.type === 'constrains' ? '#b45309' : edge.type === 'depends_on' ? '#2eaa72' : '#2f6fed'
+          const active = !selected || edge.from === selected.id || edge.to === selected.id || (impacted.has(edge.from) && impacted.has(edge.to))
           return h('line', {
             key: `e${index}`, x1: from.x, y1: from.y, x2: to.x, y2: to.y,
             stroke: color, strokeWidth: edge.type === 'depends_on' ? 1.8 : 1.2,
             strokeDasharray: edge.confidence === 'inferred' ? '4 3' : undefined,
-            opacity: 0.75,
+            opacity: active ? 0.9 : 0.15,
           })
         })
         const nodes = graph.nodes.map(node => {
@@ -1090,8 +1131,14 @@ window.__ModuleLoader__.load({
           const r = node.type === 'decision' ? 24 : 20
           const fill = node.type === 'goal' ? '#2f6fed' : node.type === 'constraint' ? '#b45309' : '#2eaa72'
           const label = String(node.label || node.id)
-          return h('g', { key: node.id },
-            h('circle', { cx: point.x, cy: point.y, r, fill, opacity: 0.88 }),
+          const isSelected = selected?.id === node.id
+          const dimmed = selected && !isSelected && !impacted.has(node.id)
+          return h('g', {
+            key: node.id,
+            style: { cursor: 'pointer', opacity: dimmed ? 0.28 : 1 },
+            onClick: () => setSelectedGraphNode(isSelected ? '' : node.id),
+          },
+            h('circle', { cx: point.x, cy: point.y, r, fill, opacity: 0.88, stroke: isSelected ? '#f59e0b' : 'none', strokeWidth: isSelected ? 3 : 0 }),
             h('text', { x: point.x, y: point.y + 3, textAnchor: 'middle', fontSize: '9', fill: '#fff' }, label.slice(0, 8)),
             h('text', { x: point.x, y: point.y + r + 10, textAnchor: 'middle', fontSize: '8', fill: 'currentColor', opacity: 0.75 }, label.slice(0, 14)))
         })
@@ -1099,6 +1146,19 @@ window.__ModuleLoader__.load({
           h('h3', null, '决策依赖图'),
           h('div', { className: 'ddp-panel-empty' }, '实线 = 显式或已确认；虚线 = 推断边。仅表达插件建模的关系。'),
           h('svg', { className: 'ddp-graph-svg', viewBox: '0 0 420 240', role: 'img', 'aria-label': '决策依赖图' }, ...lines, ...nodes),
+          h('div', { className: 'ddp-panel-empty' }, '点击节点高亮其下游依赖；再次点击取消。'),
+          selected ? h('div', { className: 'ddp-panel-item' },
+            h('strong', null, selected.label || selected.id),
+            h('div', { className: 'meta' }, `类型 ${selected.type}${selected.dimension ? ` · ${selected.dimension}` : ''}${selected.policyAction ? ` · 策略 ${selected.policyAction}` : ''}`),
+            h('div', { className: 'meta' }, impacted.size
+              ? `影响下游：${[...impacted].map(id => graph.nodes.find(node => node.id === id)?.label || id).join('、')}`
+              : '没有下游依赖节点。'),
+            selected.type === 'decision' ? h('div', { className: 'ddp-panel-actions' },
+              h('button', {
+                type: 'button',
+                className: 'ddp-btn',
+                onClick: () => { requestFocus(sessionId, selected.id); setTab('decisions') },
+              }, '定位决策卡片')) : null) : null,
           graph.conflicts?.length > 0 ? h('div', { className: 'ddp-panel-item' },
             h('strong', null, `检测到 ${graph.conflicts.length} 个冲突`),
             ...graph.conflicts.map((conflict, index) => h('div', { key: `c${index}`, className: 'meta' }, `${conflict.a} ↔ ${conflict.b} · ${conflict.reason}`))) : null,
@@ -1107,23 +1167,91 @@ window.__ModuleLoader__.load({
             h('div', { className: 'meta' }, graph.replan.reviewNodes.length ? graph.replan.reviewNodes.map(node => node.label || node.id).join('、') : '没有下游受影响节点。')) : null)
       }
 
-      const renderAuditTab = () => h('div', { className: 'ddp-panel' },
-        h('h3', null, '决策审计'),
-        h('div', { className: 'ddp-panel-empty' }, `当前会话共 ${payload?.state?.auditSummary?.total || audit.length} 条记录，显示最近 ${audit.length} 条。`),
-        audit.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '还没有审计记录。') : audit.slice().reverse().map((entry, index) => h('div', { key: `${entry.timestamp || 0}-${index}`, className: 'ddp-panel-item' },
-          h('strong', null, entry.event || 'event'),
-          h('div', { className: 'meta' }, [
-            entry.title,
-            entry.toolName ? `工具 ${entry.toolName}` : '',
-            entry.status ? `状态 ${entry.status}` : '',
-            entry.reason,
-            entry.policyId ? `策略 ${entry.policyId}` : '',
-            entry.timestamp ? new Date(entry.timestamp).toLocaleTimeString() : '',
-          ].filter(Boolean).join(' · ')))))
+      const AUDIT_FILTERS = [['all', '全部'], ['gate', '门控'], ['drift', '漂移'], ['revision', '修订'], ['budget', '预算'], ['policy', '策略']]
+      const matchesAudit = entry => {
+        if (auditFilter === 'all') return true
+        const event = String(entry.event || '')
+        if (auditFilter === 'gate') return event.startsWith('gate.')
+        if (auditFilter === 'drift') return event.startsWith('drift.')
+        if (auditFilter === 'revision') return event.startsWith('revision.') || event.startsWith('decision.')
+        if (auditFilter === 'budget') return event === 'analysis.blocked'
+        if (auditFilter === 'policy') return event.startsWith('policy.')
+        return true
+      }
+      const exportAudit = format => {
+        const data = { sessionId, exportedAt: new Date().toISOString(), summary: payload?.state?.auditSummary || null, drift: driftFindings, audit }
+        let content
+        let type
+        let ext
+        if (format === 'json') {
+          content = JSON.stringify(data, null, 2)
+          type = 'application/json'
+          ext = 'json'
+        } else {
+          const lines = [`# DSH Decision Audit — ${sessionId}`, '', `Exported: ${data.exportedAt}`, '', `Events: ${audit.length}`, '']
+          for (const entry of [...audit].reverse()) {
+            lines.push(`- **${entry.event || 'event'}**${entry.status ? ` · ${entry.status}` : ''}${entry.title ? ` · ${entry.title}` : ''}${entry.toolName ? ` · tool=${entry.toolName}` : ''}${entry.reason ? ` · ${entry.reason}` : ''}${entry.timestamp ? ` · ${new Date(entry.timestamp).toISOString()}` : ''}`)
+          }
+          lines.push('', '## Drift findings', '')
+          if (!driftFindings.length) lines.push('- none')
+          for (const item of driftFindings) lines.push(`- **${item.severity || 'medium'} · ${item.kind}** · ${item.title} — ${item.detail || ''}`)
+          content = lines.join('\n')
+          type = 'text/markdown'
+          ext = 'md'
+        }
+        const url = URL.createObjectURL(new Blob([content], { type }))
+        const link = document.createElement('a')
+        link.href = url
+        link.download = `dsh-decision-audit-${Date.now()}.${ext}`
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
+      const renderAuditTab = () => {
+        const visibleAudit = audit.filter(matchesAudit)
+        return h('div', { className: 'ddp-panel' },
+          h('h3', null, '决策审计'),
+          h('div', { className: 'ddp-panel-empty' }, `当前会话共 ${payload?.state?.auditSummary?.total || audit.length} 条记录，当前筛选显示 ${visibleAudit.length} 条。`),
+          h('div', { className: 'ddp-tabs' },
+            AUDIT_FILTERS.map(([id, label]) => h('button', {
+              key: id,
+              type: 'button',
+              className: 'ddp-tab',
+              'data-active': auditFilter === id ? 'true' : 'false',
+              onClick: () => setAuditFilter(id),
+            }, label))),
+          h('div', { className: 'ddp-panel-actions' },
+            h('button', { type: 'button', className: 'ddp-btn', onClick: () => exportAudit('json') }, '导出 JSON'),
+            h('button', { type: 'button', className: 'ddp-btn', onClick: () => exportAudit('markdown') }, '导出 Markdown')),
+          driftFindings.length > 0 ? h('div', { className: 'ddp-panel-item' },
+            h('strong', null, `漂移发现 · ${driftFindings.length}`),
+            ...driftFindings.slice().reverse().map(item => h('div', { key: item.key || item.id, className: 'meta' }, `${item.severity || 'medium'} · ${item.title}${item.detail ? ` — ${item.detail}` : ''}`))) : null,
+          visibleAudit.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '当前筛选下没有审计事件。') : visibleAudit.slice().reverse().map((entry, index) => h('div', { key: `${entry.timestamp || 0}-${index}`, className: 'ddp-panel-item' },
+            h('strong', null, entry.event || 'event'),
+            h('div', { className: 'meta' }, [
+              entry.title,
+              entry.toolName ? `工具 ${entry.toolName}` : '',
+              entry.status ? `状态 ${entry.status}` : '',
+              entry.reason,
+              entry.policyId ? `策略 ${entry.policyId}` : '',
+              entry.timestamp ? new Date(entry.timestamp).toLocaleTimeString() : '',
+            ].filter(Boolean).join(' · ')))))
+      }
 
       const renderPolicyTab = () => h('div', { className: 'ddp-panel' },
         h('h3', null, '工作区决策策略'),
         h('div', { className: 'ddp-panel-empty' }, policyData?.path ? `文件：${policyData.path}` : '保存时会写入工作区 .dsh-decision.policy.yml。'),
+        h('div', { className: 'ddp-panel-empty' }, '从模板开始（会替换下方文本，保存后生效）：'),
+        h('div', { className: 'ddp-tabs' },
+          POLICY_TEMPLATES.map(template => h('button', {
+            key: template.id,
+            type: 'button',
+            className: 'ddp-tab',
+            onClick: () => {
+              setPolicyText(template.text)
+              setPolicyErr('')
+              setPolicyMsg(`已载入模板：${template.label}。请校验并保存。`)
+            },
+          }, template.label))),
         h('textarea', {
           className: 'ddp-input ddp-policy-text',
           value: policyText,

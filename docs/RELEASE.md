@@ -1,26 +1,25 @@
-# DSH Decision 2.2.0 — Release Notes
+# DSH Decision 2.3.0 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-2.2.0.tgz`
+- Tarball: `release/dsh-decision-2.3.0.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 2.2.0
+## What's new in 2.3.0
 
-- Chat-inline governance strip: each assistant message shows matched decision, policy-restriction and drift chips.
-- Composer governance bar via `conversation.input.overlay`: policy id, budget usage, drift count and pending revision, with direct jumps to sidebar tabs.
-- Sidebar governance tabs remain: decisions, graph, audit, policy, memory.
-- Interactive SVG decision graph, audit event viewer, workspace policy editor and workspace memory browser remain included.
-- Preview options can be inserted into the revision note; reminders show policy/intervention badges.
+- Interactive decision graph: click a node to highlight downstream dependents, dim unrelated nodes and open a detail panel with a jump to the matching decision card.
+- Audit timeline filters (gate / drift / revision / budget / policy), drift findings list, and JSON/Markdown audit export.
+- Workspace policy templates: safe coding agent, read-only audit, research agent, high autonomy low interruption, strict approval.
+- Chat-inline governance chips, composer governance bar, sidebar tabs, SVG graph, policy editor, memory browser and reminders remain included.
 - Underlying 2.0 capabilities remain: Decision Graph, Drift, Memory, Gate, Preview, Adaptive Intervention, policy contract, hard budgets and deterministic benchmark.
 
 ## Install
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.2.0.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.3.0.tgz"
 node $dsh --profile web --no-open
 ```
 

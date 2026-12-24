@@ -7,12 +7,13 @@ window.__ModuleLoader__.load({
 
     const ID = '@rainfun/dsh-decision'
     const KIND = 'decision-panel'
-    const API_BASE = 'api/decision/'
+    const API_BASE = '/api/decision/'
     const CUSTOM_ID = '__custom__'
     const REMINDER_MODES = new Set(['ask', 'sidebar', 'toast', 'both'])
     const REMINDER_ASKED_KEY = 'dsh.decision.reminderAsked'
     const REMINDER_DISMISSED_KEY = 'dsh.decision.reminderDismissed'
     const REMINDER_FOCUS_KEY = 'dsh.decision.focus'
+    const NOT_FOUND_MESSAGE = '该功能接口不可用（HTTP 404），请重启 DSH 或确认插件已更新。'
 
     function readStoredJson(key, fallback) {
       try {
@@ -78,7 +79,7 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = `
-      .dsh-decision-panel{--dsh-border-subtle:var(--dsw-alias-border-l1,rgba(128,128,128,.24));--dsh-border-strong:color-mix(in srgb,var(--dsw-alias-label-secondary,currentColor) 48%,var(--dsw-alias-border-l1,transparent));--dsh-surface-subtle:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.06));--dsh-bg-primary:var(--dsw-alias-bg-base,Canvas);--dsh-text-secondary:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 64%,transparent));--dsh-accent-bg:var(--dsw-alias-link,#2f6fed);--dsh-accent-bg-hover:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 84%,#000);display:flex;flex-direction:column;gap:12px;padding:14px 14px 96px;color:var(--dsw-alias-label-primary,inherit);font-family:inherit;font-size:var(--dsh-content-font-size,13px);line-height:1.55;overflow:auto;height:100%;box-sizing:border-box}
+      .dsh-decision-panel{--dsh-border-subtle:var(--dsw-alias-border-l1,rgba(128,128,128,.24));--dsh-border-strong:color-mix(in srgb,var(--dsw-alias-label-secondary,currentColor) 48%,var(--dsw-alias-border-l1,transparent));--dsh-surface-subtle:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.06));--dsh-bg-primary:var(--dsw-alias-bg-base,Canvas);--dsh-text-secondary:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 64%,transparent));--dsh-accent-bg:var(--dsw-alias-link,#2f6fed);--dsh-accent-bg-hover:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 84%,#000);display:flex;flex-direction:column;gap:12px;padding:14px 14px 16px;color:var(--dsw-alias-label-primary,inherit);font-family:inherit;font-size:var(--dsh-content-font-size,13px);line-height:1.55;overflow:auto;height:100%;box-sizing:border-box}
       .dsh-decision-panel *{box-sizing:border-box}
       .ddp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:3;padding:2px 0 10px;background:var(--dsh-bg-primary,Canvas);background:color-mix(in srgb,var(--dsh-bg-primary,Canvas) 94%,transparent);backdrop-filter:blur(8px)}
       .ddp-title{margin:0;font-size:15px;font-weight:650;letter-spacing:.01em}
@@ -89,7 +90,7 @@ window.__ModuleLoader__.load({
       .ddp-dot[data-state=error]{background:#e55353}
       .ddp-dot[data-state=applied],.ddp-dot[data-state=applying]{background:#c58a2b}
       .ddp-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-      .ddp-btn{appearance:none;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.28));background:transparent;color:inherit;border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+      .ddp-btn{appearance:none;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.28));background:transparent;color:inherit;border-radius:8px;min-height:28px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
       .ddp-btn:hover:not(:disabled){background:var(--dsh-surface-subtle,rgba(128,128,128,.09))}
       .ddp-btn:disabled{opacity:.42;cursor:default}
       .ddp-btn.primary{background:var(--dsh-accent-bg,#2f6fed);border-color:transparent;color:#fff;font-weight:600}
@@ -100,14 +101,14 @@ window.__ModuleLoader__.load({
       .ddp-card[data-edited=true]{border-color:color-mix(in srgb,var(--dsh-accent-bg,#2f6fed) 55%,transparent);background:color-mix(in srgb,var(--dsh-accent-bg,#2f6fed) 6%,transparent)}
       .ddp-card[data-status=verified]{border-color:rgba(46,170,114,.5)}
       .ddp-card[data-status=not_followed]{border-color:rgba(229,83,83,.55)}
-      .ddp-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-      .ddp-card-title{font-weight:650;font-size:13px}
+      .ddp-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+      .ddp-card-title{font-weight:650;font-size:13px;min-width:0;flex:1 1 140px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
       .ddp-badge{font-size:10px;padding:1px 6px;border-radius:99px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.28));color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent));white-space:nowrap}
       .ddp-badge.default{border-color:transparent;background:var(--dsh-surface-subtle,rgba(128,128,128,.12));color:inherit}
       .ddp-badge.verified{border-color:rgba(46,170,114,.45);color:#2eaa72}
       .ddp-badge.not_followed,.ddp-badge.error{border-color:rgba(229,83,83,.45);color:#d94b4b}
-      .ddp-explain{margin:4px 0 9px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent));font-size:12px}
-      .ddp-justify{margin:4px 0 9px;padding:6px 8px;border-left:2px solid var(--dsh-border-subtle,rgba(128,128,128,.3));color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 72%,transparent));font-size:12px;font-style:italic}
+      .ddp-explain{margin:4px 0 9px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent));font-size:12px;overflow-wrap:anywhere}
+      .ddp-justify{margin:4px 0 9px;padding:6px 8px;border-left:2px solid var(--dsh-border-subtle,rgba(128,128,128,.3));color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 72%,transparent));font-size:12px;font-style:italic;overflow-wrap:anywhere}
       .ddp-preview{margin:0 0 12px;padding:10px;border:1px dashed var(--dsh-border-subtle,rgba(128,128,128,.3));border-radius:11px;background:var(--dsh-surface-subtle,rgba(128,128,128,.05))}
       .ddp-preview-title{font-size:12px;font-weight:650;margin-bottom:2px}
       .ddp-preview-sub{font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent));margin-bottom:6px}
@@ -115,30 +116,42 @@ window.__ModuleLoader__.load({
       .ddp-preview-item strong{font-size:12px}
       .ddp-preview-item p{margin:3px 0;font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 66%,transparent))}
       .ddp-preview-options{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
-      .ddp-preview-option{font:inherit;font-size:11px;padding:2px 6px;border:0;cursor:pointer;border-radius:6px;background:var(--dsh-surface-subtle,rgba(128,128,128,.1));color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 70%,transparent))}
+      .ddp-preview-option{font:inherit;font-size:11px;min-height:24px;padding:3px 7px;border:0;cursor:pointer;border-radius:6px;background:var(--dsh-surface-subtle,rgba(128,128,128,.1));color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 70%,transparent))}
       .ddp-preview-option.default{color:var(--dsh-text-primary,inherit);background:var(--dsh-surface-subtle,rgba(128,128,128,.18));font-weight:600}
       .ddp-drift{margin:0 0 12px;padding:9px 10px;border:1px solid rgba(229,83,83,.35);border-radius:11px;background:rgba(229,83,83,.05)}
       .ddp-drift-title{font-size:12px;font-weight:650;color:#d94b4b;margin-bottom:5px}
+      .ddp-drift-hint{font-size:11px;line-height:1.5;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 65%,transparent));margin-bottom:5px}
       .ddp-drift-item{font-size:11px;padding:4px 0;border-top:1px solid rgba(229,83,83,.15)}
       .ddp-drift-item strong{font-size:11px}
       .ddp-drift-item span{color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 65%,transparent))}
       .ddp-graph-summary{margin:0 0 10px;font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent))}
+      .ddp-graph-legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent))}
+      .ddp-graph-legend-item{display:inline-flex;align-items:center;gap:4px}
+      .ddp-graph-legend-dot{display:inline-block;width:8px;height:8px;border-radius:99px;flex:none}
       .ddp-tabs{display:flex;gap:4px;margin:0 0 12px;flex-wrap:wrap}
-      .ddp-tab{appearance:none;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.25));background:transparent;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent));font:inherit;font-size:11px;padding:4px 9px;border-radius:99px;cursor:pointer}
-      .ddp-tab[data-active=true]{background:var(--dsw-alias-link,#2f6fed);border-color:transparent;color:#fff}
+      .ddp-tab{appearance:none;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.25));background:transparent;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent));font:inherit;font-size:12px;min-height:28px;padding:4px 10px;border-radius:99px;cursor:pointer}
+      .ddp-tab[data-active=true]{background:var(--dsw-alias-link,#2f6fed);border-color:transparent;color:#fff;font-weight:650}
       .ddp-tab-count{opacity:.75;margin-left:3px}
-      .ddp-panel{display:flex;flex-direction:column;gap:8px}
+      .ddp-panel,.ddp-tabpanel{display:flex;flex-direction:column;gap:8px;min-width:0}
       .ddp-panel h3{margin:0 0 4px;font-size:13px}
-      .ddp-panel-empty{font-size:12px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent))}
-      .ddp-panel-item{padding:8px 9px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-radius:9px;background:var(--dsh-bg-primary,Canvas);font-size:11px}
+      .ddp-panel-empty{font-size:12px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent));min-width:0;overflow-wrap:anywhere}
+      .ddp-panel-item{padding:8px 9px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-radius:9px;background:var(--dsh-bg-primary,Canvas);font-size:11px;min-width:0;overflow-wrap:anywhere}
       .ddp-panel-item strong{font-size:12px}
-      .ddp-panel-item .meta{color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 60%,transparent));margin-top:3px}
+      .ddp-panel-item .meta{color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 60%,transparent));margin-top:3px;overflow-wrap:anywhere}
       .ddp-panel-item .ddp-drift-item{padding:2px 0;border:0}
-      .ddp-graph-svg{width:100%;height:auto;min-height:220px;background:var(--dsh-bg-primary,Canvas);border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-radius:11px}
+      .ddp-graph-scroll{max-width:100%;overflow-x:auto;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-radius:11px;background:var(--dsh-bg-primary,Canvas)}
+      .ddp-graph-svg{display:block;flex:none;margin:0 auto;max-width:none;background:transparent}
+      .ddp-graph-node:focus{outline:none}
+      .ddp-graph-node:focus rect{stroke:#f59e0b;stroke-width:3}
       .ddp-policy-text{width:100%;min-height:220px;font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.5;resize:vertical}
+      .ddp-template-list{display:flex;flex-direction:column;gap:4px;font-size:11px;line-height:1.5;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 64%,transparent))}
+      .ddp-template-list strong{color:inherit}
+      .ddp-details{border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-radius:8px;padding:7px 9px;background:var(--dsh-surface-subtle,rgba(128,128,128,.04));font-size:11px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+      .ddp-details>summary{cursor:pointer;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent))}
+      .ddp-details[open]>summary{margin-bottom:6px}
       .ddp-panel-actions{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
-      .ddp-panel-msg{font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent))}
-      .ddp-panel-error{font-size:11px;color:#d94b4b}
+      .ddp-panel-msg{font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent));overflow-wrap:anywhere}
+      .ddp-panel-error{font-size:11px;color:#d94b4b;overflow-wrap:anywhere}
       .ddp-options{display:flex;flex-direction:column;gap:4px}
       .ddp-option{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;appearance:none;border:1px solid transparent;background:transparent;color:inherit;padding:7px 8px;border-radius:8px;cursor:pointer;font:inherit}
       .ddp-option:hover{background:var(--dsh-surface-subtle,rgba(128,128,128,.09))}
@@ -154,29 +167,29 @@ window.__ModuleLoader__.load({
       .ddp-custom{margin-top:7px;display:flex;flex-direction:column;gap:5px}
       .ddp-input{width:100%;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.28));border-radius:8px;padding:6px 8px;background:var(--dsh-bg-primary,Canvas);color:inherit;font:inherit;font-size:12px}
       .ddp-input:focus{outline:2px solid color-mix(in srgb,var(--dsh-accent-bg,#2f6fed) 38%,transparent);outline-offset:-1px}
-      .ddp-meta{display:flex;align-items:center;gap:4px;margin-top:8px;flex-wrap:wrap}
-      .ddp-evidence{margin-top:8px;border-left:2px solid var(--dsh-border-subtle,rgba(128,128,128,.3));padding:5px 8px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 66%,transparent));font-size:12px;white-space:pre-wrap}
+      .ddp-meta{display:flex;align-items:center;gap:4px;margin-top:8px;flex-wrap:wrap;min-width:0}
+      .ddp-evidence{margin-top:8px;border-left:2px solid var(--dsh-border-subtle,rgba(128,128,128,.3));padding:5px 8px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 66%,transparent));font-size:12px;white-space:pre-wrap;min-width:0;overflow-wrap:anywhere}
       .ddp-explore{margin-top:7px;padding:8px;border-radius:8px;background:var(--dsh-surface-subtle,rgba(128,128,128,.08));font-size:12px}
       .ddp-empty{padding:26px 14px;text-align:center;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent));border:1px dashed var(--dsh-border-subtle,rgba(128,128,128,.3));border-radius:12px}
       .ddp-empty strong{display:block;color:inherit;font-size:13px;margin-bottom:4px}
       .ddp-more{font-size:12px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent));text-align:center;padding:2px}
-      .ddp-footer{position:sticky;bottom:0;z-index:4;margin:0 -14px -96px;padding:10px 14px 14px;border-top:1px solid var(--dsh-border-subtle,rgba(128,128,128,.24));background:var(--dsh-bg-primary,Canvas);background:color-mix(in srgb,var(--dsh-bg-primary,Canvas) 95%,transparent);backdrop-filter:blur(10px)}
-      .ddp-footer-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+      .ddp-footer{position:static;flex:none;margin:0;padding:12px 0 0;border-top:1px solid var(--dsh-border-subtle,rgba(128,128,128,.24));background:transparent}
+      .ddp-footer-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
       .ddp-count{font-size:12px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 66%,transparent))}
       .ddp-count b{color:inherit}
       .ddp-usage{font-size:11px;color:var(--dsh-text-secondary);margin-top:2px;font-variant-numeric:tabular-nums}
       .ddp-stage{font-size:10px;padding:1px 6px;border-radius:99px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.24));color:var(--dsh-text-secondary)}
-      .ddp-coverage-hint{font-size:11px;line-height:1.5;color:var(--dsh-text-secondary);padding:2px 2px 0}
+      .ddp-coverage-hint{font-size:11px;line-height:1.5;color:var(--dsh-text-secondary);padding:2px 2px 0;overflow-wrap:anywhere}
       .ddp-note{min-height:52px;resize:vertical;line-height:1.5}
       .ddp-pref{font-size:10px;color:var(--dsh-text-secondary);margin-top:2px}
-      .ddp-error{margin:0;padding:8px 10px;border-radius:8px;border:1px solid rgba(229,83,83,.35);background:rgba(229,83,83,.08);color:#d94b4b;font-size:12px;white-space:pre-wrap}
-      .ddp-notice{margin:0;padding:7px 10px;border-radius:8px;background:rgba(46,170,114,.1);color:#2eaa72;font-size:12px}
+      .ddp-error{margin:0;padding:8px 10px;border-radius:8px;border:1px solid rgba(229,83,83,.35);background:rgba(229,83,83,.08);color:#d94b4b;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+      .ddp-notice{margin:0;padding:7px 10px;border-radius:8px;background:rgba(46,170,114,.1);color:#2eaa72;font-size:12px;overflow-wrap:anywhere}
       .ddp-settings{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.24));border-radius:10px;background:var(--dsh-surface-subtle,rgba(128,128,128,.04))}
       .ddp-field{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 64%,transparent))}
       .ddp-row{display:flex;gap:8px;align-items:center}
       .ddp-row>*{flex:1}
       .ddp-switch{display:flex;align-items:center;gap:6px;font-size:12px;color:inherit}
-      .ddp-history{margin-top:6px;font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent))}
+      .ddp-history{margin-top:6px;font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent));overflow-wrap:anywhere}
       .ddp-reminder{position:fixed;right:16px;bottom:16px;z-index:45;width:min(360px,calc(100vw - 32px));pointer-events:auto;border:1px solid var(--dsw-alias-border-l1,rgba(128,128,128,.28));border-radius:12px;padding:12px;background:var(--dsw-alias-bg-base,Canvas);color:var(--dsw-alias-label-primary,inherit);box-shadow:0 10px 32px rgba(0,0,0,.2);font-family:inherit;font-size:13px;line-height:1.5}
       .ddp-reminder strong{display:block;font-size:13px;font-weight:650;margin-bottom:4px}
       .ddp-reminder-body{margin:0 0 8px;font-size:12px;color:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 68%,transparent))}
@@ -188,12 +201,15 @@ window.__ModuleLoader__.load({
       .ddp-msg-action{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 62%,transparent));font:inherit;font-size:11px;cursor:pointer;padding:2px 6px;border-radius:6px}
       .ddp-msg-action:hover{color:inherit;background:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.12))}
       .ddp-msg-governance{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
-      .ddp-msg-chip{appearance:none;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.28));background:transparent;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent));font:inherit;font-size:10px;line-height:1.5;padding:1px 6px;border-radius:99px;cursor:pointer;white-space:nowrap}
+      .ddp-msg-chip{appearance:none;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.28));background:transparent;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent));font:inherit;font-size:11px;line-height:1.5;min-height:24px;padding:3px 8px;border-radius:99px;cursor:pointer;white-space:nowrap}
       .ddp-msg-chip:hover{color:inherit;background:var(--dsh-surface-subtle,rgba(128,128,128,.12))}
       .ddp-msg-chip.warn{color:#b45309;border-color:rgba(180,83,9,.4)}
       .ddp-msg-chip.danger{color:#d94b4b;border-color:rgba(229,83,83,.4)}
-      .ddp-input-governance{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:3px 8px;font-size:11px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent))}
+      .ddp-input-governance-anchor{height:0;pointer-events:none}
+      .ddp-input-governance{position:absolute;bottom:8px;right:8px;left:auto;max-width:calc(100% - 16px);box-sizing:border-box;display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:4px 8px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.24));border-radius:10px;background:var(--dsw-alias-bg-base,var(--dsh-bg-primary,Canvas));box-shadow:0 3px 12px rgba(0,0,0,.14);font-size:11px;line-height:1.35;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 72%,transparent));pointer-events:auto}
+      .ddp-input-governance .ddp-msg-chip{max-width:190px;overflow:hidden;text-overflow:ellipsis}
       .ddp-gov-label{font-size:10px;opacity:.75;margin-right:1px}
+      .ddp-btn:focus-visible,.ddp-tab:focus-visible,.ddp-option:focus-visible,.ddp-msg-chip:focus-visible,.ddp-preview-option:focus-visible,.ddp-reminder-btn:focus-visible{outline:2px solid var(--dsw-alias-link,#2f6fed);outline-offset:2px}
       @keyframes ddp-pulse{0%,100%{opacity:.45}50%{opacity:1}}
       @media (prefers-reduced-motion:reduce){.ddp-dot{animation:none!important}}
     `
@@ -214,15 +230,54 @@ window.__ModuleLoader__.load({
       try {
         payload = await response.json()
       } catch {
-        throw new Error(`接口返回了无法解析的内容（HTTP ${response.status}）`)
+        if (response.status === 404) {
+          const error = new Error(NOT_FOUND_MESSAGE)
+          error.status = 404
+          error.code = 'NOT_FOUND'
+          throw error
+        }
+        throw new Error(`接口暂不可用（HTTP ${response.status}），请重启 DSH 或检查插件版本。`)
+      }
+      if (response.status === 404) {
+        const error = new Error(NOT_FOUND_MESSAGE)
+        error.status = 404
+        error.code = payload?.error?.code || 'NOT_FOUND'
+        error.rawMessage = payload?.error?.message || ''
+        throw error
       }
       if (!response.ok || payload?.ok === false) {
         const message = payload?.error?.message || `请求失败（HTTP ${response.status}）`
         const error = new Error(message)
         error.code = payload?.error?.code
+        error.status = response.status
         throw error
       }
       return payload
+    }
+
+    function isNotFoundError(cause) {
+      return cause?.status === 404 || cause?.code === 'NOT_FOUND' || cause?.code === 'ROUTE_NOT_FOUND'
+    }
+
+    function errorDetail(cause) {
+      const message = cause?.rawMessage || cause?.message || String(cause || '')
+      return cause?.code ? `${cause.code} · ${message}` : message
+    }
+
+    function policyErrorMessage(cause, action = '读取') {
+      if (isNotFoundError(cause)) {
+        return cause?.message || NOT_FOUND_MESSAGE
+      }
+      return action === '保存'
+        ? `规则未保存：${cause?.message || String(cause)}`
+        : `规则读取失败：${cause?.message || String(cause)}`
+    }
+
+    function memoryErrorMessage(cause) {
+      if (isNotFoundError(cause)) {
+        return cause?.message || NOT_FOUND_MESSAGE
+      }
+      return `记忆读取失败：${cause?.message || String(cause)}`
     }
 
     function baselineEdit(decision) {
@@ -264,13 +319,13 @@ window.__ModuleLoader__.load({
       const inputPrice = Number(settings?.inputPricePerMillion) || 0
       const outputPrice = Number(settings?.outputPricePerMillion) || 0
       const cost = input / 1_000_000 * inputPrice + output / 1_000_000 * outputPrice
-      return `${calls} 次观察 · ${compact(input)} in / ${compact(output)} out${cost > 0 ? ` · $${cost.toFixed(4)}` : ''}`
+      return `已检查 ${calls} 次 · 输入 ${compact(input)} / 输出 ${compact(output)} Token${cost > 0 ? ` · $${cost.toFixed(4)}` : ''}`
     }
 
     const DIMENSION_LABEL = {
       value: '价值',
       preference: '偏好',
-      epistemic: '依据',
+      epistemic: '事实依据',
       practical: '执行',
     }
 
@@ -278,16 +333,101 @@ window.__ModuleLoader__.load({
       detected: '',
       modified: '已修改',
       applying: '提交中',
-      applied: '等待落实',
-      verified: '已落实',
-      not_followed: '未落实',
+      applied: '等待后续回答确认',
+      verified: '后续回答已确认',
+      not_followed: '后续回答未体现',
       dismissed: '已忽略',
       stale: '已过期',
-      budget_blocked: '预算已用尽',
+      budget_blocked: '额度已用完',
     }
 
-    function Badge({ children, tone }) {
-      return h('span', { className: `ddp-badge ${tone || ''}` }, children)
+    const POLICY_ACTION_LABEL = {
+      allow: '可直接做',
+      block: '规则不允许',
+      require_approval: '需要先确认',
+      remind: '规则提醒',
+    }
+
+    const NODE_TYPE_LABEL = {
+      goal: '目标',
+      decision: '决定',
+      constraint: '规则',
+    }
+
+    const NODE_COLORS = {
+      goal: '#2563eb',
+      decision: '#157a55',
+      constraint: '#b45309',
+    }
+
+    const AUDIT_EVENT_LABEL = {
+      'gate.blocked': '工具被规则拦截',
+      'gate.approval_requested': '工具请求确认',
+      'decision.detected': '发现决策',
+      'decision.verified': '修改已确认落实',
+      'decision.not_followed': '修改尚未落实',
+      'decision.applied': '修改已提交',
+      'revision.submitted': '已发送修改请求',
+      'analysis.completed': '完成一次分析',
+      'analysis.blocked': '达到预算上限，暂停观察',
+      'policy.evaluated': '规则检查',
+      'policy.updated': '规则已更新',
+      'preview.created': '生成执行前预判',
+      'drift.detected': '发现偏离',
+      'decisions.reset': '已重置决策',
+    }
+
+    const AUDIT_STATUS_LABEL = {
+      detected: '已发现',
+      analyzed: '已检查',
+      completed: '已完成',
+      provisional: '中途检查',
+      ok: '正常',
+      modified: '已修改',
+      applying: '提交中',
+      applied: '等待后续回答确认',
+      verified: '后续回答已确认',
+      not_followed: '后续回答未体现',
+      dismissed: '已忽略',
+      stale: '已过期',
+      blocked: '达到额度上限',
+      allow: '可直接做',
+      require_approval: '需要先确认',
+      remind: '规则提醒',
+      saved: '已保存',
+      submitted: '已发送',
+      reset: '已撤销修改',
+      error: '失败',
+      failed: '失败',
+    }
+
+    const SEVERITY_LABEL = {
+      high: '严重',
+      medium: '中等',
+      low: '轻微',
+    }
+
+    function policyActionLabel(action) {
+      return POLICY_ACTION_LABEL[action] || action || ''
+    }
+
+    function auditEventLabel(event) {
+      return AUDIT_EVENT_LABEL[event] || event || '事件'
+    }
+
+    function auditStatusLabel(status) {
+      if (!status) return ''
+      return AUDIT_STATUS_LABEL[status] || POLICY_ACTION_LABEL[status] || STATUS_LABEL[status] || status
+    }
+
+    function truncateLabel(value, maxLength = 9) {
+      const characters = Array.from(String(value ?? ''))
+      if (characters.length <= maxLength) return characters.join('')
+      return `${characters.slice(0, Math.max(0, maxLength - 1)).join('')}…`
+    }
+
+    function Badge({ children, tone, title }) {
+      return h('span', { className: `ddp-badge ${tone || ''}`, title }, children)
     }
 
     function DecisionIcon({ size }) {
@@ -326,7 +466,13 @@ window.__ModuleLoader__.load({
       const edited = isChanged(edit, decision)
       const statusLabel = STATUS_LABEL[decision.status] || ''
       const priority = decision.personalizedPriority ?? decision.priority
-      const priorityLabel = `优先级 ${priority}${decision.preferenceBoost > 0 ? ` · 偏好 +${decision.preferenceBoost}` : ''}`
+      const priorityLabel = `重要程度 ${priority}${decision.preferenceBoost > 0 ? ` · 偏好 +${decision.preferenceBoost}` : ''}`
+      const dimensionLabel = DIMENSION_LABEL[decision.dimension] || '执行'
+      const policyLabel = ['block', 'require_approval', 'remind'].includes(decision.policyAction)
+        ? POLICY_ACTION_LABEL[decision.policyAction]
+        : ''
+      const sourceId = String(decision.evidence?.messageId || '')
+      const sourceLabel = sourceId ? `来源消息 ${sourceId.slice(-8)}` : '来源消息未知'
       return h('section', {
         className: 'ddp-card',
         'data-decision-id': decision.id,
@@ -334,13 +480,13 @@ window.__ModuleLoader__.load({
         'data-status': decision.status || 'detected',
       },
       h('div', { className: 'ddp-card-top' },
-        h('div', { className: 'ddp-card-title' }, decision.title),
+        h('div', { className: 'ddp-card-title', title: decision.title }, decision.title),
         h('div', { className: 'ddp-actions' },
-          statusLabel ? h(Badge, { tone: decision.status }, statusLabel) : null,
-          decision.policyAction === 'block' ? h(Badge, { tone: 'error' }, '策略禁止') : null,
-          decision.policyAction === 'require_approval' ? h(Badge, { tone: 'default' }, '策略需确认') : null,
-          decision.policyAction === 'remind' ? h(Badge, { tone: 'default' }, '策略提醒') : null,
-          decision.status === 'not_followed' ? h(Badge, { tone: 'error' }, '未落实') : null)),
+          statusLabel ? h(Badge, { tone: decision.status, title: `状态（status）：${decision.status}` }, statusLabel) : null,
+          policyLabel ? h(Badge, {
+            tone: decision.policyAction === 'block' ? 'error' : 'default',
+            title: `规则判断（policyAction）：${decision.policyAction}`,
+          }, policyLabel) : null)),
       decision.explanation ? h('p', { className: 'ddp-explain' }, decision.explanation) : null,
       decision.justification ? h('p', { className: 'ddp-justify' }, decision.justification) : null,
       h('div', { className: 'ddp-options', role: decision.mode === 'single' ? 'radiogroup' : 'group', 'aria-label': decision.title },
@@ -371,19 +517,25 @@ window.__ModuleLoader__.load({
           }) : null),
         decision.mode === 'multiple' ? h('div', { className: 'ddp-option-tradeoff' }, '可多选；未选中的能力会被排除。') : null),
       h('div', { className: 'ddp-meta' },
-        h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => onEvidence(decision) }, `原文证据 · ${DIMENSION_LABEL[decision.dimension] || '执行'}`),
+        h('button', {
+          type: 'button',
+          className: 'ddp-btn ghost',
+          onClick: () => onEvidence(decision),
+          title: evidenceOpen ? '收起原文依据' : `查看原文依据（关注点：${dimensionLabel}）`,
+        }, evidenceOpen ? '收起原文依据' : '查看原文依据'),
         h('button', {
           type: 'button',
           className: 'ddp-btn ghost',
           onClick: () => onJump?.(decision),
-          title: '滚动到原回答所在消息',
-        }, '定位原文'),
-        decision.explorationQuestion ? h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => onExplore(decision) }, '探索此决策') : null,
-        h('span', { className: 'ddp-history' }, priorityLabel),
+          title: '滚动到这句原话所在的消息',
+        }, '跳到原话'),
+        decision.explorationQuestion ? h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => onExplore(decision) }, '看看其他选择') : null,
+        h('span', { className: 'ddp-history', title: `决策维度（dimension）：${decision.dimension || 'practical'}` }, `关注点：${dimensionLabel}`),
+        h('span', { className: 'ddp-history', title: '优先级分数越高，越值得你确认。' }, priorityLabel),
       ),
       evidenceOpen ? h('div', { className: 'ddp-evidence' },
         `“${decision.evidence?.quote || ''}”`,
-        h('div', { style: { marginTop: '4px', opacity: .68 } }, `来源消息 ${decision.evidence?.messageId || '未知'}`)) : null,
+        h('div', { style: { marginTop: '4px', opacity: .68 }, title: sourceId ? `完整消息编号：${sourceId}` : undefined }, sourceLabel)) : null,
       exploreOpen ? h('div', { className: 'ddp-explore' }, decision.explorationQuestion) : null)
     }
 
@@ -391,19 +543,39 @@ window.__ModuleLoader__.load({
       const [draft, setDraft] = useState(() => ({ ...settings }))
       useEffect(() => { setDraft({ ...settings }) }, [settings])
       const set = (key, value) => setDraft(previous => ({ ...previous, [key]: value }))
+      const advancedSettings = h('details', { className: 'ddp-details' },
+        h('summary', null, '高级设置（开发者）'),
+        h('div', { className: 'ddp-settings', style: { marginTop: '8px' } },
+          h('div', { className: 'ddp-row' },
+            h('label', { className: 'ddp-field' }, '输入 Token 单价（美元/百万，填 0 不计价）',
+              h('input', { className: 'ddp-input', type: 'number', min: 0, step: '0.01', value: draft.inputPricePerMillion ?? 0, onChange: event => set('inputPricePerMillion', Number(event.target.value)) })),
+            h('label', { className: 'ddp-field' }, '输出 Token 单价（美元/百万，填 0 不计价）',
+              h('input', { className: 'ddp-input', type: 'number', min: 0, step: '0.01', value: draft.outputPricePerMillion ?? 0, onChange: event => set('outputPricePerMillion', Number(event.target.value)) }))),
+          h('div', { className: 'ddp-row' },
+            h('label', { className: 'ddp-field' }, '检查用模型服务（留空沿用当前对话）',
+              h('input', { className: 'ddp-input', value: draft.provider || '', placeholder: 'deepseek-official', onChange: event => set('provider', event.target.value) })),
+            h('label', { className: 'ddp-field' }, '检查用模型名（留空沿用当前对话）',
+              h('input', { className: 'ddp-input', value: draft.model || '', placeholder: 'deepseek-v4-flash', onChange: event => set('model', event.target.value) }))),
+          h('div', { className: 'ddp-row' },
+            h('label', { className: 'ddp-field', title: '数值越高，越不愿意频繁打扰你。' }, '打扰成本（0-100）',
+              h('input', { className: 'ddp-input', type: 'number', min: 0, max: 100, value: draft.interruptionCost ?? 20, onChange: event => set('interruptionCost', Number(event.target.value)) })),
+            h('label', { className: 'ddp-field', title: '数值越高，越倾向于及时让你确认。' }, '等待确认的代价（0-100）',
+              h('input', { className: 'ddp-input', type: 'number', min: 0, max: 100, value: draft.confirmationDelayCost ?? 5, onChange: event => set('confirmationDelayCost', Number(event.target.value)) })),
+            h('label', { className: 'ddp-field', title: '提醒门槛（interventionThreshold）：提醒价值超过门槛才提醒；数值越低越常提醒。' }, '提醒门槛',
+              h('input', { className: 'ddp-input', type: 'number', min: -100, max: 100, value: draft.interventionThreshold ?? 0, onChange: event => set('interventionThreshold', Number(event.target.value)) })))))
       return h('div', { className: 'ddp-settings' },
         h('div', { className: 'ddp-card-top' },
-          h('strong', null, 'Decision 设置'),
+          h('strong', null, '提醒与规则设置'),
           h('button', { type: 'button', className: 'ddp-btn ghost', onClick: onClose }, '收起')),
         h('label', { className: 'ddp-switch' },
           h('input', { type: 'checkbox', checked: draft.enabled !== false, onChange: event => set('enabled', event.target.checked) }),
-          '启用自动观察'),
+          '自动检查 AI 的隐藏选择'),
         h('div', { className: 'ddp-row' },
-          h('label', { className: 'ddp-field' }, '分析模式',
+          h('label', { className: 'ddp-field' }, '检查时机',
             h('select', { className: 'ddp-input', value: draft.analysisMode || 'adaptive', onChange: event => set('analysisMode', event.target.value) },
-              h('option', { value: 'adaptive' }, '长回答增量 + 完成复核'),
-              h('option', { value: 'completion' }, '回答完成后'),
-              h('option', { value: 'manual' }, '仅手动'))),
+              h('option', { value: 'adaptive' }, '回答过程中检查，完成后复核'),
+              h('option', { value: 'completion' }, '回答完成后检查'),
+              h('option', { value: 'manual' }, '仅手动检查'))),
           h('label', { className: 'ddp-field' }, '侧栏最多显示',
             h('input', { className: 'ddp-input', type: 'number', min: 1, max: 12, value: draft.maxVisibleDecisions, onChange: event => set('maxVisibleDecisions', Number(event.target.value)) }))),
         h('div', { className: 'ddp-row' },
@@ -413,49 +585,33 @@ window.__ModuleLoader__.load({
               h('option', { value: 'sidebar' }, '仅侧栏'),
               h('option', { value: 'toast' }, '提醒卡片'),
               h('option', { value: 'both' }, '两者都开启'))),
-          h('label', { className: 'ddp-field' }, '提醒最低优先级',
+          h('label', { className: 'ddp-field' }, '提醒最低重要程度',
             h('input', { className: 'ddp-input', type: 'number', min: 0, max: 100, value: draft.reminderMinPriority ?? 60, onChange: event => set('reminderMinPriority', Number(event.target.value)) }))),
         h('div', { className: 'ddp-row' },
-          h('label', { className: 'ddp-field' }, '每次回答最多观察次数',
+          h('label', { className: 'ddp-field' }, '每次回答最多检查次数',
             h('input', { className: 'ddp-input', type: 'number', min: 1, max: 10, value: draft.maxCallsPerResponse ?? 3, onChange: event => set('maxCallsPerResponse', Number(event.target.value)) })),
-          h('label', { className: 'ddp-field' }, '增量触发字数',
+          h('label', { className: 'ddp-field' }, '回答至少新增多少字后再检查',
             h('input', { className: 'ddp-input', type: 'number', min: 1, max: 100000, value: draft.minNewCharacters ?? 800, onChange: event => set('minNewCharacters', Number(event.target.value)) }))),
-        h('div', { className: 'ddp-row' },
-          h('label', { className: 'ddp-field' }, '输入价 $/百万 Token（可选）',
-            h('input', { className: 'ddp-input', type: 'number', min: 0, step: '0.01', value: draft.inputPricePerMillion ?? 0, onChange: event => set('inputPricePerMillion', Number(event.target.value)) })),
-          h('label', { className: 'ddp-field' }, '输出价 $/百万 Token（可选）',
-            h('input', { className: 'ddp-input', type: 'number', min: 0, step: '0.01', value: draft.outputPricePerMillion ?? 0, onChange: event => set('outputPricePerMillion', Number(event.target.value)) }))),
         h('div', { className: 'ddp-row' },
           h('label', { className: 'ddp-field' }, '总费用预算 USD（0 不限）',
             h('input', { className: 'ddp-input', type: 'number', min: 0, step: '0.01', value: draft.budgetUsd ?? 0, onChange: event => set('budgetUsd', Number(event.target.value)) })),
           h('label', { className: 'ddp-field' }, '总 Token 预算（0 不限）',
             h('input', { className: 'ddp-input', type: 'number', min: 0, step: '1000', value: draft.budgetTokens ?? 0, onChange: event => set('budgetTokens', Number(event.target.value)) }))),
-        h('div', { className: 'ddp-row' },
-          h('label', { className: 'ddp-field' }, '观察器 Provider（留空跟随会话）',
-            h('input', { className: 'ddp-input', value: draft.provider || '', placeholder: 'deepseek-official', onChange: event => set('provider', event.target.value) })),
-          h('label', { className: 'ddp-field' }, '观察器 Model（留空跟随会话）',
-            h('input', { className: 'ddp-input', value: draft.model || '', placeholder: 'deepseek-v4-flash', onChange: event => set('model', event.target.value) }))),
         h('label', { className: 'ddp-switch' },
           h('input', {
             type: 'checkbox',
             checked: draft.autoOpenSidebar === true,
             onChange: event => set('autoOpenSidebar', event.target.checked),
           }),
-          '发现新决策时自动展开侧栏（默认关闭）'),
+          '发现新的待确认选择时自动展开侧栏（默认关闭）'),
         h('label', { className: 'ddp-switch' },
           h('input', {
             type: 'checkbox',
             checked: draft.previewEnabled === true,
             onChange: event => set('previewEnabled', event.target.checked),
           }),
-          '启用执行前决策预判（额外模型调用，默认关闭）'),
-        h('div', { className: 'ddp-row' },
-          h('label', { className: 'ddp-field' }, '打断成本（0-100）',
-            h('input', { className: 'ddp-input', type: 'number', min: 0, max: 100, value: draft.interruptionCost ?? 20, onChange: event => set('interruptionCost', Number(event.target.value)) })),
-          h('label', { className: 'ddp-field' }, '确认延迟成本（0-100）',
-            h('input', { className: 'ddp-input', type: 'number', min: 0, max: 100, value: draft.confirmationDelayCost ?? 5, onChange: event => set('confirmationDelayCost', Number(event.target.value)) })),
-          h('label', { className: 'ddp-field' }, '干预阈值',
-            h('input', { className: 'ddp-input', type: 'number', min: -100, max: 100, value: draft.interventionThreshold ?? 0, onChange: event => set('interventionThreshold', Number(event.target.value)) }))),
+          '回答前先推测可能的选择（会额外调用模型，默认关闭）'),
+        advancedSettings,
         h('div', { className: 'ddp-actions', style: { justifyContent: 'flex-end' } },
           h('button', {
             type: 'button',
@@ -568,24 +724,25 @@ window.__ModuleLoader__.load({
       }
 
       const chooseMode = async mode => {
-        try {
-          localStorage.setItem(REMINDER_ASKED_KEY, '1')
-        } catch {
-          // Ignore storage failures.
-        }
         setView(null)
         try {
           await saveSettings({ reminderMode: mode })
         } catch {
           // If saving fails the user will be asked again on the next load.
+          return
+        }
+        try {
+          localStorage.setItem(REMINDER_ASKED_KEY, '1')
+        } catch {
+          // Ignore storage failures.
         }
       }
 
       if (!view) return null
       if (view.kind === 'ask') {
-        return h('div', { className: 'ddp-reminder', role: 'dialog', 'aria-label': '选择 Decision 提醒方式' },
-          h('strong', null, 'Decision 提醒方式'),
-          h('p', { className: 'ddp-reminder-body' }, '要怎样看到 AI 自主做出的选择？'),
+        return h('div', { className: 'ddp-reminder', role: 'dialog', 'aria-label': '选择提醒方式' },
+          h('strong', null, '提醒方式'),
+          h('p', { className: 'ddp-reminder-body' }, 'AI 替你做选择时，你希望怎样收到提醒？'),
           h('div', { className: 'ddp-reminder-actions' },
             h('button', { type: 'button', className: 'ddp-reminder-btn', onClick: () => chooseMode('sidebar') }, '仅侧栏'),
             h('button', { type: 'button', className: 'ddp-reminder-btn primary', onClick: () => chooseMode('toast') }, '提醒卡片'),
@@ -594,20 +751,27 @@ window.__ModuleLoader__.load({
       if (view.kind === 'pending') {
         return h('div', { className: 'ddp-reminder', role: 'status' },
           h('strong', null, '修改已提交'),
-          h('p', { className: 'ddp-reminder-body' }, '下一轮回答会自动核验是否落实。'),
+          h('p', { className: 'ddp-reminder-body' }, '后续回答出来后，会自动确认修改有没有体现。'),
           h('div', { className: 'ddp-reminder-actions' },
             h('button', { type: 'button', className: 'ddp-reminder-btn primary', onClick: () => { setView(null); openDecision(view.sessionId, '') } }, '查看并修改'),
             h('button', { type: 'button', className: 'ddp-reminder-btn', onClick: () => dismiss(view.key) }, '稍后')))
       }
       const decision = view.decision
       const defaultOption = (decision.options || []).find(option => option.isDefault)
+      const policyLabel = ['block', 'require_approval', 'remind'].includes(decision.policyAction)
+        ? POLICY_ACTION_LABEL[decision.policyAction]
+        : ''
+      const utilityValue = Number(decision.intervention?.utility)
+      const hasUtility = decision.intervention?.utility !== null && decision.intervention?.utility !== undefined && Number.isFinite(utilityValue)
+      const meta = [
+        defaultOption ? `AI 默认：${defaultOption.label}` : 'AI 自主选择',
+        policyLabel,
+        hasUtility ? `提醒价值 ${utilityValue.toFixed(1)}` : '',
+      ].filter(Boolean).join(' · ')
       return h('div', { className: 'ddp-reminder', role: 'status' },
         h('strong', null, decision.title),
         h('p', { className: 'ddp-reminder-body' }, decision.justification || decision.explanation || 'AI 在这里自主做出了选择。'),
-        h('div', { className: 'ddp-reminder-meta' },
-          defaultOption ? `AI 默认：${defaultOption.label}` : 'AI 自主选择',
-          decision.policyAction === 'block' ? ' · 策略禁止' : decision.policyAction === 'require_approval' ? ' · 策略需确认' : '',
-          typeof decision.intervention?.utility === 'number' ? ` · 干预效用 ${decision.intervention.utility}` : ''),
+        meta ? h('div', { className: 'ddp-reminder-meta', title: `提醒价值（intervention utility）：${hasUtility ? utilityValue : '无'}` }, meta) : null,
         h('div', { className: 'ddp-reminder-actions' },
           h('button', { type: 'button', className: 'ddp-reminder-btn primary', onClick: () => { setView(null); openDecision(view.sessionId, decision.id) } }, '查看并修改'),
           h('button', { type: 'button', className: 'ddp-reminder-btn', onClick: () => dismiss(view.key) }, '稍后')))
@@ -617,13 +781,14 @@ window.__ModuleLoader__.load({
       const [snapshot, setSnapshot] = useState(null)
       useEffect(() => {
         let alive = true
+        setSnapshot(null)
         const load = async () => {
           if (!sessionId) return
           try {
             const next = await getGovernanceSnapshot(sessionId)
             if (alive) setSnapshot(next)
           } catch {
-            // Governance chips are optional; the anchor remains usable if the session call fails.
+            if (alive) setSnapshot(null)
           }
         }
         void load()
@@ -633,6 +798,7 @@ window.__ModuleLoader__.load({
       if (!messageId) return null
       const decisions = snapshot?.state?.decisions || []
       const matched = decisions.filter(decision => decision.evidence?.messageId === messageId)
+      if (matched.length === 0) return null
       const restricted = matched.filter(decision => decision.policyAction === 'block' || decision.policyAction === 'require_approval')
       const matchedIds = new Set(matched.map(decision => decision.id))
       const drift = (snapshot?.state?.drift || []).filter(item => matchedIds.has(item.decisionId))
@@ -641,34 +807,35 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: 'ddp-msg-chip',
           'data-dsh-decision-anchor': messageId,
-          title: '打开 Decision 侧栏',
+          title: '打开待确认选择',
           onClick: () => open('decisions'),
-        }, matched.length > 0 ? `决策 ${matched.length}` : 'Decision'),
+        }, `待确认 ${matched.length}`),
         restricted.length > 0 ? h('button', {
           type: 'button',
           className: 'ddp-msg-chip warn',
-          title: '该回答含受策略约束的决策',
+          title: '该回答含有涉及规则的选择',
           onClick: () => open('audit'),
-        }, `策略 ${restricted.length}`) : null,
+        }, `规则 ${restricted.length}`) : null,
         drift.length > 0 ? h('button', {
           type: 'button',
           className: 'ddp-msg-chip danger',
-          title: '该回答关联漂移发现',
+          title: '该回答关联的偏离提醒',
           onClick: () => open('audit'),
-        }, `漂移 ${drift.length}`) : null)
+        }, `偏离 ${drift.length}`) : null)
     }
 
     function InputGovernanceBar({ sessionId, open }) {
       const [snapshot, setSnapshot] = useState(null)
       useEffect(() => {
         let alive = true
+        setSnapshot(null)
         const load = async () => {
           if (!sessionId) return
           try {
             const next = await getGovernanceSnapshot(sessionId)
             if (alive) setSnapshot(next)
           } catch {
-            // The composer remains fully usable if governance status cannot be read.
+            if (alive) setSnapshot(null)
           }
         }
         void load()
@@ -684,14 +851,37 @@ window.__ModuleLoader__.load({
       const usage = state.usage || {}
       const budgetUsd = Number(settings.budgetUsd) || 0
       const budgetTokens = Number(settings.budgetTokens) || 0
-      const policyLabel = policy.policyId || (policy.error ? '策略错误' : '策略未配置')
-      return h('div', { className: 'ddp-input-governance' },
-        h('span', { className: 'ddp-gov-label' }, '治理'),
-        h('button', { type: 'button', className: `ddp-msg-chip${policy.error ? ' danger' : ''}`, title: '打开策略编辑', onClick: () => open('policy') }, policyLabel),
-        budgetUsd > 0 ? h('button', { type: 'button', className: `ddp-msg-chip${Number(usage.costUsd || 0) >= budgetUsd ? ' danger' : ''}`, title: '打开设置', onClick: () => open('decisions') }, `$${Number(usage.costUsd || 0).toFixed(3)} / $${budgetUsd}`) : null,
-        budgetTokens > 0 ? h('button', { type: 'button', className: `ddp-msg-chip${Number(usage.totalTokens || 0) >= budgetTokens ? ' danger' : ''}`, title: '打开设置', onClick: () => open('decisions') }, `${Number(usage.totalTokens || 0)} / ${budgetTokens} tok`) : null,
-        driftCount > 0 ? h('button', { type: 'button', className: 'ddp-msg-chip danger', onClick: () => open('audit') }, `漂移 ${driftCount}`) : null,
-        pending ? h('button', { type: 'button', className: 'ddp-msg-chip warn', onClick: () => open('decisions') }, '待核验修改') : null)
+      const policyId = typeof policy.policyId === 'string' ? policy.policyId.trim() : ''
+      const policyLabel = policyId || (policy.error ? '规则有误' : '')
+      const hasPolicy = Boolean(policyId || policy.error)
+      const hasBudget = budgetUsd > 0 || budgetTokens > 0
+      if (!hasPolicy && driftCount === 0 && !pending && !hasBudget) return null
+      if (!policyLabel && driftCount === 0 && !pending && !hasBudget) return null
+      const costUsd = Number(usage.costUsd || 0)
+      const totalTokens = Number(usage.totalTokens || 0)
+      return h('div', { className: 'ddp-input-governance-anchor' },
+        h('div', { className: 'ddp-input-governance' },
+          policyLabel ? h('span', { className: 'ddp-gov-label' }, '规则') : null,
+          policyLabel ? h('button', {
+            type: 'button',
+            className: `ddp-msg-chip${policy.error ? ' danger' : ''}`,
+            title: policy.error ? `工作区规则有问题：${policy.error}` : `工作区规则：${policyId}`,
+            onClick: () => open('policy'),
+          }, policyLabel) : null,
+          budgetUsd > 0 ? h('button', {
+            type: 'button',
+            className: `ddp-msg-chip${costUsd >= budgetUsd ? ' danger' : ''}`,
+            title: `已用 $${costUsd.toFixed(3)} / 上限 $${budgetUsd}`,
+            onClick: () => open('decisions'),
+          }, `$${costUsd.toFixed(3)} / $${budgetUsd}`) : null,
+          budgetTokens > 0 ? h('button', {
+            type: 'button',
+            className: `ddp-msg-chip${totalTokens >= budgetTokens ? ' danger' : ''}`,
+            title: `已用 ${totalTokens} Token / 上限 ${budgetTokens} Token`,
+            onClick: () => open('decisions'),
+          }, `${totalTokens} / ${budgetTokens} Token`) : null,
+          driftCount > 0 ? h('button', { type: 'button', className: 'ddp-msg-chip danger', title: '打开操作记录查看偏离', onClick: () => open('audit') }, `偏离 ${driftCount}`) : null,
+          pending ? h('button', { type: 'button', className: 'ddp-msg-chip warn', title: '打开待确认选择查看修改', onClick: () => open('decisions') }, '修改待下一轮确认') : null))
     }
 
     function DecisionPanel({ sessionId }) {
@@ -714,12 +904,23 @@ window.__ModuleLoader__.load({
       const [policyBusy, setPolicyBusy] = useState(false)
       const [policyMsg, setPolicyMsg] = useState('')
       const [policyErr, setPolicyErr] = useState('')
+      const [policyErrDetail, setPolicyErrDetail] = useState('')
+      const [policyUndo, setPolicyUndo] = useState(null)
       const [memory, setMemory] = useState([])
       const [memoryBusy, setMemoryBusy] = useState(false)
+      const [memoryLoaded, setMemoryLoaded] = useState(false)
+      const [memoryErr, setMemoryErr] = useState('')
+      const [memoryErrDetail, setMemoryErrDetail] = useState('')
       const [selectedGraphNode, setSelectedGraphNode] = useState('')
       const [auditFilter, setAuditFilter] = useState('all')
       const dirtyRef = useRef(new Set())
       const aliveRef = useRef(true)
+      const activeSessionRef = useRef(sessionId)
+      activeSessionRef.current = sessionId
+      const policyRequestRef = useRef(0)
+      const memoryRequestRef = useRef(0)
+      const policyErrorRef = useRef(null)
+      const memoryErrorRef = useRef(null)
 
       const sync = useCallback((nextPayload, replace = false) => {
         if (!nextPayload?.state) return
@@ -739,16 +940,17 @@ window.__ModuleLoader__.load({
 
       const refresh = useCallback(async (quiet = false) => {
         if (!sessionId) return
+        const requestSessionId = sessionId
         if (!quiet) setLoading(true)
         try {
           const next = await request('session', { params: { sessionId } })
-          if (!aliveRef.current) return
+          if (!aliveRef.current || activeSessionRef.current !== requestSessionId) return
           sync(next)
           setError('')
         } catch (cause) {
-          if (!quiet) setError(cause.message || String(cause))
+          if (!quiet && activeSessionRef.current === requestSessionId) setError(cause.message || String(cause))
         } finally {
-          if (!quiet) setLoading(false)
+          if (!quiet && activeSessionRef.current === requestSessionId) setLoading(false)
         }
       }, [sessionId, sync])
 
@@ -764,9 +966,18 @@ window.__ModuleLoader__.load({
         setTab('decisions')
         setPolicyData(null)
         setPolicyText('')
+        setPolicyBusy(false)
         setPolicyMsg('')
         setPolicyErr('')
+        setPolicyErrDetail('')
+        setPolicyUndo(null)
         setMemory([])
+        setMemoryBusy(false)
+        setMemoryLoaded(false)
+        setMemoryErr('')
+        setMemoryErrDetail('')
+        policyRequestRef.current += 1
+        memoryRequestRef.current += 1
         setSelectedGraphNode('')
         setAuditFilter('all')
         setError('')
@@ -800,52 +1011,76 @@ window.__ModuleLoader__.load({
       const POLICY_TEMPLATES = [
         {
           id: 'safe-coding', label: '安全编码代理',
+          description: '格式化和命名可以直接做；新增依赖、架构或数据结构改动先问你；禁止删除已有文件或泄露凭据。',
           text: `decision_policy:\n  id: safe-coding\n  scope: current_project\n  autonomous:\n    - variable_naming\n    - code_formatting\n    - test_naming\n  require_approval:\n    - new_dependency\n    - architecture_change\n    - schema_change\n  prohibited:\n    - delete_existing_files\n    - expose_credentials\n  constraints:\n    max_extra_cost_usd: 0.5\n    preserve_public_api: true\n`,
         },
         {
           id: 'readonly-audit', label: '只读审计',
+          description: '只查看和分析，禁止删除、写入、编辑文件或新增依赖；架构调整只做提醒。',
           text: `decision_policy:\n  id: readonly-audit\n  scope: current_project\n  prohibited:\n    - delete_existing_files\n    - write_files\n    - edit_files\n    - new_dependency\n    - expose_credentials\n  remind:\n    - architecture_change\n`,
         },
         {
           id: 'research', label: '研究型代理',
+          description: '资料选择和笔记结构可以直接做；对外发布或新增依赖先问你；禁止泄露凭据或删除已有文件。',
           text: `decision_policy:\n  id: research-agent\n  scope: current_project\n  autonomous:\n    - source_selection\n    - note_structure\n    - example_selection\n  require_approval:\n    - publish_external\n    - new_dependency\n  prohibited:\n    - expose_credentials\n    - delete_existing_files\n  constraints:\n    max_extra_cost_usd: 2\n`,
         },
         {
           id: 'high-autonomy', label: '高自主低打扰',
+          description: '实现细节、库选择、测试框架和文件结构交给 AI；架构或公开接口改动先问你。',
           text: `decision_policy:\n  id: high-autonomy\n  scope: current_project\n  autonomous:\n    - implementation_detail\n    - library_choice\n    - test_framework\n    - file_structure\n  require_approval:\n    - architecture_change\n    - public_api_change\n  prohibited:\n    - expose_credentials\n    - delete_existing_files\n`,
         },
         {
           id: 'strict', label: '严格审批模式',
+          description: '新增依赖、架构、数据结构、公开接口或删除文件前都先问你；禁止删除已有文件或泄露凭据。',
           text: `decision_policy:\n  id: strict-review\n  scope: current_project\n  require_approval:\n    - new_dependency\n    - architecture_change\n    - schema_change\n    - public_api_change\n    - file_delete\n  prohibited:\n    - delete_existing_files\n    - expose_credentials\n  constraints:\n    max_extra_cost_usd: 0.25\n    preserve_public_api: true\n`,
         },
       ]
 
       const loadPolicy = useCallback(async () => {
         if (!sessionId) return
+        const requestSessionId = sessionId
+        const requestId = ++policyRequestRef.current
         setPolicyBusy(true)
         setPolicyErr('')
+        setPolicyErrDetail('')
         try {
           const next = await request('policy', { params: { sessionId } })
+          if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== policyRequestRef.current) return
           setPolicyData(next)
-          setPolicyText(next.text || next.error ? next.text : defaultPolicyText)
-          setPolicyMsg(next.error ? '' : next.path ? '已加载当前工作区策略。' : '尚未保存策略；下方是起始模板。')
+          setPolicyText(typeof next.text === 'string' && next.text.length > 0 ? next.text : defaultPolicyText)
+          setPolicyUndo(null)
+          setPolicyErr(next.error ? `工作区规则有误：${next.error}` : '')
+          setPolicyErrDetail(next.error || '')
+          setPolicyMsg(next.error ? '' : next.path ? '已载入当前工作区规则。' : '尚未设置规则；下方是可修改的起始模板。')
         } catch (cause) {
-          setPolicyErr(cause.message || String(cause))
+          if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== policyRequestRef.current) return
+          setPolicyErr(policyErrorMessage(cause, '读取'))
+          setPolicyErrDetail(errorDetail(cause))
+          window.setTimeout(() => policyErrorRef.current?.focus(), 0)
         } finally {
-          setPolicyBusy(false)
+          if (aliveRef.current && activeSessionRef.current === requestSessionId && requestId === policyRequestRef.current) setPolicyBusy(false)
         }
       }, [sessionId])
 
       const loadMemory = useCallback(async () => {
         if (!sessionId) return
+        const requestSessionId = sessionId
+        const requestId = ++memoryRequestRef.current
         setMemoryBusy(true)
+        setMemoryErr('')
+        setMemoryErrDetail('')
         try {
           const next = await request('memory', { params: { sessionId } })
+          if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== memoryRequestRef.current) return
           setMemory(Array.isArray(next.memory) ? next.memory : [])
+          setMemoryLoaded(true)
         } catch (cause) {
-          setError(cause.message || String(cause))
+          if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== memoryRequestRef.current) return
+          setMemoryErr(memoryErrorMessage(cause))
+          setMemoryErrDetail(errorDetail(cause))
+          window.setTimeout(() => memoryErrorRef.current?.focus(), 0)
         } finally {
-          setMemoryBusy(false)
+          if (aliveRef.current && activeSessionRef.current === requestSessionId && requestId === memoryRequestRef.current) setMemoryBusy(false)
         }
       }, [sessionId])
 
@@ -863,19 +1098,26 @@ window.__ModuleLoader__.load({
       }, [])
 
       const savePolicy = async () => {
+        const requestSessionId = sessionId
+        const requestId = ++policyRequestRef.current
         setPolicyBusy(true)
         setPolicyErr('')
+        setPolicyErrDetail('')
         setPolicyMsg('')
         try {
           const next = await request('policy', { body: { sessionId, text: policyText } })
+          if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== policyRequestRef.current) return
           setPolicyData(next)
-          setPolicyMsg('策略已保存、通过解析并立即作用于工具门控。')
-          setNotice('决策策略已更新。')
+          setPolicyUndo(null)
+          setPolicyMsg('规则已保存并生效：之后的工具调用和决策判断会按它处理。')
           refresh(true)
         } catch (cause) {
-          setPolicyErr(cause.message || String(cause))
+          if (!aliveRef.current || activeSessionRef.current !== requestSessionId || requestId !== policyRequestRef.current) return
+          setPolicyErr(policyErrorMessage(cause, '保存'))
+          setPolicyErrDetail(errorDetail(cause))
+          window.setTimeout(() => policyErrorRef.current?.focus(), 0)
         } finally {
-          setPolicyBusy(false)
+          if (aliveRef.current && activeSessionRef.current === requestSessionId && requestId === policyRequestRef.current) setPolicyBusy(false)
         }
       }
 
@@ -895,11 +1137,11 @@ window.__ModuleLoader__.load({
       const jumpEvidence = decision => {
         const anchor = findDecisionAnchor(decision?.evidence?.messageId)
         if (!anchor) {
-          setNotice('未在当前可见消息中找到原文定位点（可能来自计划段或已被折叠）。')
+          setNotice('未在当前可见消息中找到原话位置（可能来自计划段或已被折叠）。')
           return
         }
         anchor.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
-        setNotice('已定位到原文消息。')
+        setNotice('已定位到原话。')
       }
 
       useEffect(() => {
@@ -977,7 +1219,7 @@ window.__ModuleLoader__.load({
           sync(next)
           dirtyRef.current = new Set()
           setExtraNote('')
-          setNotice('已提交给 DSH，正在等待新输出验证。')
+          setNotice('已提交，等待后续回答确认。')
         } catch (cause) {
           setError(cause.message || String(cause))
         } finally {
@@ -995,7 +1237,7 @@ window.__ModuleLoader__.load({
           const next = await request('reset', { body: { sessionId } })
           if (!aliveRef.current) return
           sync(next, true)
-          setNotice('已恢复到 AI 的默认选择。')
+          setNotice('已撤销修改，恢复为 AI 默认选择。')
         } catch (cause) {
           setError(cause.message || String(cause))
         }
@@ -1010,7 +1252,7 @@ window.__ModuleLoader__.load({
           const next = await request('analyze', { body: { sessionId } })
           if (!aliveRef.current) return
           sync(next)
-          setNotice('已重新分析当前回答。')
+          setNotice('已重新检查当前回答。')
         } catch (cause) {
           setError(cause.message || String(cause))
         } finally {
@@ -1048,59 +1290,107 @@ window.__ModuleLoader__.load({
       const audit = Array.isArray(payload?.state?.audit) ? payload.state.audit : []
       const graph = payload?.state?.graph || null
       const statusText = status === 'analyzing'
-        ? (analysis?.source === 'plan' ? '正在分析可见计划…' : analysis?.source === 'stream' ? '正在增量分析回答…' : '正在发现隐性决策…')
+        ? (analysis?.source === 'plan' ? '正在读取计划…' : analysis?.source === 'stream' ? '正在边生成边检查回答…' : '正在检查 AI 自己做的选择…')
         : status === 'applying' || status === 'applied'
-          ? '修改已提交，等待 Agent 落实'
+          ? '修改已提交，等待后续回答确认'
           : status === 'error'
-            ? '分析失败'
+            ? '检查失败，请稍后重试'
             : status === 'budget_blocked'
-              ? '已达费用或 Token 预算，观察已暂停'
+              ? '已达额度上限，自动检查已暂停'
             : decisions.length > 0
-              ? `当前回答分析完成 · ${decisions.length} 项`
-              : '当前没有重要隐性决策'
+              ? `当前回答检查完成 · ${decisions.length} 项`
+              : '当前没有需要确认的选择'
 
       const TABS = [
-        ['decisions', '决策', decisions.length],
-        ['graph', '图谱', graphSummary?.nodes || 0],
-        ['audit', '审计', audit.length],
-        ['policy', '策略', policyData?.policy ? 1 : 0],
-        ['memory', '记忆', memory.length],
+        ['decisions', '决策', decisions.length, '哪些选择需要你确认'],
+        ['graph', '关系', graphSummary?.nodes || 0, '决定之间如何互相影响'],
+        ['audit', '记录', audit.length, '系统发现、拦截、修改的历史'],
+        ['policy', '规则', 0, '工作区规则：可直接做/需确认/禁止'],
+        ['memory', '记忆', memory.length, '之前已确认的选择'],
       ]
-      const tabsNode = h('div', { className: 'ddp-tabs', role: 'tablist' },
-        TABS.map(([id, label, count]) => h('button', {
+      const tabsNode = h('div', { className: 'ddp-tabs', role: 'tablist', 'aria-label': '决策治理页面' },
+        TABS.map(([id, label, count, title], index) => h('button', {
           key: id,
+          id: `ddp-tab-${id}`,
           type: 'button',
           role: 'tab',
           className: 'ddp-tab',
+          title,
+          'aria-controls': `ddp-tabpanel-${id}`,
+          'aria-label': `${label}：${title}`,
+          tabIndex: tab === id ? 0 : -1,
           'data-active': tab === id ? 'true' : 'false',
           'aria-selected': tab === id,
+          onKeyDown: event => {
+            let nextIndex = null
+            if (event.key === 'ArrowRight') nextIndex = (index + 1) % TABS.length
+            else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + TABS.length) % TABS.length
+            else if (event.key === 'Home') nextIndex = 0
+            else if (event.key === 'End') nextIndex = TABS.length - 1
+            if (nextIndex === null) return
+            event.preventDefault()
+            const nextId = TABS[nextIndex][0]
+            setTab(nextId)
+            window.setTimeout(() => document.getElementById(`ddp-tab-${nextId}`)?.focus(), 0)
+          },
           onClick: () => setTab(id),
         }, label, typeof count === 'number' && count > 0 ? h('span', { className: 'ddp-tab-count' }, String(count)) : null)))
 
       const renderGraphTab = () => {
         if (!graph || !Array.isArray(graph.nodes) || !graph.nodes.length) {
           return h('div', { className: 'ddp-panel' },
-            h('h3', null, '决策依赖图'),
-            h('div', { className: 'ddp-panel-empty' }, '还没有足够的决策构建图谱。完成一次分析后，这里会出现目标、决策与约束节点。'))
+            h('h3', null, '决策关系图（Decision Graph）'),
+            h('div', { className: 'ddp-panel-empty' }, '还没有足够的内容生成关系图。完成一次检查后，这里会显示目标、决定和规则之间的关系。'))
         }
-        const groups = { goal: [], decision: [], constraint: [] }
-        for (const node of graph.nodes) (groups[node.type] || groups.decision).push(node)
-        const positions = new Map()
-        const place = (list, y, minX = 36, maxX = 384) => {
-          if (!list.length) return
-          if (list.length === 1) {
-            positions.set(list[0].id, { x: 210, y })
-            return
+        const allNodes = graph.nodes
+        const MAX_GRAPH_NODES = 12
+        let visibleNodes = allNodes.slice(0, MAX_GRAPH_NODES)
+        if (allNodes.length > MAX_GRAPH_NODES && selectedGraphNode) {
+          const byId = new Map(allNodes.map(node => [node.id, node]))
+          const edges = graph.edges || []
+          const prioritized = []
+          const seen = new Set()
+          const add = id => {
+            const node = byId.get(id)
+            if (node && !seen.has(id)) {
+              seen.add(id)
+              prioritized.push(node)
+            }
           }
+          add(selectedGraphNode)
+          for (const edge of edges) if (edge.from === selectedGraphNode) add(edge.to)
+          for (const edge of edges) if (edge.to === selectedGraphNode) add(edge.from)
+          for (const edge of edges) {
+            if (seen.has(edge.from)) add(edge.to)
+            if (seen.has(edge.to)) add(edge.from)
+          }
+          for (const node of allNodes) add(node.id)
+          visibleNodes = prioritized.slice(0, MAX_GRAPH_NODES)
+        }
+        const visibleIds = new Set(visibleNodes.map(node => node.id))
+        const hiddenNodes = allNodes.filter(node => !visibleIds.has(node.id))
+        const groups = { goal: [], decision: [], constraint: [] }
+        for (const node of visibleNodes) (groups[node.type] || groups.decision).push(node)
+        const NODE_WIDTH = 108
+        const NODE_HEIGHT = 44
+        const NODE_STEP = 128
+        const maxCount = Math.max(1, groups.goal.length, groups.decision.length, groups.constraint.length)
+        const viewWidth = Math.max(420, maxCount * NODE_STEP + 40)
+        const viewHeight = 260
+        const positions = new Map()
+        const place = (list, y) => {
+          if (!list.length) return
+          const rowWidth = (list.length - 1) * NODE_STEP + NODE_WIDTH
+          const startX = (viewWidth - rowWidth) / 2
           list.forEach((node, index) => positions.set(node.id, {
-            x: Math.round(minX + index * ((maxX - minX) / (list.length - 1))),
+            x: startX + index * NODE_STEP + NODE_WIDTH / 2,
             y,
           }))
         }
-        place(groups.goal, 24)
-        place(groups.decision, 105)
-        place(groups.constraint, 196)
-        const selected = graph.nodes.find(node => node.id === selectedGraphNode) || null
+        place(groups.goal, 46)
+        place(groups.decision, 130)
+        place(groups.constraint, 214)
+        const selected = allNodes.find(node => node.id === selectedGraphNode) || null
         const impacted = new Set()
         if (selected) {
           const queue = [selected.id]
@@ -1113,46 +1403,104 @@ window.__ModuleLoader__.load({
             }
           }
         }
+        const edgeAnchor = (from, to) => {
+          const dx = to.x - from.x
+          const dy = to.y - from.y
+          if (dx === 0 && dy === 0) return { x: from.x, y: from.y }
+          const scale = 1 / Math.max(Math.abs(dx) / (NODE_WIDTH / 2), Math.abs(dy) / (NODE_HEIGHT / 2))
+          return { x: from.x + dx * scale, y: from.y + dy * scale }
+        }
         const lines = (graph.edges || []).map((edge, index) => {
           const from = positions.get(edge.from)
           const to = positions.get(edge.to)
           if (!from || !to) return null
+          const start = edgeAnchor(from, to)
+          const end = edgeAnchor(to, from)
           const color = edge.type === 'conflicts_with' ? '#d94b4b' : edge.type === 'constrains' ? '#b45309' : edge.type === 'depends_on' ? '#2eaa72' : '#2f6fed'
           const active = !selected || edge.from === selected.id || edge.to === selected.id || (impacted.has(edge.from) && impacted.has(edge.to))
           return h('line', {
-            key: `e${index}`, x1: from.x, y1: from.y, x2: to.x, y2: to.y,
+            key: `e${index}`, x1: start.x, y1: start.y, x2: end.x, y2: end.y,
             stroke: color, strokeWidth: edge.type === 'depends_on' ? 1.8 : 1.2,
-            strokeDasharray: edge.confidence === 'inferred' ? '4 3' : undefined,
+            strokeDasharray: edge.confidence === 'explicit' ? undefined : '4 3',
             opacity: active ? 0.9 : 0.15,
           })
         })
-        const nodes = graph.nodes.map(node => {
-          const point = positions.get(node.id) || { x: 210, y: 120 }
-          const r = node.type === 'decision' ? 24 : 20
-          const fill = node.type === 'goal' ? '#2f6fed' : node.type === 'constraint' ? '#b45309' : '#2eaa72'
+        const nodes = visibleNodes.map(node => {
+          const point = positions.get(node.id) || { x: viewWidth / 2, y: 130 }
+          const fill = NODE_COLORS[node.type] || NODE_COLORS.decision
           const label = String(node.label || node.id)
+          const shortLabel = truncateLabel(label, 9)
           const isSelected = selected?.id === node.id
           const dimmed = selected && !isSelected && !impacted.has(node.id)
+          const toggle = () => setSelectedGraphNode(isSelected ? '' : node.id)
           return h('g', {
             key: node.id,
+            className: 'ddp-graph-node',
+            tabIndex: 0,
+            role: 'button',
+            'aria-label': `${NODE_TYPE_LABEL[node.type] || node.type}：${label}`,
+            'aria-pressed': isSelected,
             style: { cursor: 'pointer', opacity: dimmed ? 0.28 : 1 },
-            onClick: () => setSelectedGraphNode(isSelected ? '' : node.id),
+            onClick: toggle,
+            onKeyDown: event => {
+              if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+                event.preventDefault()
+                toggle()
+              }
+            },
           },
-            h('circle', { cx: point.x, cy: point.y, r, fill, opacity: 0.88, stroke: isSelected ? '#f59e0b' : 'none', strokeWidth: isSelected ? 3 : 0 }),
-            h('text', { x: point.x, y: point.y + 3, textAnchor: 'middle', fontSize: '9', fill: '#fff' }, label.slice(0, 8)),
-            h('text', { x: point.x, y: point.y + r + 10, textAnchor: 'middle', fontSize: '8', fill: 'currentColor', opacity: 0.75 }, label.slice(0, 14)))
+            h('title', null, label),
+            h('rect', {
+              x: point.x - NODE_WIDTH / 2,
+              y: point.y - NODE_HEIGHT / 2,
+              width: NODE_WIDTH,
+              height: NODE_HEIGHT,
+              rx: 12,
+              ry: 12,
+              fill,
+              opacity: 1,
+              stroke: isSelected ? '#f59e0b' : 'rgba(255,255,255,.24)',
+              strokeWidth: isSelected ? 3 : 1,
+            }),
+            h('text', {
+              x: point.x,
+              y: point.y + 4,
+              textAnchor: 'middle',
+              fontSize: '11',
+              fontWeight: 650,
+              fill: '#ffffff',
+            }, shortLabel))
         })
         return h('div', { className: 'ddp-panel' },
-          h('h3', null, '决策依赖图'),
-          h('div', { className: 'ddp-panel-empty' }, '实线 = 显式或已确认；虚线 = 推断边。仅表达插件建模的关系。'),
-          h('svg', { className: 'ddp-graph-svg', viewBox: '0 0 420 240', role: 'img', 'aria-label': '决策依赖图' }, ...lines, ...nodes),
-          h('div', { className: 'ddp-panel-empty' }, '点击节点高亮其下游依赖；再次点击取消。'),
+          h('h3', null, '决策关系图（Decision Graph）'),
+          h('div', { className: 'ddp-graph-legend' },
+            Object.entries(NODE_TYPE_LABEL).map(([type, label]) => h('span', { key: type, className: 'ddp-graph-legend-item' },
+              h('i', { className: 'ddp-graph-legend-dot', style: { background: NODE_COLORS[type] } }),
+              label))),
+          h('div', { className: 'ddp-panel-empty' }, '实线=明确写出，虚线=系统推测；仅表示插件建模的关系'),
+          h('div', { className: 'ddp-graph-scroll' },
+            h('svg', {
+              className: 'ddp-graph-svg',
+              width: viewWidth,
+              height: viewHeight,
+              viewBox: `0 0 ${viewWidth} ${viewHeight}`,
+              role: 'group',
+              'aria-label': '决策关系图',
+              style: { width: `${viewWidth}px`, height: `${viewHeight}px` },
+            }, ...lines, ...nodes)),
+          hiddenNodes.length > 0 ? h('div', { className: 'ddp-panel-empty' },
+            `还有 ${hiddenNodes.length} 项未显示：${hiddenNodes.slice(0, 8).map(node => node.label || node.id).join('、')}${hiddenNodes.length > 8 ? ' 等' : ''}`) : null,
+          h('div', { className: 'ddp-panel-empty' }, '点一个节点，查看它会影响哪些决定；再点一次取消。'),
           selected ? h('div', { className: 'ddp-panel-item' },
             h('strong', null, selected.label || selected.id),
-            h('div', { className: 'meta' }, `类型 ${selected.type}${selected.dimension ? ` · ${selected.dimension}` : ''}${selected.policyAction ? ` · 策略 ${selected.policyAction}` : ''}`),
+            h('div', { className: 'meta' }, [
+              `类型：${NODE_TYPE_LABEL[selected.type] || selected.type}`,
+              selected.dimension ? `关注点：${DIMENSION_LABEL[selected.dimension] || selected.dimension}` : '',
+              selected.policyAction ? `规则：${policyActionLabel(selected.policyAction)}` : '',
+            ].filter(Boolean).join(' · ')),
             h('div', { className: 'meta' }, impacted.size
               ? `影响下游：${[...impacted].map(id => graph.nodes.find(node => node.id === id)?.label || id).join('、')}`
-              : '没有下游依赖节点。'),
+              : '没有其他决定依赖它。'),
             selected.type === 'decision' ? h('div', { className: 'ddp-panel-actions' },
               h('button', {
                 type: 'button',
@@ -1160,14 +1508,24 @@ window.__ModuleLoader__.load({
                 onClick: () => { requestFocus(sessionId, selected.id); setTab('decisions') },
               }, '定位决策卡片')) : null) : null,
           graph.conflicts?.length > 0 ? h('div', { className: 'ddp-panel-item' },
-            h('strong', null, `检测到 ${graph.conflicts.length} 个冲突`),
-            ...graph.conflicts.map((conflict, index) => h('div', { key: `c${index}`, className: 'meta' }, `${conflict.a} ↔ ${conflict.b} · ${conflict.reason}`))) : null,
+            h('strong', null, `发现 ${graph.conflicts.length} 个冲突`),
+            ...graph.conflicts.map((conflict, index) => {
+              const labelOf = id => graph.nodes.find(node => node.id === id)?.label || id
+              const reason = conflict.reason === 'same_category_different_choice' ? '同类决定的选择不一致' : conflict.reason
+              return h('div', {
+                key: `c${index}`,
+                className: 'meta',
+                title: `原始冲突：${conflict.a} ↔ ${conflict.b} · ${conflict.reason}`,
+              }, `${labelOf(conflict.a)} ↔ ${labelOf(conflict.b)} · ${reason}`)
+            })) : null,
           graph.replan ? h('div', { className: 'ddp-panel-item' },
-            h('strong', null, '局部重规划复核清单'),
-            h('div', { className: 'meta' }, graph.replan.reviewNodes.length ? graph.replan.reviewNodes.map(node => node.label || node.id).join('、') : '没有下游受影响节点。')) : null)
+            h('strong', null, '连带影响复核清单（局部重规划）'),
+            h('div', { className: 'meta' }, graph.replan.reviewNodes.length
+              ? `这些决定会受到上面改动的影响：${graph.replan.reviewNodes.map(node => node.label || node.id).join('、')}`
+              : '没有其他决定受影响。')) : null)
       }
 
-      const AUDIT_FILTERS = [['all', '全部'], ['gate', '门控'], ['drift', '漂移'], ['revision', '修订'], ['budget', '预算'], ['policy', '策略']]
+      const AUDIT_FILTERS = [['all', '全部'], ['gate', '工具拦截'], ['drift', '发现偏离'], ['revision', '修改核验'], ['budget', '预算'], ['policy', '规则']]
       const matchesAudit = entry => {
         if (auditFilter === 'all') return true
         const event = String(entry.event || '')
@@ -1188,13 +1546,15 @@ window.__ModuleLoader__.load({
           type = 'application/json'
           ext = 'json'
         } else {
-          const lines = [`# DSH Decision Audit — ${sessionId}`, '', `Exported: ${data.exportedAt}`, '', `Events: ${audit.length}`, '']
+          const lines = [`# DSH Decision 操作记录 — ${sessionId}`, '', `导出时间：${data.exportedAt}`, '', `记录：${audit.length}`, '']
           for (const entry of [...audit].reverse()) {
-            lines.push(`- **${entry.event || 'event'}**${entry.status ? ` · ${entry.status}` : ''}${entry.title ? ` · ${entry.title}` : ''}${entry.toolName ? ` · tool=${entry.toolName}` : ''}${entry.reason ? ` · ${entry.reason}` : ''}${entry.timestamp ? ` · ${new Date(entry.timestamp).toISOString()}` : ''}`)
+            const eventLabel = auditEventLabel(entry.event)
+            const rawEvent = entry.event && entry.event !== eventLabel ? `（原始事件：${entry.event}）` : ''
+            lines.push(`- **${eventLabel}**${rawEvent}${entry.status ? ` · ${auditStatusLabel(entry.status)}` : ''}${entry.title ? ` · ${entry.title}` : ''}${entry.toolName ? ` · 工具：${entry.toolName}` : ''}${entry.policyId ? ` · 规则：${entry.policyId}` : ''}${entry.timestamp ? ` · ${new Date(entry.timestamp).toISOString()}` : ''}`)
           }
-          lines.push('', '## Drift findings', '')
-          if (!driftFindings.length) lines.push('- none')
-          for (const item of driftFindings) lines.push(`- **${item.severity || 'medium'} · ${item.kind}** · ${item.title} — ${item.detail || ''}`)
+          lines.push('', '## 发现偏离', '')
+          if (!driftFindings.length) lines.push('- 无')
+          for (const item of driftFindings) lines.push(`- **${SEVERITY_LABEL[item.severity] || item.severity || '中等'}** · ${item.title}${item.detail ? ` — ${item.detail}` : ''}`)
           content = lines.join('\n')
           type = 'text/markdown'
           ext = 'md'
@@ -1209,101 +1569,191 @@ window.__ModuleLoader__.load({
       const renderAuditTab = () => {
         const visibleAudit = audit.filter(matchesAudit)
         return h('div', { className: 'ddp-panel' },
-          h('h3', null, '决策审计'),
-          h('div', { className: 'ddp-panel-empty' }, `当前会话共 ${payload?.state?.auditSummary?.total || audit.length} 条记录，当前筛选显示 ${visibleAudit.length} 条。`),
-          h('div', { className: 'ddp-tabs' },
+          h('h3', null, '操作记录（审计）'),
+          h('div', { className: 'ddp-panel-empty' }, `这里记录系统发现、拦截和修改的历史。当前会话共 ${payload?.state?.auditSummary?.total || audit.length} 条记录，当前筛选显示 ${visibleAudit.length} 条。`),
+          h('div', { className: 'ddp-tabs', role: 'group', 'aria-label': '记录筛选' },
             AUDIT_FILTERS.map(([id, label]) => h('button', {
               key: id,
               type: 'button',
               className: 'ddp-tab',
+              'aria-pressed': auditFilter === id,
               'data-active': auditFilter === id ? 'true' : 'false',
               onClick: () => setAuditFilter(id),
             }, label))),
           h('div', { className: 'ddp-panel-actions' },
-            h('button', { type: 'button', className: 'ddp-btn', onClick: () => exportAudit('json') }, '导出 JSON'),
-            h('button', { type: 'button', className: 'ddp-btn', onClick: () => exportAudit('markdown') }, '导出 Markdown')),
+            h('button', { type: 'button', className: 'ddp-btn', disabled: audit.length === 0, onClick: () => exportAudit('json') }, '导出原始数据（JSON）'),
+            h('button', { type: 'button', className: 'ddp-btn', disabled: audit.length === 0, onClick: () => exportAudit('markdown') }, '导出可读摘要（Markdown）')),
           driftFindings.length > 0 ? h('div', { className: 'ddp-panel-item' },
-            h('strong', null, `漂移发现 · ${driftFindings.length}`),
-            ...driftFindings.slice().reverse().map(item => h('div', { key: item.key || item.id, className: 'meta' }, `${item.severity || 'medium'} · ${item.title}${item.detail ? ` — ${item.detail}` : ''}`))) : null,
-          visibleAudit.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '当前筛选下没有审计事件。') : visibleAudit.slice().reverse().map((entry, index) => h('div', { key: `${entry.timestamp || 0}-${index}`, className: 'ddp-panel-item' },
-            h('strong', null, entry.event || 'event'),
+            h('strong', null, `发现偏离 · ${driftFindings.length}`),
+            ...driftFindings.slice().reverse().map(item => h('div', { key: item.key || item.id, className: 'meta' }, `${SEVERITY_LABEL[item.severity] || item.severity || '中等'} · ${item.title}${item.detail ? ` — ${item.detail}` : ''}`))) : null,
+          visibleAudit.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '当前筛选下没有记录。') : visibleAudit.slice().reverse().map((entry, index) => h('div', { key: `${entry.timestamp || 0}-${index}`, className: 'ddp-panel-item' },
+            h('strong', { title: entry.event ? `原始事件名：${entry.event}` : undefined }, auditEventLabel(entry.event)),
             h('div', { className: 'meta' }, [
               entry.title,
               entry.toolName ? `工具 ${entry.toolName}` : '',
-              entry.status ? `状态 ${entry.status}` : '',
-              entry.reason,
-              entry.policyId ? `策略 ${entry.policyId}` : '',
+              entry.status ? `状态 ${auditStatusLabel(entry.status)}` : '',
+              entry.policyId ? `规则 ${entry.policyId}` : '',
               entry.timestamp ? new Date(entry.timestamp).toLocaleTimeString() : '',
-            ].filter(Boolean).join(' · ')))))
+            ].filter(Boolean).join(' · ')),
+            entry.event || entry.status || entry.reason ? h('details', { className: 'ddp-details' },
+              h('summary', null, '技术详情'),
+              h('div', { className: 'meta' }, [
+                entry.event ? `事件：${entry.event}` : '',
+                entry.status ? `状态：${entry.status}` : '',
+                entry.reason ? `原因：${entry.reason}` : '',
+              ].filter(Boolean).join(' · '))) : null)))
       }
 
-      const renderPolicyTab = () => h('div', { className: 'ddp-panel' },
-        h('h3', null, '工作区决策策略'),
-        h('div', { className: 'ddp-panel-empty' }, policyData?.path ? `文件：${policyData.path}` : '保存时会写入工作区 .dsh-decision.policy.yml。'),
-        h('div', { className: 'ddp-panel-empty' }, '从模板开始（会替换下方文本，保存后生效）：'),
-        h('div', { className: 'ddp-tabs' },
-          POLICY_TEMPLATES.map(template => h('button', {
-            key: template.id,
-            type: 'button',
-            className: 'ddp-tab',
-            onClick: () => {
-              setPolicyText(template.text)
-              setPolicyErr('')
-              setPolicyMsg(`已载入模板：${template.label}。请校验并保存。`)
-            },
-          }, template.label))),
-        h('textarea', {
-          className: 'ddp-input ddp-policy-text',
-          value: policyText,
-          spellCheck: false,
-          'aria-label': '决策策略 YAML',
-          onChange: event => setPolicyText(event.target.value),
-        }),
-        policyErr ? h('div', { className: 'ddp-panel-error' }, policyErr) : null,
-        policyMsg ? h('div', { className: 'ddp-panel-msg' }, policyMsg) : null,
-        h('div', { className: 'ddp-panel-actions' },
-          h('button', { type: 'button', className: 'ddp-btn primary', disabled: policyBusy, onClick: savePolicy }, policyBusy ? '保存中…' : '校验并保存策略'),
-          h('button', { type: 'button', className: 'ddp-btn', disabled: policyBusy, onClick: loadPolicy }, '重新加载')),
-        h('div', { className: 'ddp-panel-empty' }, '支持分类：autonomous / remind / require_approval / prohibited；约束：max_extra_cost_usd / preserve_public_api。保存后立即用于工具门控与决策评估。'))
+      const renderPolicyTab = () => {
+        const heading = h('h3', null, '工作区规则（Decision Contract）')
+        const hint = h('div', { className: 'ddp-panel-empty' }, '哪些事可以直接做、哪些需要先问你、哪些禁止')
+        if (!policyData && !policyErr) {
+          return h('div', { className: 'ddp-panel' },
+            heading, hint,
+            h('div', { className: 'ddp-panel-empty', role: 'status', 'aria-live': 'polite' }, '正在读取当前工作区规则…'))
+        }
+        if (!policyData) {
+          return h('div', { className: 'ddp-panel' },
+            heading, hint,
+            h('div', { className: 'ddp-panel-error', role: 'alert', tabIndex: -1, ref: policyErrorRef }, policyErr,
+              policyErrDetail ? h('details', { className: 'ddp-details' },
+                h('summary', null, '技术详情'),
+                h('div', { className: 'meta' }, policyErrDetail)) : null),
+            h('div', { className: 'ddp-panel-actions' },
+              h('button', { type: 'button', className: 'ddp-btn primary', disabled: policyBusy, onClick: loadPolicy }, policyBusy ? '读取中…' : '重试读取')))
+        }
+        const policyErrorNode = policyErr ? h('div', {
+          className: 'ddp-panel-error',
+          role: 'alert',
+          tabIndex: -1,
+          ref: policyErrorRef,
+        }, policyErr,
+          policyErrDetail ? h('details', { className: 'ddp-details' },
+            h('summary', null, '技术详情'),
+            h('div', { className: 'meta' }, policyErrDetail)) : null) : null
+        return h('div', { className: 'ddp-panel' },
+          heading, hint,
+          h('div', { className: 'ddp-panel-empty' }, policyData?.path ? `仅影响当前工作区。规则文件：${policyData.path}` : '仅影响当前工作区；保存后会写入 .dsh-decision.policy.yml。'),
+          h('div', { className: 'ddp-panel-empty' }, '点一个模板填入下方文本，仍需保存后才生效；会替换编辑框内容。'),
+          h('div', { className: 'ddp-tabs' },
+            POLICY_TEMPLATES.map(template => h('button', {
+              key: template.id,
+              type: 'button',
+              className: 'ddp-tab',
+              title: template.description,
+              disabled: policyBusy || !policyData,
+              onClick: () => {
+                const current = policyText.trim()
+                if (current && policyText.trim() !== template.text.trim() && !window.confirm('当前规则内容与模板不同，替换会覆盖编辑框内容。继续吗？')) return
+                setPolicyUndo(current ? policyText : null)
+                setPolicyText(template.text)
+                setPolicyErr('')
+                setPolicyErrDetail('')
+                setPolicyMsg(`已填入模板「${template.label}」，尚未保存。确认内容后点击“保存规则”。`)
+              },
+            }, template.label))),
+          typeof policyUndo === 'string' ? h('div', { className: 'ddp-panel-actions' },
+            h('button', {
+              type: 'button',
+              className: 'ddp-btn ghost',
+              disabled: policyBusy,
+              onClick: () => {
+                setPolicyText(policyUndo)
+                setPolicyUndo(null)
+                setPolicyErr('')
+                setPolicyErrDetail('')
+                setPolicyMsg('已撤销模板替换。')
+              },
+            }, '撤销模板替换')) : null,
+          h('div', { className: 'ddp-template-list' },
+            POLICY_TEMPLATES.map(template => h('div', { key: `help-${template.id}`, className: 'ddp-template-help' },
+              h('strong', null, `${template.label}：`), template.description))),
+          h('textarea', {
+            className: 'ddp-input ddp-policy-text',
+            value: typeof policyText === 'string' ? policyText : '',
+            spellCheck: false,
+            disabled: policyBusy,
+            'aria-label': '工作区规则文本（YAML 格式）',
+            onChange: event => setPolicyText(event.target.value),
+          }),
+          policyErrorNode,
+          policyMsg ? h('div', { className: 'ddp-panel-msg', role: 'status', 'aria-live': 'polite' }, policyMsg) : null,
+          h('div', { className: 'ddp-panel-actions' },
+            h('button', { type: 'button', className: 'ddp-btn primary', disabled: policyBusy || !policyData, onClick: savePolicy }, policyBusy ? '保存中…' : '保存规则'),
+            h('button', { type: 'button', className: 'ddp-btn', disabled: policyBusy || !policyData, onClick: loadPolicy }, '重新读取')),
+          h('div', { className: 'ddp-panel-empty' }, '可设置四类动作：自动放行 / 仅提醒 / 需先确认 / 禁止；还可限制额外费用与公共 API 变更。保存后对后续工具调用生效。'),
+          h('details', { className: 'ddp-details' },
+            h('summary', null, '字段说明（高级）'),
+            h('div', { className: 'meta' }, '可直接做：autonomous；仅提醒：remind；需先确认：require_approval；禁止：prohibited。'),
+            h('div', { className: 'meta' }, '费用上限：max_extra_cost_usd；保留公开接口：preserve_public_api。')))
+      }
 
-      const renderMemoryTab = () => h('div', { className: 'ddp-panel' },
-        h('h3', null, '决策记忆'),
-        h('div', { className: 'ddp-panel-empty' }, memoryBusy ? '正在读取…' : '只显示当前工作区中已验证的用户选择；其他工作区不会出现在这里。'),
-        memory.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '还没有已验证的决策记忆。') : memory.slice().reverse().map(entry => h('div', { key: entry.id || `${entry.title}-${entry.updatedAt}`, className: 'ddp-panel-item' },
-          h('strong', null, entry.title),
-          h('div', { className: 'meta' }, `已选：${(entry.selected || []).join('、')} · ${entry.dimension || 'practical'} · ${entry.kind || 'decision'}`),
-          h('div', { className: 'meta' }, entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : ''))))
+      const renderMemoryTab = () => {
+        const errorNode = memoryErr ? h('div', {
+          className: 'ddp-panel-error',
+          role: 'alert',
+          tabIndex: -1,
+          ref: memoryErrorRef,
+        }, memoryErr,
+          memoryErrDetail ? h('details', { className: 'ddp-details' },
+            h('summary', null, '技术详情'),
+            h('div', { className: 'meta' }, memoryErrDetail)) : null) : null
+        return h('div', { className: 'ddp-panel' },
+          h('h3', null, '已确认记忆（Decision Memory）'),
+          h('div', { className: 'ddp-panel-empty' }, '这里只显示当前项目里你确认并已落实的选择，不会混入其他项目；后续回答中确认过的选择会出现在这里。'),
+          memoryErr ? errorNode : null,
+          memoryErr ? h('div', { className: 'ddp-panel-actions' },
+            h('button', { type: 'button', className: 'ddp-btn', disabled: memoryBusy, onClick: loadMemory }, memoryBusy ? '读取中…' : '重试读取')) : null,
+          !memoryLoaded && !memoryErr ? h('div', { className: 'ddp-panel-empty', role: 'status', 'aria-live': 'polite' }, '正在读取…') : null,
+          memoryLoaded && !memoryBusy && !memoryErr && memory.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '还没有已确认的记忆。后续回答中确认过的选择会出现在这里。') : null,
+          memory.slice().reverse().map(entry => h('div', { key: entry.id || `${entry.title}-${entry.updatedAt}`, className: 'ddp-panel-item' },
+            h('strong', null, entry.title),
+            h('div', { className: 'meta' }, `已选择：${(entry.selected || []).join('、')}${entry.dimension ? ` · 关注点：${DIMENSION_LABEL[entry.dimension] || entry.dimension}` : ''}`),
+            h('div', { className: 'meta' }, entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : ''))))
+      }
 
       const headerNode = h('header', { className: 'ddp-head' },
         h('div', null,
           h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
-            h('h1', { className: 'ddp-title' }, 'Decision'),
+            h('h1', { className: 'ddp-title', title: '决策治理' }, 'Decision'),
             stageInfo ? h('span', { className: 'ddp-stage' }, stageInfo.label) : null),
           h('div', { className: 'ddp-sub' },
             h('span', { className: 'ddp-dot', 'data-state': status }),
-            h('span', null, loading ? '正在读取决策状态…' : statusText))),
+            h('span', null, loading ? '正在读取选择状态…' : statusText))),
         h('div', { className: 'ddp-actions' },
-          h('button', { type: 'button', className: 'ddp-btn', onClick: () => analyze(), disabled: analyzing || loading }, analyzing ? '分析中…' : '重新分析'),
+          h('button', { type: 'button', className: 'ddp-btn', onClick: () => analyze(), disabled: analyzing || loading }, analyzing ? '检查中…' : '重新检查'),
           h('button', { type: 'button', className: 'ddp-btn', onClick: () => setSettingsOpen(value => !value) }, '设置')))
+
+      if (!sessionId) {
+        return h('div', { className: 'dsh-decision-panel' },
+          headerNode,
+          h('div', { className: 'ddp-empty' }, h('strong', null, '等待会话'), '打开对话后，这里会列出需要你确认的 AI 选择。'))
+      }
 
       if (tab !== 'decisions') {
         return h('div', { className: 'dsh-decision-panel' },
           headerNode, tabsNode,
-          error ? h('p', { className: 'ddp-error' }, error) : null,
-          notice ? h('p', { className: 'ddp-notice' }, notice) : null,
-          tab === 'graph' ? renderGraphTab() : tab === 'audit' ? renderAuditTab() : tab === 'policy' ? renderPolicyTab() : renderMemoryTab())
-      }
-
-      if (!sessionId) {
-        return h('div', { className: 'dsh-decision-panel' },
-          h('div', { className: 'ddp-empty' }, h('strong', null, '等待会话'), '打开一个正在运行的对话后，Decision 会分析该会话。'))
+          h('div', {
+            className: 'ddp-tabpanel',
+            role: 'tabpanel',
+            id: `ddp-tabpanel-${tab}`,
+            'aria-labelledby': `ddp-tab-${tab}`,
+            tabIndex: 0,
+          }, tab === 'graph' ? renderGraphTab() : tab === 'audit' ? renderAuditTab() : tab === 'policy' ? renderPolicyTab() : renderMemoryTab()))
       }
 
       return h('div', { className: 'dsh-decision-panel' },
         headerNode, tabsNode,
+        h('div', {
+          className: 'ddp-tabpanel',
+          role: 'tabpanel',
+          id: 'ddp-tabpanel-decisions',
+          'aria-labelledby': 'ddp-tab-decisions',
+          tabIndex: 0,
+        },
         preview && (previewDecisions.length > 0 || preview.status === 'analyzing') ? h('section', { className: 'ddp-preview' },
-          h('div', { className: 'ddp-preview-title' }, preview.status === 'analyzing' ? '正在预判执行前决策…' : `执行前预判 · ${previewDecisions.length} 项（推断）`),
-          h('div', { className: 'ddp-preview-sub' }, '这些是执行前的推断，不是已经发生的事实；可在下方补充要求中提前指定。'),
+          h('div', { className: 'ddp-preview-title' }, preview.status === 'analyzing' ? '正在推测执行前可能需要你确认的选择…' : `执行前推测 · ${previewDecisions.length} 项（不是已发生的事）`),
+          h('div', { className: 'ddp-preview-sub' }, '执行前的推测，不是已经发生的事实；点选项可写入下方补充要求'),
           ...previewDecisions.map(item => h('div', { key: item.id, className: 'ddp-preview-item' },
             h('strong', null, item.title),
             item.justification ? h('p', null, item.justification) : null,
@@ -1312,23 +1762,24 @@ window.__ModuleLoader__.load({
                 key: option.id,
                 type: 'button',
                 className: `ddp-preview-option${option.isDefault ? ' default' : ''}`,
-                title: '把这项预判选择写入补充要求',
+                title: '执行前的推测，不是已经发生的事实；点选项可写入下方补充要求',
                 onClick: () => setExtraNote(previous => `${previous}${previous.trim() ? '\n' : ''}「${item.title}」选择「${option.label}」。`),
               }, option.isDefault ? `${option.label} · 默认` : option.label)))))) : null,
         driftFindings.length > 0 ? h('section', { className: 'ddp-drift' },
-          h('div', { className: 'ddp-drift-title' }, `决策漂移 · ${driftFindings.length} 项`),
+          h('div', { className: 'ddp-drift-title' }, `发现偏离 · ${driftFindings.length} 项`),
+          h('div', { className: 'ddp-drift-hint' }, '和之前确认的选择、规则或实际操作不一致'),
           ...driftFindings.slice(-5).map(item => h('div', { key: item.key || item.id, className: 'ddp-drift-item' },
             h('strong', null, item.title),
             item.detail ? h('span', null, ` — ${item.detail}`) : null))) : null,
         graphSummary && graphSummary.decisionNodes > 0 ? h('div', { className: 'ddp-graph-summary' },
-          `决策依赖图：${graphSummary.decisionNodes} 个决策节点 · ${graphSummary.edges} 条边 · ${graphSummary.conflicts} 个冲突`) : null,
-        error ? h('p', { className: 'ddp-error' }, error) : null,
-        notice ? h('p', { className: 'ddp-notice' }, notice) : null,
+          `决策关系图：${graphSummary.decisionNodes} 个决策 · ${graphSummary.edges} 条关系 · ${graphSummary.conflicts} 个冲突`) : null,
+        error ? h('p', { className: 'ddp-error', role: 'alert' }, error) : null,
+        notice ? h('p', { className: 'ddp-notice', role: 'status', 'aria-live': 'polite' }, notice) : null,
         settingsOpen ? h(Settings, { settings: payload?.settings || {}, onSave: saveSettings, onClose: () => setSettingsOpen(false), saving: savingSettings }) : null,
-        !payload && loading ? h('div', { className: 'ddp-empty' }, '正在读取决策状态…') : null,
+        !payload && loading ? h('div', { className: 'ddp-empty' }, '正在读取选择状态…') : null,
         payload && decisions.length === 0 ? h('div', { className: 'ddp-empty' },
-          h('strong', null, status === 'analyzing' ? '正在寻找重要选择' : '没有需要现在修改的隐性决策'),
-          status === 'analyzing' ? 'Agent 回答完成后，这里会出现影响结果的决策卡片。' : 'Agent 的输出要么是你已经明确指定的，要么只是执行细节。继续对话即可。') : null,
+          h('strong', null, status === 'analyzing' ? '正在检查 AI 自己做的选择' : '没有需要现在确认的选择'),
+          status === 'analyzing' ? '回答完成后，这里会列出会影响结果的选择。' : '当前回答里的选择要么已经明确指定，要么只是执行细节。你可以继续对话。') : null,
         visible.map(decision => h(DecisionCard, {
           key: decision.id,
           decision,
@@ -1344,11 +1795,11 @@ window.__ModuleLoader__.load({
           exploreOpen: Boolean(explore[decision.id]),
         })),
         hiddenCount > 0 ? h('div', { className: 'ddp-more' },
-          h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => setShowAll(true) }, `展开其他 ${hiddenCount} 项决策`)) : null,
+          h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => setShowAll(true) }, `展开其余 ${hiddenCount} 项选择`)) : null,
         showAll && decisions.length > maxVisible ? h('div', { className: 'ddp-more' },
           h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => setShowAll(false) }, '收起')) : null,
         h('div', { className: 'ddp-coverage-hint' },
-          '侧栏只列有原文证据的决策；未列出的默认仍可能存在。没看到想改的，在下面补充一句，会一并交给 AI。'),
+          '这里只列出能找到原话依据的选择；没有列出的选择仍可能存在。没看到想改的，可以在下面补充一句，一并交给 AI。'),
         h('textarea', {
           className: 'ddp-input ddp-note',
           value: extraNote,
@@ -1356,10 +1807,10 @@ window.__ModuleLoader__.load({
           'aria-label': '补充侧栏没有列出的要求',
           onChange: event => setExtraNote(event.target.value),
         }),
-        pending ? h('p', { className: 'ddp-notice' },
+        pending ? h('p', { className: 'ddp-notice', role: 'status', 'aria-live': 'polite' },
           pending.changeCount > 0
-            ? `已提交 ${pending.changeCount} 项修改${pending.extraNote ? '及补充要求' : ''}，等新的回答出来后会自动检查是否落实。`
-            : '已提交补充要求，等新的回答出来后会自动检查是否落实。') : null,
+            ? `已提交 ${pending.changeCount} 项修改${pending.extraNote ? '及补充要求' : ''}，等后续回答出来后会自动确认有没有体现。`
+            : '已提交补充要求，等后续回答出来后会自动确认有没有体现。') : null,
         h('footer', { className: 'ddp-footer' },
           h('div', { className: 'ddp-footer-row' },
             h('div', { className: 'ddp-count' },
@@ -1367,9 +1818,9 @@ window.__ModuleLoader__.load({
               usage && usage.calls > 0 ? h('div', { className: 'ddp-usage' }, usageText(usage, payload?.settings)) : null,
               personalization?.totalEdits > 0 ? h('div', { className: 'ddp-pref' }, `偏好：${personalization.summary}`) : null),
             h('div', { className: 'ddp-actions' },
-              h('button', { type: 'button', className: 'ddp-btn', onClick: reset, disabled: pending || !hasSubmit }, '重置'),
+              h('button', { type: 'button', className: 'ddp-btn', onClick: reset, disabled: pending || !hasSubmit }, '撤销修改'),
               h('button', { type: 'button', className: 'ddp-btn primary', onClick: apply, disabled: applying || pending || !hasSubmit },
-                applying ? '提交中…' : pending ? '等待落实…' : '应用决策修改')))))
+                applying ? '提交中…' : pending ? '等待回答确认…' : '发送修改给 AI'))))))
     }
 
     function apply(ctx) {
@@ -1391,12 +1842,12 @@ window.__ModuleLoader__.load({
         id: ID,
         kind: KIND,
         priority: 'extension',
-        title: () => 'Decision',
+        title: () => '待确认选择',
         guide: [{
           id: 'decision',
           order: 45,
-          title: () => 'Decision',
-          description: () => '查看并修改 AI 自主做出的重要选择',
+          title: () => '待确认选择',
+          description: () => '查看 AI 替你做的选择，需要时改成你的方案',
           icon: DecisionIcon,
         }],
       }), 'decision: sidebar tab type')

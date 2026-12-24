@@ -60,3 +60,65 @@ decision_policy:
   assert.equal(result.action, 'block')
   assert.ok(result.reasons.includes('prohibited:bash'))
 })
+
+const readonlyAudit = parsePolicy(`
+decision_policy:
+  id: readonly-audit
+  scope: current_project
+  prohibited:
+    - delete_existing_files
+    - write_files
+    - edit_files
+    - new_dependency
+    - expose_credentials
+  remind:
+    - architecture_change
+`)
+
+test('readonly audit policy blocks DSH file mutation tools', () => {
+  const execs = [
+    { name: 'write', arguments: { path: 'src/main.js', content: 'x' } },
+    { name: 'edit', arguments: { path: 'src/main.js', oldText: 'a', newText: 'b' } },
+    { name: 'apply_patch', arguments: { patch: '*** Begin Patch\n*** End Patch' } },
+    { name: 'str_replace_editor', arguments: { command: 'str_replace', path: 'src/main.js' } },
+    { name: 'write_file', arguments: { path: 'src/main.js', content: 'x' } },
+    { name: 'edit_file', arguments: { path: 'src/main.js' } },
+  ]
+  for (const exec of execs) {
+    const result = evaluateToolPolicy(exec, readonlyAudit)
+    assert.equal(result.action, 'block', `${exec.name} blocked`)
+    assert.ok(
+      result.reasons.includes('prohibited:write_files') || result.reasons.includes('prohibited:edit_files'),
+      `${exec.name} carries a write/edit reason`,
+    )
+    const decision = toPreToolDecision(result, exec)
+    assert.equal(decision.kind, 'deny', `${exec.name} denies`)
+    assert.match(decision.reason, /readonly-audit/)
+  }
+})
+
+test('readonly audit policy allows read-only tools', () => {
+  const execs = [
+    { name: 'read', arguments: { path: 'src/main.js' } },
+    { name: 'glob', arguments: { pattern: 'src/**/*.js' } },
+    { name: 'echo', arguments: { text: 'hello' } },
+  ]
+  for (const exec of execs) {
+    const result = evaluateToolPolicy(exec, readonlyAudit)
+    assert.equal(result.action, 'allow', `${exec.name} allowed`)
+    assert.deepEqual(result.reasons, [], `${exec.name} has no signals`)
+    assert.deepEqual(toPreToolDecision(result, exec), { kind: 'allow' })
+  }
+})
+
+test('write, edit and modify tokens all map to normalized mutation tool names', () => {
+  for (const token of ['write_files', 'edit_files', 'modify_files']) {
+    const scoped = parsePolicy(`decision_policy:\n  prohibited:\n    - ${token}\n`)
+    for (const name of ['write', 'edit', 'apply_patch', 'str_replace_editor', 'write_file', 'edit_file', 'Apply-Patch', 'STR_REPLACE_EDITOR']) {
+      const result = evaluateToolPolicy({ name, arguments: {} }, scoped)
+      assert.equal(result.action, 'block', `${token} blocks ${name}`)
+      assert.ok(result.reasons.includes(`prohibited:${token}`), `${token} reason for ${name}`)
+    }
+    assert.equal(evaluateToolPolicy({ name: 'read', arguments: { path: 'src/main.js' } }, scoped).action, 'allow', `${token} leaves read alone`)
+  }
+})

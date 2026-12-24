@@ -57,9 +57,27 @@ const CATEGORY_RULES = {
   ],
 }
 
+const FILE_MUTATION_TOOLS = new Set([
+  'write',
+  'edit',
+  'apply_patch',
+  'str_replace_editor',
+  'write_file',
+  'edit_file',
+])
+
+// Decision policy tokens describe file operations, while DSH exposes concrete
+// tool names. Map both write and edit tokens onto the real mutation tools.
+const TOOL_NAME_CATEGORIES = new Map([
+  ['write_files', FILE_MUTATION_TOOLS],
+  ['edit_files', FILE_MUTATION_TOOLS],
+  ['modify_files', FILE_MUTATION_TOOLS],
+])
+
 function matchesCategory(category, text, toolName) {
   const token = normalize(category)
   if (token === normalize(toolName)) return true
+  if (TOOL_NAME_CATEGORIES.get(token)?.has(normalize(toolName))) return true
   const patterns = CATEGORY_RULES[token]
   if (!patterns) return false
   return patterns.some(pattern => pattern.test(text))

@@ -1,25 +1,27 @@
-# DSH Decision 2.3.0 — Release Notes
+# DSH Decision 2.4.0 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-2.3.0.tgz`
+- Tarball: `release/dsh-decision-2.4.0.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 2.3.0
+## What's new in 2.4.0
 
-- Interactive decision graph: click a node to highlight downstream dependents, dim unrelated nodes and open a detail panel with a jump to the matching decision card.
-- Audit timeline filters (gate / drift / revision / budget / policy), drift findings list, and JSON/Markdown audit export.
-- Workspace policy templates: safe coding agent, read-only audit, research agent, high autonomy low interruption, strict approval.
-- Chat-inline governance chips, composer governance bar, sidebar tabs, SVG graph, policy editor, memory browser and reminders remain included.
+- Composer bar floats above the composer and hides when empty (no placeholder overlap).
+- Sidebar footer is normal-flow and no longer covers card content.
+- Graph uses scrollable rounded-rectangle nodes with readable 11px labels, 12-node cap, keyboard focus and full-label tooltips.
+- Policy and Memory tabs load correctly (GET routes fixed); loading/error/empty states and session isolation hardened.
+- Read-only audit template now blocks `write` / `edit` / `apply_patch` / `str_replace_editor` through the gate.
+- Plain-language labels, translated audit events/status/export, WAI-ARIA tabs and larger controls.
 - Underlying 2.0 capabilities remain: Decision Graph, Drift, Memory, Gate, Preview, Adaptive Intervention, policy contract, hard budgets and deterministic benchmark.
 
 ## Install
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.3.0.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.4.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -43,7 +45,7 @@ profile it created.
 
 ## Test evidence
 
-- `node --test test/*.test.mjs`: 145 tests, 144 pass, 0 fail.
+- `node --test test/*.test.mjs`: 149 tests, 144 pass, 0 fail.
 - `test/scenarios.test.mjs`: 60 fixed regression scenarios.
 - Real model baseline: opendesign-go `deepseek-v4-flash` — 1.1 extraction
   5 candidates/4 accepted/1 evidence rejected; 1.2 quality report keeps the

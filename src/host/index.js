@@ -1258,7 +1258,11 @@ export function apply(ctx, rawConfig = {}) {
     for (const suffix of paths) {
       ctx.effect(() => connection.fetch.register({
         path: ROUTE_PREFIX + suffix,
-        methods: suffix === '/session' || suffix === '/health' ? ['GET'] : ['POST'],
+        methods: suffix === '/policy'
+          ? ['GET', 'POST']
+          : suffix === '/session' || suffix === '/memory' || suffix === '/health'
+            ? ['GET']
+            : ['POST'],
         requestBody: 'buffered',
         fetch: request => route(request),
       }), `decision:route:${suffix}`)

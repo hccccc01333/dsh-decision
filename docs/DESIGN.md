@@ -116,6 +116,16 @@ agent/assistant-stream(start → text-delta chunks → end)
 - 审计标签增加筛选：全部 / 门控 / 漂移 / 修订 / 预算 / 策略；显示漂移发现列表；支持通过 Blob 下载当前会话审计为 JSON 或 Markdown。
 - 策略编辑器提供五个模板（安全编码代理、只读审计、研究型代理、高自主低打扰、严格审批模式）；模板只填充编辑器，仍需点击“校验并保存策略”才会落盘生效。
 
+## 2.4 UI 修复与无障碍
+
+- `conversation.input.overlay` 治理条改为浮动在输入卡片上方（`bottom:8px; right:8px`），无策略/偏离/待核验/预算时返回 `null`，不再遮挡 placeholder。
+- 侧栏底栏改为普通文档流（`position:static`），不再 sticky 覆盖卡片文字。
+- 关系图改为圆角矩形节点（108×44，字号 11）、超出宽度横向滚动而不缩放、最多展示 12 个节点并提示未显示数量；节点可键盘聚焦、Enter/Space 选中。
+- `/policy` 注册 `GET` + `POST`，`/memory` 注册 `GET`；策略/记忆加载状态与错误分离，旧会话异步响应丢弃；模板替换需确认、空审计禁用导出。
+- `gate.js` 增加 `write_files` / `edit_files` / `modify_files` 到 `write` / `edit` / `apply_patch` / `str_replace_editor` 等工具的确定性映射，使“只读审计”模板名实相符。
+- 文案分层：主标签用“决策/关系/记录/规则/记忆”，专业词作为次级标题或 tooltip；审计事件、状态与导出中文化。
+- 主标签支持方向键/Home/End 切换、`aria-controls` 与 `role=tabpanel`；关键控件至少 24–28px，高优先级动态消息带 `role=alert` / `aria-live`。
+
 ## 评分
 
 `P = 0.40·I + 0.25·A + 0.20·R + 0.15·U`，各值 0–100，结果保留一位小数。默认按优先级降序展示前 `maxVisibleDecisions` 项。

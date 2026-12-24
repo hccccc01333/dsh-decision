@@ -84,16 +84,21 @@ function makeHarness(stateDir, observerReplies, extraConfig = {}) {
   const call = async (suffix, options = {}) => {
     const route = routes.get(`/api/decision${suffix}`)
     assert.ok(route, `route ${suffix} registered`)
+    const method = options.method || (options.body ? 'POST' : 'GET')
+    assert.ok(
+      Array.isArray(route.methods) && route.methods.includes(method),
+      `route ${suffix} accepts ${method} (registered: ${(route.methods || []).join(', ') || 'none'})`,
+    )
     const query = options.query ? `?${new URLSearchParams(options.query)}` : ''
     const request = new Request(`http://localhost/api/decision${suffix}${query}`, {
-      method: options.method || (options.body ? 'POST' : 'GET'),
+      method,
       headers: options.body ? { 'content-type': 'application/json' } : {},
       body: options.body ? JSON.stringify(options.body) : undefined,
     })
     return route.fetch(request)
   }
 
-  return { ctx, listeners, routes, cleanups, session, messages, emit, fire, call }
+  return { ctx, listeners, routes, routeDefs: routes, cleanups, session, messages, emit, fire, call }
 }
 
 const firstReply = JSON.stringify({
@@ -577,6 +582,56 @@ test('GUI policy route validates, saves workspace policy and memory route is sco
     const memory = await (await harness.call('/memory', { query: { sessionId: 's1' } })).json()
     assert.equal(memory.ok, true)
     assert.deepEqual(memory.memory, [])
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('route registration matches the HTTP methods each endpoint serves', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const harness = makeHarness(dir, [])
+  try {
+    assert.deepEqual([...harness.routeDefs.keys()].sort(), [
+      '/api/decision/analyze',
+      '/api/decision/apply',
+      '/api/decision/health',
+      '/api/decision/memory',
+      '/api/decision/policy',
+      '/api/decision/reset',
+      '/api/decision/session',
+      '/api/decision/settings',
+    ])
+    const expectedMethods = {
+      '/session': ['GET'],
+      '/policy': ['GET', 'POST'],
+      '/memory': ['GET'],
+      '/analyze': ['POST'],
+      '/apply': ['POST'],
+      '/reset': ['POST'],
+      '/settings': ['POST'],
+      '/health': ['GET'],
+    }
+    for (const [suffix, methods] of Object.entries(expectedMethods)) {
+      const route = harness.routeDefs.get(`/api/decision${suffix}`)
+      assert.ok(route, `route ${suffix} registered`)
+      assert.deepEqual(route.methods, methods, `${suffix} methods`)
+    }
+    assert.ok(harness.routeDefs.get('/api/decision/policy').methods.includes('GET'))
+    assert.ok(harness.routeDefs.get('/api/decision/policy').methods.includes('POST'))
+    assert.ok(harness.routeDefs.get('/api/decision/memory').methods.includes('GET'))
+
+    const policyResponse = await harness.call('/policy', { query: { sessionId: 's1' } })
+    assert.equal(policyResponse.status, 200)
+    const policyPayload = await policyResponse.json()
+    assert.equal(policyPayload.ok, true)
+    assert.equal(policyPayload.policy, null)
+
+    const memoryResponse = await harness.call('/memory', { query: { sessionId: 's1' } })
+    assert.equal(memoryResponse.status, 200)
+    const memoryPayload = await memoryResponse.json()
+    assert.equal(memoryPayload.ok, true)
+    assert.deepEqual(memoryPayload.memory, [])
   } finally {
     for (const dispose of harness.cleanups) dispose()
     fs.rmSync(dir, { recursive: true, force: true })

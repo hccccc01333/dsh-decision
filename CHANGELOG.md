@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.4.0 — 2026-12-24
+
+### Fixed
+
+- Composer governance bar no longer overlaps the input placeholder: it floats above the composer card; hidden when no policy/drift/pending/budget exists.
+- Sidebar action footer is normal-flow and no longer covers decision card text.
+- Decision graph rebuilt with rounded rectangles, larger text/node sizes, horizontal scroll instead of downscaling, max 12 visible nodes, keyboard focus/Enter/Space support and full-label tooltips.
+- Policy editor and memory tabs: GET routes now registered correctly (`/policy` GET+POST, `/memory` GET), fixing HTTP 404. Loading/error/empty states are separated, stale-session responses are discarded, and export/template overwrite actions are guarded.
+- Read-only audit policy template now actually blocks DSH write/edit tools (`write`, `edit`, `apply_patch`, `str_replace_editor`, and aliases) via the decision gate.
+- Plain-language copy pass: user-facing tabs are decisions/relationships/history/rules/memory; technical terms remain as secondary headings/tooltips; audit events, statuses, export headings and controls are translated.
+- Accessibility improvements: WAI-ARIA tabs with arrow/Home/End navigation, tabpanels, ≥24–28px controls, graph keyboard nodes and live alerts.
+- Added 4 gate/route regression tests; full suite 149/149.
+
 ## 2.3.0 — 2026-12-24
 
 ### Added

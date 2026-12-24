@@ -1262,7 +1262,9 @@ export function apply(ctx, rawConfig = {}) {
     } catch {
       policyInfo = { policy: null }
     }
-    const memory = memoryForWorkspace(store.loadMemory(), workspace, 8)
+    const memory = store.settings.memoryInjection === true
+      ? memoryForWorkspace(store.loadMemory(), workspace, 8)
+      : []
     const brief = buildDecisionBrief({ policy: policyInfo.policy, memory })
     if (!brief) return decision
     const message = createBriefMessage(brief, randomUUID())

@@ -886,12 +886,6 @@ window.__ModuleLoader__.load({
           title: '滚动到这句原话所在的消息',
         }, '↗ 跳到原话'),
         decision.explorationQuestion ? h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => onExplore(decision) }, '＋ 看看其他选择') : null,
-        h('button', {
-          type: 'button',
-          className: 'ddp-btn ghost',
-          onClick: () => onRemember?.(decision),
-          title: '只记录你当前看到的选择，不会自动发出修改',
-        }, remembered ? '✓ 已记住' : '☆ 记住这个选择'),
         h('span', { className: 'ddp-history', title: `决策维度（dimension）：${decision.dimension || 'practical'}` }, `关注点：${dimensionLabel}`),
         h('span', { className: 'ddp-history', title: priorityLabel }, `重要程度 ${priority}`),
       ),
@@ -2009,11 +2003,10 @@ window.__ModuleLoader__.load({
       const TOP_TABS = [
         ['decisions', '这次的选择', decisions.length, 'AI 这次替你做了哪些选择，要不要改'],
         ['graph', '改动影响', (graph?.edges || []).filter(edge => edge.type === 'depends_on').length, '如果改一项，可能牵连哪些决定'],
-        ['future', '以后怎么做', 0, '规定 AI 以后怎么做事，查看记住的选择和操作记录'],
+        ['future', '以后怎么做', 0, '规定 AI 以后怎么做事，查看操作记录'],
       ]
       const FUTURE_TABS = [
         ['policy', '做事规则', 0, '规定 AI 哪些可以直接做、哪些要先问你、哪些禁止'],
-        ['memory', '记住的选择', memory.length, '你明确记住或修改后被确认的选择'],
         ['audit', '最近记录', audit.length, '系统刚刚检查、拦截和修改的历史'],
       ]
       const tabsNode = buildTabs(TOP_TABS, topActive, id => {
@@ -2507,7 +2500,7 @@ window.__ModuleLoader__.load({
           h('span', { className: 'ddp-flow-icon', 'aria-hidden': 'true' }, 'ⓘ'),
           h('div', null,
             h('strong', null, '修改什么时候生效？'),
-            ' 你在下面改完并点“发送修改给 AI”后，插件会把修改作为下一条消息发给 AI，在下一轮回答中生效。上一轮已经完成的动作不会被倒回；只想留档请点“记住这个选择”，它不会发送修改。')),
+            ' 你在下面改完并点“发送修改给 AI”后，插件会把修改作为下一条消息发给 AI，在下一轮回答中生效。上一轮已经完成的动作不会被倒回。')),
         preview && (previewDecisions.length > 0 || preview.status === 'analyzing') ? h('section', { className: 'ddp-preview' },
           h('div', { className: 'ddp-preview-title' }, preview.status === 'analyzing' ? '正在推测执行前可能需要你确认的选择…' : `执行前推测 · ${previewDecisions.length} 项（不是已发生的事）`),
           h('div', { className: 'ddp-preview-sub' }, '执行前的推测，不是已经发生的事实；点选项可写入下方补充要求'),

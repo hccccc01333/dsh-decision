@@ -190,7 +190,7 @@
       </p>
       <div class="stats">
         <div class="stat"><b>186/186</b> <span data-zh>测试通过</span><span data-en>tests passed</span></div>
-        <div class="stat"><b>2.11.0</b> <span data-zh>当前版本</span><span data-en>current release</span></div>
+        <div class="stat"><b>2.12.0</b> <span data-zh>当前版本</span><span data-en>current release</span></div>
         <div class="stat"><b>MIT</b> <span data-zh>开源许可</span><span data-en>license</span></div>
         <div class="stat"><b>DSH 0.3.0-rc.2</b></div>
       </div>
@@ -238,8 +238,8 @@
         </div>
         <div class="card">
           <div class="step-num">06</div>
-          <h3><span data-zh>记住的选择与软偏好</span><span data-en>Remembered preferences</span></h3>
-          <p><span data-zh>显式“记住这个选择”和已验证修改进入 workspace 作用域记忆；最多 8 条作为软参考带入后续上下文，不是硬规则也不是发送修改。规则才做硬性限制。</span><span data-en>Explicitly remembered choices and verified revisions stay workspace-scoped; up to 8 become soft reference preferences in later context. Rules are hard gates; memory is not a sent revision.</span></p>
+          <h3><span data-zh>下一轮核验后才算落实</span><span data-en>Verified on the next answer</span></h3>
+          <p><span data-zh>修改作为普通用户消息进入下一轮；只有后续可见回答明确体现后才把卡片标为已落实。旧选择在新轮开始时立即收起，不再让好几轮前的决策冒充“这次的选择”。</span><span data-en>Edits enter the next turn as a normal user message; a card is verified only when later visible output reflects it. Previous-turn cards are hidden as soon as a new turn starts.</span></p>
         </div>
       </div>
     </div>
@@ -311,12 +311,12 @@
         </div>
         <div class="install-card">
           <h3><span data-zh>方式二：Release tarball</span><span data-en>Option 2: Release tarball</span></h3>
-          <p><span data-zh>下载 2.11.0 tarball 后安装到 web profile。</span><span data-en>Download the 2.11.0 tarball and install it into a web profile.</span></p>
+          <p><span data-zh>下载 2.12.0 tarball 后安装到 web profile。</span><span data-en>Download the 2.12.0 tarball and install it into a web profile.</span></p>
           <pre><code>$dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "dsh-decision-2.11.0.tgz"
+node $dsh plugin --profile web add "dsh-decision-2.12.0.tgz"
 node $dsh --profile web --no-open</code></pre>
           <div class="copy-row">
-            <input id="release-url" value="https://github.com/hccccc01333/dsh-decision/releases/download/v2.11.0/dsh-decision-2.11.0.tgz" readonly />
+            <input id="release-url" value="https://github.com/hccccc01333/dsh-decision/releases/download/v2.12.0/dsh-decision-2.12.0.tgz" readonly />
             <button class="copy-btn" type="button" data-copy="release-url"><span data-zh>复制下载地址</span><span data-en>Copy URL</span></button>
           </div>
         </div>
@@ -346,7 +346,7 @@ node $dsh --profile web --no-open</code></pre>
           <a class="btn primary" href="https://github.com/hccccc01333/dsh-decision" target="_blank" rel="noreferrer">
             <span data-zh>给项目点一个 Star</span><span data-en>Star the project</span> ★
           </a>
-          <a class="btn" href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.11.0" target="_blank" rel="noreferrer">Release notes ↗</a>
+          <a class="btn" href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.0" target="_blank" rel="noreferrer">Release notes ↗</a>
         </div>
       </div>
     </div>

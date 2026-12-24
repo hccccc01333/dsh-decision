@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.11.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
   <img alt="Tests" src="https://img.shields.io/badge/tests-186%20passed-2eaa72?style=flat-square">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
@@ -105,7 +105,6 @@
 - 预检：针对你**即将发送的下一轮**，是推测，不是事实；
 - 回答后的卡片：来自**刚结束的这一轮回答**，不会改写上一轮；你点发送修改后影响的是**下一轮**；
 - 实时确认：针对**当前回合即将执行的工具调用**，当场生效；
-- 记住的选择：作为参考偏好带入后续上下文，不是硬规则，也不是发送修改。
 
 ## 快速开始
 
@@ -121,11 +120,11 @@ https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.jso
 
 ### 2. 安装 release tarball
 
-下载 [`dsh-decision-2.11.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.11.0/dsh-decision-2.11.0.tgz)，然后安装到 profile：
+下载 [`dsh-decision-2.12.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.12.0/dsh-decision-2.12.0.tgz)，然后安装到 profile：
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.11.0.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.12.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -168,7 +167,6 @@ node $dsh plugin --profile web add "D:\Projects\dsh-decision"
 - 预检：针对你**即将发送的下一轮**，是推测，不是事实；
 - 回答后的卡片：来自**刚结束的这一轮回答**，不会改写上一轮；你点发送修改后影响的是**下一轮**；
 - 实时确认：针对**当前回合即将执行的工具调用**，当场生效；
-- 记住的选择：作为参考偏好带入后续上下文，不是硬规则，也不是发送修改。
 
 ## 主要能力
 
@@ -182,10 +180,9 @@ node $dsh plugin --profile web add "D:\Projects\dsh-decision"
 | 修改闭环 | 通过 `Agent.followup()` 发送一条普通 user 消息；不重放已完成工具，不覆盖未涉及工作；只有下一轮可见输出确认后才标记已落实。 |
 | 需求探索模式 | `workMode=explore`：展示更多选择（默认最多 8），引导目标用户、商业模式、核心价值、产品形态、范围、定位与差异化。 |
 | 执行优先模式 | `workMode=execute`：普通卡片压缩到 1 个，只保留高影响/阻塞/不可逆选择。 |
-| 记住的选择 | 显式“记住这个选择”；已验证修改自动记住；按项目隔离，最多 8 条作为软参考带入后续上下文，可在侧栏删除。 |
 | 做事规则 | 工作区 `.dsh-decision.policy.yml` 控制写文件、装依赖、删除文件、读凭证、改项目结构等动作：直接做 / 先问 / 禁止。 |
 | 实时确认 | 高风险工具调用执行前暂停等待确认（默认 1500ms；超时转宿主审批）；拒绝时把用户选择作为 `deny.reason` 交回模型重新规划，不改写工具参数。 |
-| 生成前上下文注入 | 每轮第一步把当前工作区规则与最近记住的偏好整理成简短约束注入上下文；可关闭。 |
+| 生成前上下文注入 | 每轮第一步把当前工作区规则整理成简短约束注入上下文；可关闭。 |
 | 操作记录 | 侧栏时间线记录检查、规则门控、实时确认、修改、核验、偏离与预算；支持导出 JSON / Markdown。 |
 | 隐私 | 只保存决策状态、用户选择、修订历史与 Token 用量；不复制完整聊天记录或项目源码；模型凭证留在 DSH 宿主。 |
 
@@ -197,7 +194,7 @@ node $dsh plugin --profile web add "D:\Projects\dsh-decision"
 | 右下角提醒卡 | AI 回答完成并分析后 | 刚收到的回答里有值得确认的选择；显示 AI 默认项与理由 | 点击进入侧栏；本身不修改任何东西 |
 | 侧栏「这次的选择」 | 回答后，或手动打开 | 从刚结束回答提取的**已发生选择**、原文依据、替代方案 | 改完并点发送才影响下一轮 |
 | 右下角「实时确认」 | 工具即将执行前 | 当前即将执行的高风险动作 | 当场决定是否放行，或让 AI 在本回合重新规划 |
-| 侧栏「以后怎么做」 | 随时 | 做事规则 / 记住的选择 / 最近记录 | 规则硬门控；记住是软参考 |
+| 侧栏「以后怎么做」 | 随时 | 做事规则 / 最近记录 | 规则硬门控；记录是审计历史 |
 
 ### 提醒模式
 
@@ -246,7 +243,7 @@ detected → modified → applying → applied → verified | not_followed
 - **卡片描述的是你刚收到的这一轮回答里已经存在的选择。** 它不会改写这一轮回答，也不能倒回已经完成的工具动作。
 - **在侧栏里改选项只是修改草稿。** 不点“发送修改给 AI”就不会发出任何内容。
 - **发出后影响下一轮：** 插件通过 `Agent.followup()` 发送一条普通 user 消息；AI 在下一轮回答和后续操作里按新要求调整。上一轮保持原样。
-- **“记住这个选择”只是保存偏好**，不会发出修改。可选的执行前预判（`previewEnabled`）只是推断，不是已发生事实；点预判选项只会写入补充要求，仍需自己发送。
+- 为保持主流程简单，已从主界面移除“记住这个选择”按钮和“记住的选择”页：核心闭环只有 **回看本轮选择 → 选替代方案 → 重新发送给 AI → 下一轮核验**。旧记忆数据只为兼容保留，默认不再注入（`memoryInjection=false`）。可选的执行前预判（`previewEnabled`）仍是推断，不是已发生事实；点预判选项只会写入补充要求，仍需自己发送。
 
 ## 设置
 
@@ -282,7 +279,7 @@ detected → modified → applying → applied → verified | not_followed
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-当前 npm 已发布 `2.3.0`，市场索引使用 npm 来源；`2.11.0` 已构建、等待 npm 发布。发布新版本时：升级 `package.json`、重建 release、更新 `market/index.json` 中的版本和来源、推送仓库并更新 GitHub Release 资产。
+当前 npm 已发布 `2.3.0`，市场索引使用 npm 来源；`2.12.0` 已构建、等待 npm 发布。发布新版本时：升级 `package.json`、重建 release、更新 `market/index.json` 中的版本和来源、推送仓库并更新 GitHub Release 资产。
 
 ## 开发
 

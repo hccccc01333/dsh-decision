@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.12.0 — 2026-12-24
+
+### Changed — 精简产品闭环，移除主界面的“记住这个选择”
+
+- Removed “☆ 记住这个选择 / ✓ 已记住” button from decision cards and the “记住的选择” subtab from the primary sidebar. “以后怎么做” now contains only 做事规则 and 最近记录.
+- Core product loop is now explicitly: 回答后回看本轮隐性决策 → 选替代方案/自己写 → 发送修改给 AI → 下一轮核验。Preflight remains optional before sending.
+- Legacy memory backend/routes retained for backward compatibility; `memoryInjection` defaults to false so stored memory is no longer injected into the generation brief unless explicitly enabled.
+- README / README.zh / landing page updated to remove memory as a promoted feature and match the simplified loop.
+- Tests 186/186.
+
 ## 2.11.0 — 2026-12-24
 
 ### Added — Semantic task intent, mixed-request decomposition, fresh-turn sidebar

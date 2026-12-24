@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.11.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
   <img alt="Tests" src="https://img.shields.io/badge/tests-186%20passed-2eaa72?style=flat-square">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
@@ -105,7 +105,6 @@ The audience table is a workflow analysis, not an experimentally validated resul
 - Preflight predicts choices for **the turn you are about to send**. Predictions are inference, not facts.
 - Post-answer cards come from **the turn that just finished**. They never rewrite the previous answer; a sent revision affects **the next turn**.
 - Realtime checkpoints affect **the pending tool call in the current turn**, immediately.
-- Remembered choices are soft reference preferences injected into later context — not hard rules and not a sent revision.
 
 ## Quick Start
 
@@ -121,11 +120,11 @@ Search for `Decision`, confirm the source is `hccccc01333/dsh-decision`, and ins
 
 ### 2. Install the release tarball
 
-Download [`dsh-decision-2.11.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.11.0/dsh-decision-2.11.0.tgz), then install it into a profile:
+Download [`dsh-decision-2.12.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.12.0/dsh-decision-2.12.0.tgz), then install it into a profile:
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.11.0.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.12.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -152,10 +151,9 @@ After installation, open any conversation. **Decision** appears in the right sid
 | Revision loop | Sends one normal user-role message through `Agent.followup()`; does not replay completed tools or overwrite untouched work; only the next visible answer marks a revision verified. |
 | Exploration mode | `workMode=explore`: surfaces up to 8 choices with guidance for target users, business model, core value, product form, scope and positioning. |
 | Execution mode | `workMode=execute`: reduces ordinary cards to 1, keeping only high-impact, blocking or irreversible choices. |
-| Remembered choices | Explicit “Remember this choice”; verified revisions are auto-remembered; workspace-scoped; up to 8 soft reference preferences injected into later context; deletable. |
 | Workspace rules | `.dsh-decision.policy.yml` gates write/edit, new dependency, deleting files, reading credentials and architecture changes: allow / ask / forbid. |
 | Realtime checkpoint | High-risk tool calls pause before dispatch (default 1500ms; timeout falls back to host approval). Denial passes the user's choice back as `deny.reason` for the agent to replan; tool arguments are never rewritten. |
-| Pre-generation context | Injects a compact brief built from workspace rules and recent remembered choices on step 1 of a turn; can be disabled. |
+| Pre-generation context | Injects a compact brief built from workspace rules on step 1 of a turn; can be disabled. |
 | Audit trail | Sidebar timeline for analysis, gates, checkpoints, revisions, verification, drift and budget; export JSON or Markdown. |
 | Privacy | Stores decision state, user selections, revision history and token usage only; does not copy full transcripts or project source; model credentials stay in DSH. |
 
@@ -167,7 +165,7 @@ After installation, open any conversation. **Decision** appears in the right sid
 | Reminder toast (bottom right) | After the AI answer has been analyzed | A prompt that the answer you just received contains choices worth reviewing | Opens the sidebar; changes nothing by itself |
 | Sidebar “This turn's choices” | After the answer, or opened manually | **Observed choices** from the just-finished answer with verbatim evidence and alternatives | Editing and sending a revision affects the next turn |
 | Realtime confirmation (bottom right) | Before a high-risk tool executes | The pending operation and its risk | Decides immediately whether to allow, deny-replan or cancel this tool call |
-| Sidebar “What to do next time” | Anytime | Rules / remembered choices / recent records | Rules are hard gates; memories are soft references |
+| Sidebar “What to do next time” | Anytime | Rules / recent records | Rules are hard gates; records are audit history |
 
 ### Reminder modes
 
@@ -216,7 +214,7 @@ detected → modified → applying → applied → verified | not_followed
 - **Cards describe choices already present in the answer you just received.** They do not rewrite that answer or rewind completed tool actions.
 - **Editing a card only changes your draft.** Nothing is sent until you press “发送修改给 AI”.
 - **A sent revision applies to the next turn**: the plugin sends one normal user-role follow-up through `Agent.followup()`; the agent decides how to adjust the next response and subsequent work. The previous turn stays as it happened.
-- **“记住这个选择” is storage only** and never sends a follow-up. Optimized pre-answer prediction (`previewEnabled`) is inference, not a fact; selecting a preview option only writes text into the note and still requires sending.
+- The explicit “Remember this choice” button and memory tab were removed from the primary UI to keep the product loop simple: review this turn's choices → pick alternatives → resend to AI → verify next turn. Legacy memory storage remains only for backward compatibility and is not injected by default (`memoryInjection=false`). Optimized pre-answer prediction (`previewEnabled`) is inference, not a fact; selecting a preview option only writes text into the note and still requires sending.
 
 ## Settings
 
@@ -252,7 +250,7 @@ The repository ships a static DSH plugin market index at [`market/index.json`](m
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-The npm package currently lists `2.3.0`, published on npmjs; release `2.11.0` is built and awaiting npm publish. To publish a new version, bump `package.json`, rebuild the release, update the version and source in `market/index.json`, push, and update the GitHub Release asset.
+The npm package currently lists `2.3.0`, published on npmjs; release `2.12.0` is built and awaiting npm publish. To publish a new version, bump `package.json`, rebuild the release, update the version and source in `market/index.json`, push, and update the GitHub Release asset.
 
 ## Development
 

@@ -1,13 +1,13 @@
-# DSH Decision 2.11.0 — Release Notes
+# DSH Decision 2.12.0 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-2.11.0.tgz`
+- Tarball: `release/dsh-decision-2.12.0.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 2.11.0
+## What's new in 2.12.0
 
 - Semantic task intent: observer/preview JSON includes taskIntent with segments; extreme mixed requests are decomposed; pure Q&A returns zero; mixed requests extract only from artifact/design/code segments.
 - Model intent is validated; absent/invalid falls back to improved heuristic. Preview/preflight expose taskIntent.
@@ -19,7 +19,7 @@
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.11.0.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.12.0.tgz"
 node $dsh --profile web --no-open
 ```
 

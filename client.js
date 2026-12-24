@@ -115,7 +115,7 @@ window.__ModuleLoader__.load({
     const CSS = `
       .dsh-decision-panel{--dsh-border-subtle:var(--dsw-alias-border-l1,rgba(128,128,128,.24));--dsh-border-strong:color-mix(in srgb,var(--dsw-alias-label-secondary,currentColor) 48%,var(--dsw-alias-border-l1,transparent));--dsh-surface-subtle:var(--dsw-alias-bg-layer-1,rgba(128,128,128,.06));--dsh-bg-primary:var(--dsw-alias-bg-base,Canvas);--dsh-text-secondary:var(--dsw-alias-label-secondary,color-mix(in srgb,currentColor 64%,transparent));--dsh-accent-bg:var(--dsw-alias-link,#2f6fed);--dsh-accent-bg-hover:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 84%,#000);display:flex;flex-direction:column;gap:12px;padding:14px 14px 16px;color:var(--dsw-alias-label-primary,inherit);font-family:inherit;font-size:var(--dsh-content-font-size,13px);line-height:1.55;overflow:auto;height:100%;box-sizing:border-box}
       .dsh-decision-panel *{box-sizing:border-box}
-      .ddp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:3;padding:2px 0 10px;background:var(--dsh-bg-primary,Canvas);background:color-mix(in srgb,var(--dsh-bg-primary,Canvas) 94%,transparent);backdrop-filter:blur(8px)}
+      .ddp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;position:sticky;top:-16px;z-index:8;margin:-16px -14px 0;padding:16px 14px 10px;background:var(--dsh-bg-primary,Canvas);border-bottom:1px solid var(--dsh-border-subtle,rgba(128,128,128,.16));box-shadow:0 4px 12px rgba(15,23,42,.06);backdrop-filter:none}
       .ddp-title{margin:0;font-size:15px;font-weight:650;letter-spacing:.01em}
       .ddp-sub{display:flex;align-items:center;gap:7px;margin-top:3px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent));font-size:12px}
       .ddp-dot{width:7px;height:7px;border-radius:99px;background:#8b93a1;flex:none}
@@ -292,8 +292,10 @@ window.__ModuleLoader__.load({
       .ddp-toolbar-preflight:focus-visible{outline:none;box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#2f6fed))}
       .ddp-toolbar-preflight:disabled{opacity:.55;cursor:default}
       .ddp-preflight-spark{font-size:12px;line-height:1;color:var(--dsw-alias-state-business-primary,#2f6fed)}
-      .ddp-preflight-panel{position:fixed;right:16px;bottom:92px;z-index:66;width:min(410px,calc(100vw - 32px));max-height:min(72vh,580px);overflow:auto;box-sizing:border-box;border:1px solid rgba(47,111,237,.32);border-left:4px solid var(--dsw-alias-link,#2f6fed);border-radius:13px;padding:12px;background:var(--dsw-alias-bg-base,Canvas);color:inherit;box-shadow:0 12px 36px rgba(0,0,0,.22);font-family:inherit;font-size:12px;line-height:1.5;pointer-events:auto}
-      .ddp-preflight-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+      .ddp-preflight-backdrop{position:fixed;inset:0;z-index:66;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,12,22,.38);backdrop-filter:blur(2px);box-sizing:border-box}
+      .ddp-preflight-panel{width:min(560px,100%);max-height:min(82vh,680px);overflow:auto;box-sizing:border-box;border:1px solid rgba(47,111,237,.28);border-top:3px solid var(--dsw-alias-link,#2f6fed);border-radius:16px;padding:0 16px 16px;background:var(--dsw-alias-bg-base,Canvas);color:inherit;box-shadow:0 24px 70px rgba(0,0,0,.32);font-family:inherit;font-size:13px;line-height:1.55;pointer-events:auto}
+      .ddp-preflight-head{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:2;background:var(--dsw-alias-bg-base,Canvas);padding:14px 0 8px;margin-bottom:4px}
+      .ddp-preflight-footer{display:flex;align-items:center;gap:8px;position:sticky;bottom:-16px;z-index:2;background:var(--dsw-alias-bg-base,Canvas);padding:12px 0 0;margin-top:10px;border-top:1px solid var(--dsh-border-subtle,rgba(128,128,128,.18))}
       .ddp-preflight-close{appearance:none;border:0;background:transparent;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 60%,transparent));font-size:17px;line-height:1;width:26px;height:26px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
       .ddp-preflight-close:hover{background:var(--dsh-surface-subtle,rgba(128,128,128,.1));color:inherit}
       .ddp-preflight-panel .ddp-checkpoint-kicker{color:var(--dsw-alias-link,#2f6fed);background:rgba(47,111,237,.12)}
@@ -1408,11 +1410,14 @@ window.__ModuleLoader__.load({
       if (!panel) return null
       const close = () => { setPanel(null); setPreflightOverlay(null); setApplyError('') }
       if (panel.error) {
-        return h('div', { className: 'ddp-preflight-panel', role: 'alert' },
-          h('div', { className: 'ddp-checkpoint-kicker' }, '发送前预检'),
-          h('p', { className: 'ddp-checkpoint-message' }, panel.error),
-          h('div', { className: 'ddp-panel-actions' },
-            h('button', { type: 'button', className: 'ddp-btn', onClick: close }, '知道了')))
+        return h('div', { className: 'ddp-preflight-backdrop', onMouseDown: event => { if (event.target === event.currentTarget) close() } },
+          h('div', { className: 'ddp-preflight-panel', role: 'alert' },
+            h('div', { className: 'ddp-preflight-head' },
+              h('div', { className: 'ddp-checkpoint-kicker' }, '发送前预检'),
+              h('button', { type: 'button', className: 'ddp-preflight-close', title: '关闭预检', onClick: close }, '×')),
+            h('p', { className: 'ddp-checkpoint-message' }, panel.error),
+            h('div', { className: 'ddp-preflight-footer' },
+              h('button', { type: 'button', className: 'ddp-btn', onClick: close }, '知道了'))))
       }
       const applyPreflight = () => {
         const activeSession = panel.sessionId || getSessionId?.()
@@ -1435,7 +1440,8 @@ window.__ModuleLoader__.load({
           setApplyError(`写回输入框失败：${cause?.message || String(cause)}`)
         }
       }
-      return h('div', { className: 'ddp-preflight-panel', role: 'dialog', 'aria-label': '发送前预检' },
+      return h('div', { className: 'ddp-preflight-backdrop', onMouseDown: event => { if (event.target === event.currentTarget) close() } },
+        h('div', { className: 'ddp-preflight-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': '发送前预检' },
         h('div', { className: 'ddp-preflight-head' },
           h('div', { className: 'ddp-checkpoint-kicker' }, '发送前预检 · 还没发出'),
           h('button', { type: 'button', className: 'ddp-preflight-close', title: '关闭预检', onClick: close }, '×')),
@@ -1455,9 +1461,9 @@ window.__ModuleLoader__.load({
               onClick: () => setSelections(previous => ({ ...previous, [item.id]: option.id })),
             }, option.label))))),
         applyError ? h('div', { className: 'ddp-panel-error', role: 'alert' }, applyError) : null,
-        h('div', { className: 'ddp-panel-actions' },
+        h('div', { className: 'ddp-preflight-footer' },
           h('button', { type: 'button', className: 'ddp-btn primary', disabled: panel.decisions.length === 0, onClick: applyPreflight }, '把选择写进输入框'),
-          h('button', { type: 'button', className: 'ddp-btn', onClick: close }, '先不预检')))
+          h('button', { type: 'button', className: 'ddp-btn', onClick: close }, '先不预检'))))
     }
 
     function DecisionPanel({ sessionId }) {

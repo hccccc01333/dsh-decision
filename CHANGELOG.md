@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.10.3 — 2026-12-24
+
+### Fixed
+
+- Sidebar header is now a full-bleed solid sticky bar (no translucent blur bleed-through), so scrolling cards no longer show text underneath or overlap the status line.
+- Preflight panel changed from a cramped bottom-right popover to a centered modal dialog with backdrop, wider 560px layout, sticky header and sticky footer actions.
+
 ## 2.10.2 — 2026-12-24
 
 ### Changed

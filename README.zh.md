@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.10.2"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.10.3"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
   <img alt="Tests" src="https://img.shields.io/badge/tests-144%20passed-2eaa72?style=flat-square">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
@@ -74,11 +74,11 @@ https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.jso
 
 ### 2. 安装 release tarball
 
-下载 [`dsh-decision-2.10.2.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.10.2/dsh-decision-2.10.2.tgz)，然后安装到 profile：
+下载 [`dsh-decision-2.10.3.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.10.3/dsh-decision-2.10.3.tgz)，然后安装到 profile：
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.10.2.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.10.3.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -220,7 +220,7 @@ detected → modified → applying → applied → verified | not_followed
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-当前 npm 已发布 `2.3.0`，市场索引使用 npm 来源；`2.10.2` 已构建、等待 npm 发布。发布新版本时：升级 `package.json`、重建 release、更新 `market/index.json` 中的版本和来源、推送仓库并更新 GitHub Release 资产。
+当前 npm 已发布 `2.3.0`，市场索引使用 npm 来源；`2.10.3` 已构建、等待 npm 发布。发布新版本时：升级 `package.json`、重建 release、更新 `market/index.json` 中的版本和来源、推送仓库并更新 GitHub Release 资产。
 
 ## 开发
 

@@ -1,36 +1,47 @@
 <p align="center">
-  <img src="icon.svg" width="72" height="72" alt="DSH Decision icon">
+  <img src="showcase/banner.svg" alt="DSH Decision — Make AI's implicit choices visible" width="100%">
 </p>
 
 <h1 align="center">DSH Decision</h1>
 
 <p align="center">
-  <strong>Turn the choices AI silently makes for you into visible options — pick before sending, revise for the next turn, and gate risky actions.</strong>
+  <strong>Make AI's implicit choices visible — pick before sending, revise for the next turn, confirm before risky tools.</strong>
 </p>
 
 <p align="center">
-  A native DeepSeek Harness plugin for product, design, research and Coding Agent work: requirements discovery, send-before preflight, post-answer review, next-turn revision preferences, workspace rule gates and high-risk realtime checkpoints. Quiet on pure Q&A.
+  A native DeepSeek Harness plugin for requirements discovery, solution exploration and next-turn correction.<br>
+  Built for product managers, designers, researchers, writers, architects and Coding Agent users during planning.<br>
+  <sub>Quiet on pure Q&amp;A. No fake “decisions” from wording or answer framing.</sub>
 </p>
 
 <p align="center">
-  English | <a href="README.zh.md">简体中文</a> | <a href="https://hccccc01333.github.io/dsh-decision/">Website</a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.0"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white&amp;color=2f6fed"></a>
+  <a href="https://www.npmjs.com/package/@rainfun/dsh-decision"><img alt="npm" src="https://img.shields.io/npm/v/@rainfun/dsh-decision?style=flat-square&amp;logo=npm&amp;logoColor=white&amp;color=cb3837"></a>
+  <img alt="Tests" src="https://img.shields.io/badge/tests-186%20passed-2eaa72?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
+  <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2%2B-2f6fed?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=white&amp;color=2eaa72"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-186%20passed-2eaa72?style=flat-square">
-  <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/network/members"><img alt="GitHub forks" src="https://img.shields.io/github/forks/hccccc01333/dsh-decision?style=social"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/issues"><img alt="Issues welcome" src="https://img.shields.io/badge/issues-welcome-ff69b4?style=flat-square&amp;logo=github&amp;logoColor=white"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/graphs/contributors"><img alt="Contributors" src="https://img.shields.io/github/contributors/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white"></a>
 </p>
 
 <p align="center">
-  <img src="showcase/dsh-decision-sidebar.png" alt="DSH Decision sidebar preview" width="900">
+  <a href="README.zh.md">简体中文</a> · <a href="https://hccccc01333.github.io/dsh-decision/">Website</a> · <a href="https://www.npmjs.com/package/@rainfun/dsh-decision">npm</a> · <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.0">Release v2.12.0</a>
 </p>
 
 <p align="center">
-  <sub>Captured from DSH 0.3.0-rc.2 with an isolated demo profile; the workspace name and decision state are seed data. No personal folders, account, or session data are included.</sub>
+  <img src="showcase/workflow-en.svg" alt="DSH Decision workflow: Preflight → Review → Realtime Checkpoint" width="100%">
 </p>
+
+<p align="center">
+  <a href="#the-problem-it-solves">Why</a> · <a href="#how-it-works-in-three-minutes">How it works</a> · <a href="#quick-start">Install</a> · <a href="#main-capabilities">Features</a> · <a href="#who-it-is-for">Who it is for</a> · <a href="#documentation">Docs</a>
+</p>
+
+> **TL;DR** — AI is great at silently filling in your requirements. DSH Decision surfaces those choices: preflight before sending, evidence-backed review after the answer, one-follow-up revision for the next turn, and a realtime confirmation before risky tool calls. Pure Q&amp;A, explanations and meta-discussion stay silent.
 
 ---
 
@@ -143,19 +154,19 @@ After installation, open any conversation. **Decision** appears in the right sid
 
 | Capability | What it does |
 |---|---|
-| Evidence-backed discovery | Extracts decisions that materially affect a deliverable; every card must quote the visible output verbatim. Weak, evidence-free or wording-only candidates are rejected. |
-| Semantic worthiness gate | The observer/preview model classifies task intent (`artifact / exploration / execution / explanation / mixed`) and decomposes extreme mixed requests into segments. Pure Q&A returns zero decisions; mixed requests extract only from artifact/design/code portions. Heuristic fallback when model intent is absent. |
-| Fresh-turn sidebar | Starting a new turn immediately hides the previous turn's cards, reminder and impact graph; they only reappear when the current answer is analyzed. Short/tool-only turns clear stale cards instead of showing old decisions. |
-| Send-before preflight | `✦ Preflight` in the composer toolbar reads the unsent draft through the DSH conversation input API, predicts choices, and writes your selected requirements visibly into the draft before you send. |
-| Decision cards | Importance ring, title, dimension, AI rationale, verbatim quote, option cards and exploration question. Edit or enter your own. |
-| Revision loop | Sends one normal user-role message through `Agent.followup()`; does not replay completed tools or overwrite untouched work; only the next visible answer marks a revision verified. |
-| Exploration mode | `workMode=explore`: surfaces up to 8 choices with guidance for target users, business model, core value, product form, scope and positioning. |
-| Execution mode | `workMode=execute`: reduces ordinary cards to 1, keeping only high-impact, blocking or irreversible choices. |
-| Workspace rules | `.dsh-decision.policy.yml` gates write/edit, new dependency, deleting files, reading credentials and architecture changes: allow / ask / forbid. |
-| Realtime checkpoint | High-risk tool calls pause before dispatch (default 1500ms; timeout falls back to host approval). Denial passes the user's choice back as `deny.reason` for the agent to replan; tool arguments are never rewritten. |
-| Pre-generation context | Injects a compact brief built from workspace rules on step 1 of a turn; can be disabled. |
-| Audit trail | Sidebar timeline for analysis, gates, checkpoints, revisions, verification, drift and budget; export JSON or Markdown. |
-| Privacy | Stores decision state, user selections, revision history and token usage only; does not copy full transcripts or project source; model credentials stay in DSH. |
+| 🔍 Evidence-backed discovery | Extracts decisions that materially affect a deliverable; every card must quote the visible output verbatim. Weak, evidence-free or wording-only candidates are rejected. |
+| 🧭 Semantic worthiness gate | The observer/preview model classifies task intent (`artifact / exploration / execution / explanation / mixed`) and decomposes extreme mixed requests into segments. Pure Q&A returns zero decisions; mixed requests extract only from artifact/design/code portions. Heuristic fallback when model intent is absent. |
+| 🧹 Fresh-turn sidebar | Starting a new turn immediately hides the previous turn's cards, reminder and impact graph; they only reappear when the current answer is analyzed. Short/tool-only turns clear stale cards instead of showing old decisions. |
+| ✦ Send-before preflight | `✦ Preflight` in the composer toolbar reads the unsent draft through the DSH conversation input API, predicts choices, and writes your selected requirements visibly into the draft before you send. |
+| 🃏 Decision cards | Importance ring, title, dimension, AI rationale, verbatim quote, option cards and exploration question. Edit or enter your own. |
+| 🔁 Revision loop | Sends one normal user-role message through `Agent.followup()`; does not replay completed tools or overwrite untouched work; only the next visible answer marks a revision verified. |
+| 🌱 Exploration mode | `workMode=explore`: surfaces up to 8 choices with guidance for target users, business model, core value, product form, scope and positioning. |
+| 🛡️ Execution mode | `workMode=execute`: reduces ordinary cards to 1, keeping only high-impact, blocking or irreversible choices. |
+| 📜 Workspace rules | `.dsh-decision.policy.yml` gates write/edit, new dependency, deleting files, reading credentials and architecture changes: allow / ask / forbid. |
+| ⚡ Realtime checkpoint | High-risk tool calls pause before dispatch (default 1500ms; timeout falls back to host approval). Denial passes the user's choice back as `deny.reason` for the agent to replan; tool arguments are never rewritten. |
+| 🧩 Pre-generation context | Injects a compact brief built from workspace rules on step 1 of a turn; can be disabled. |
+| 🧾 Audit trail | Sidebar timeline for analysis, gates, checkpoints, revisions, verification, drift and budget; export JSON or Markdown. |
+| 🔒 Privacy | Stores decision state, user selections, revision history and token usage only; does not copy full transcripts or project source; model credentials stay in DSH. |
 
 ## What each UI means
 
@@ -315,6 +326,21 @@ The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-e
 - [Benchmark](docs/BENCHMARK.md)
 - [User study](docs/USER-STUDY.md)
 - [Changelog](CHANGELOG.md)
+
+
+## Star History
+
+<p align="center">
+  <a href="https://star-history.com/#hccccc01333/dsh-decision&Date">
+    <img src="https://api.star-history.com/svg?repos=hccccc01333/dsh-decision&type=Date" alt="DSH Decision Star History" width="88%">
+  </a>
+</p>
+
+## Contributing & feedback
+
+- Bugs, install issues or misclassified decisions: open an [Issue](https://github.com/hccccc01333/dsh-decision/issues) with the request type, whether it was pure Q&A, and the expected behavior.
+- Improvements to README, docs or code: PRs are welcome. See [Development](#development) and [Verification](#verification) for the test commands.
+- If it helps you discover requirements you had not thought about: leave a **Star** so more product and design people can find it.
 
 ## License
 

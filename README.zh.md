@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon.svg" width="72" height="72" alt="DSH Decision 图标">
+  <img src="showcase/banner.svg" alt="DSH Decision — 把 AI 悄悄替你做掉的决策变成看得见、能提前选、下一轮能改的选择" width="100%">
 </p>
 
 <h1 align="center">DSH Decision</h1>
@@ -9,28 +9,39 @@
 </p>
 
 <p align="center">
-  面向产品、设计、研究与 Coding Agent 的原生 DeepSeek Harness 插件：需求发现、发送前预检、回答后检查、下一轮纠偏偏好，以及执行期规则门控与高风险实时确认。纯问答保持安静。
+  DeepSeek Harness 原生插件：面向需求发现、方案探索与多轮纠偏。<br>
+  为产品经理、设计师、研究者、写作者、架构师与规划阶段的 Coding Agent 用户而做。<br>
+  <sub>纯问答保持安静。不把措辞、回答框架或元讨论伪装成“决策”。</sub>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> | 简体中文 | <a href="https://hccccc01333.github.io/dsh-decision/">项目主页</a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.0"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white&amp;color=2f6fed"></a>
+  <a href="https://www.npmjs.com/package/@rainfun/dsh-decision"><img alt="npm" src="https://img.shields.io/npm/v/@rainfun/dsh-decision?style=flat-square&amp;logo=npm&amp;logoColor=white&amp;color=cb3837"></a>
+  <img alt="Tests" src="https://img.shields.io/badge/tests-186%20passed-2eaa72?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
+  <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2%2B-2f6fed?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=white&amp;color=2eaa72"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-186%20passed-2eaa72?style=flat-square">
-  <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/network/members"><img alt="GitHub forks" src="https://img.shields.io/github/forks/hccccc01333/dsh-decision?style=social"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/issues"><img alt="Issues welcome" src="https://img.shields.io/badge/issues-welcome-ff69b4?style=flat-square&amp;logo=github&amp;logoColor=white"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/graphs/contributors"><img alt="Contributors" src="https://img.shields.io/github/contributors/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white"></a>
 </p>
 
 <p align="center">
-  <img src="showcase/dsh-decision-sidebar.png" alt="DSH Decision 侧栏预览" width="900">
+  English · 简体中文 · <a href="https://hccccc01333.github.io/dsh-decision/">项目主页</a> · <a href="https://www.npmjs.com/package/@rainfun/dsh-decision">npm</a> · <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.0">v2.12.0 Release</a>
 </p>
 
 <p align="center">
-  <sub>截图来自 DSH 0.3.0-rc.2 的隔离演示 profile；工作区名与决策状态为种子数据，不包含个人文件夹、账号或真实会话内容。</sub>
+  <img src="showcase/workflow.svg" alt="DSH Decision 工作流程：发送前预检 → 回答后回看 → 执行前实时确认" width="100%">
 </p>
+
+<p align="center">
+  <a href="#解决什么痛点">为什么</a> · <a href="#三分钟理解工作方式">怎么用</a> · <a href="#快速开始">安装</a> · <a href="#主要能力">功能</a> · <a href="#面向谁">面向谁</a> · <a href="#文档">文档</a>
+</p>
+
+> **一句话** —— AI 很擅长替你补全需求，但它不会先问你。DSH Decision 把那些选择摆到面前：发送前预检、回答后带原文依据的回看、下一轮修改，以及高风险工具执行前的实时确认。纯问答、解释与元讨论保持安静。
 
 ---
 
@@ -172,19 +183,19 @@ node $dsh plugin --profile web add "D:\Projects\dsh-decision"
 
 | 能力 | 说明 |
 |---|---|
-| 决策发现与证据 | 从可见输出提取真正影响交付物的隐性选择；每条必须能在输出中逐字找到原文证据，没有证据或只有措辞差异的候选会被拒绝。 |
-| 语义任务意图门禁 | 观察器/预检模型在同一次调用里判断 `artifact / exploration / execution / explanation / mixed` 并拆分极端混合请求：纯问答返回空决策，混合请求只从方案/设计/代码部分提取。模型未给出意图时回退到启发式。 |
-| 本轮新鲜度 | 新一轮一开始立即隐藏上一轮卡片、提醒和影响图；只有当前回答分析完成后才展示。短回复、纯工具轮次会清掉旧卡，不再显示好多轮之前的选择。 |
-| 发送前预检 | 输入框底部「✦ 预检」读取未发送草稿，展示 AI 可能替你做哪些选择；你选好后把可见要求写回输入框，再由你发送。 |
-| 侧栏决策卡 | 标题、重要程度圆环、关注点、AI 理由、原文引用、选项卡片、替代方案和探索问题；可改可自己填写。 |
-| 修改闭环 | 通过 `Agent.followup()` 发送一条普通 user 消息；不重放已完成工具，不覆盖未涉及工作；只有下一轮可见输出确认后才标记已落实。 |
-| 需求探索模式 | `workMode=explore`：展示更多选择（默认最多 8），引导目标用户、商业模式、核心价值、产品形态、范围、定位与差异化。 |
-| 执行优先模式 | `workMode=execute`：普通卡片压缩到 1 个，只保留高影响/阻塞/不可逆选择。 |
-| 做事规则 | 工作区 `.dsh-decision.policy.yml` 控制写文件、装依赖、删除文件、读凭证、改项目结构等动作：直接做 / 先问 / 禁止。 |
-| 实时确认 | 高风险工具调用执行前暂停等待确认（默认 1500ms；超时转宿主审批）；拒绝时把用户选择作为 `deny.reason` 交回模型重新规划，不改写工具参数。 |
-| 生成前上下文注入 | 每轮第一步把当前工作区规则整理成简短约束注入上下文；可关闭。 |
-| 操作记录 | 侧栏时间线记录检查、规则门控、实时确认、修改、核验、偏离与预算；支持导出 JSON / Markdown。 |
-| 隐私 | 只保存决策状态、用户选择、修订历史与 Token 用量；不复制完整聊天记录或项目源码；模型凭证留在 DSH 宿主。 |
+| 🔍 决策发现与证据 | 从可见输出提取真正影响交付物的隐性选择；每条必须能在输出中逐字找到原文证据，没有证据或只有措辞差异的候选会被拒绝。 |
+| 🧭 语义任务意图门禁 | 观察器/预检模型在同一次调用里判断 `artifact / exploration / execution / explanation / mixed` 并拆分极端混合请求：纯问答返回空决策，混合请求只从方案/设计/代码部分提取。模型未给出意图时回退到启发式。 |
+| 🧹 本轮新鲜度 | 新一轮一开始立即隐藏上一轮卡片、提醒和影响图；只有当前回答分析完成后才展示。短回复、纯工具轮次会清掉旧卡，不再显示好多轮之前的选择。 |
+| ✦ 发送前预检 | 输入框底部「✦ 预检」读取未发送草稿，展示 AI 可能替你做哪些选择；你选好后把可见要求写回输入框，再由你发送。 |
+| 🃏 侧栏决策卡 | 标题、重要程度圆环、关注点、AI 理由、原文引用、选项卡片、替代方案和探索问题；可改可自己填写。 |
+| 🔁 修改闭环 | 通过 `Agent.followup()` 发送一条普通 user 消息；不重放已完成工具，不覆盖未涉及工作；只有下一轮可见输出确认后才标记已落实。 |
+| 🌱 需求探索模式 | `workMode=explore`：展示更多选择（默认最多 8），引导目标用户、商业模式、核心价值、产品形态、范围、定位与差异化。 |
+| 🛡️ 执行优先模式 | `workMode=execute`：普通卡片压缩到 1 个，只保留高影响/阻塞/不可逆选择。 |
+| 📜 做事规则 | 工作区 `.dsh-decision.policy.yml` 控制写文件、装依赖、删除文件、读凭证、改项目结构等动作：直接做 / 先问 / 禁止。 |
+| ⚡ 实时确认 | 高风险工具调用执行前暂停等待确认（默认 1500ms；超时转宿主审批）；拒绝时把用户选择作为 `deny.reason` 交回模型重新规划，不改写工具参数。 |
+| 🧩 生成前上下文注入 | 每轮第一步把当前工作区规则整理成简短约束注入上下文；可关闭。 |
+| 🧾 操作记录 | 侧栏时间线记录检查、规则门控、实时确认、修改、核验、偏离与预算；支持导出 JSON / Markdown。 |
+| 🔒 隐私 | 只保存决策状态、用户选择、修订历史与 Token 用量；不复制完整聊天记录或项目源码；模型凭证留在 DSH 宿主。 |
 
 ## 不同时间点的 UI 分别是什么
 
@@ -344,6 +355,21 @@ node tools/study/analyze-study.mjs
 - [决策基准](docs/BENCHMARK.md)
 - [用户研究](docs/USER-STUDY.md)
 - [更新日志](CHANGELOG.md)
+
+
+## Star History
+
+<p align="center">
+  <a href="https://star-history.com/#hccccc01333/dsh-decision&Date">
+    <img src="https://api.star-history.com/svg?repos=hccccc01333/dsh-decision&type=Date" alt="DSH Decision Star History" width="88%">
+  </a>
+</p>
+
+## 参与和反馈
+
+- 遇到 bug、安装问题或误判案例：欢迎提 [Issue](https://github.com/hccccc01333/dsh-decision/issues)，最好附上你的请求类型、是否纯问答、以及期望行为。
+- 想改 README / 文档 / 代码：欢迎直接开 PR；开发与测试命令见 [开发](#开发) 和 [验证结果](#验证结果)。
+- 如果它帮你发现了原本没想到的需求：点一个 **Star**，让更多做产品和设计的人看到它。
 
 ## 许可证
 

@@ -25,6 +25,7 @@ import {
   checkpointChoiceToDecision,
   findRelatedDecision,
 } from './checkpoint.js'
+import { assessTaskIntent, filterWorthyDecisions } from './taskintent.js'
 import { callObserverModel, runObserver } from './observer.js'
 import { buildChangeSet, buildRevisionText } from './revision.js'
 import { isUserConfirmed } from './deduplicate.js'
@@ -106,6 +107,7 @@ function publicState(state, settings, preferences) {
     auditSummary: auditSummary(state),
     preview: state.preview || null,
     checkpoint: state.checkpoint || null,
+    taskIntent: state.taskIntent || null,
     policy: state.policy || null,
     graph: state.graph || null,
     graphSummary: state.graph ? graphSummary(state.graph) : null,
@@ -552,7 +554,10 @@ export function apply(ctx, rawConfig = {}) {
         error: policyInfo.error || null,
         loadedAt: now,
       }
-      state.decisions = personalizeDecisions(result.decisions, preferences)
+      const taskIntent = assessTaskIntent({ userRequest, agentOutput: output })
+      const worthyDecisions = filterWorthyDecisions(result.decisions, { taskIntent, userRequest })
+      state.taskIntent = { kind: taskIntent.kind, label: taskIntent.label, reason: taskIntent.reason }
+      state.decisions = personalizeDecisions(worthyDecisions, preferences)
         .slice(0, store.settings.maxTotalDecisions)
       for (const decision of state.decisions) {
         const evaluation = evaluatePolicy(decision, policyInfo.policy)
@@ -735,7 +740,10 @@ export function apply(ctx, rawConfig = {}) {
         maxTokens: 2500,
       })
       if (disposed || runtime.previewToken !== token || controller.signal.aborted) return
-      const decisions = parsePreviewResponse(response.text, { limit: 6 })
+      const decisions = filterWorthyDecisions(parsePreviewResponse(response.text, { limit: 6 }), {
+        taskIntent: assessTaskIntent({ userRequest }),
+        userRequest,
+      })
       const workspaceDir = session?.header?.cwd || ''
       let policyInfo = { policy: null, path: null, error: null }
       if (workspaceDir) {
@@ -789,6 +797,17 @@ export function apply(ctx, rawConfig = {}) {
   const runPreflight = async (session, userRequest) => {
     const sessionId = String(session.id)
     const state = getState(sessionId)
+    const taskIntent = assessTaskIntent({ userRequest })
+    if (!taskIntent.actionable) {
+      addAuditEntry(state, {
+        event: 'preflight.skipped',
+        status: 'unactionable',
+        reason: taskIntent.reason,
+        timestamp: Date.now(),
+      })
+      saveState(state)
+      return []
+    }
     const budget = budgetStatus(state)
     if (budget.exceeded) {
       throw Object.assign(new Error('已达到费用或 Token 预算，无法执行发送前预检。'), { code: 'BUDGET_EXCEEDED' })
@@ -826,7 +845,10 @@ export function apply(ctx, rawConfig = {}) {
         signal: controller.signal,
         maxTokens: 2500,
       })
-      const decisions = parsePreviewResponse(response.text, { limit: 6 })
+      const decisions = filterWorthyDecisions(parsePreviewResponse(response.text, { limit: 6 }), {
+        taskIntent,
+        userRequest,
+      })
       const workspaceDir = session?.header?.cwd || ''
       let policyInfo = { policy: null }
       if (workspaceDir) {
@@ -1390,7 +1412,13 @@ export function apply(ctx, rawConfig = {}) {
           return errorResponse(Object.assign(new Error('会话不可用，无法进行发送前预检。'), { code: 'SESSION_NOT_LIVE' }), 409)
         }
         const decisions = await runPreflight(session, userRequest)
-        return jsonResponse({ ok: true, decisions, predicted: true })
+        const taskIntent = assessTaskIntent({ userRequest })
+        return jsonResponse({
+          ok: true,
+          decisions,
+          predicted: true,
+          taskIntent: { kind: taskIntent.kind, label: taskIntent.label, reason: taskIntent.reason, actionable: taskIntent.actionable },
+        })
       }
       if (path === `${ROUTE_PREFIX}/memory` && request.method === 'POST') {
         const body = await request.json().catch(() => ({}))

@@ -1,5 +1,7 @@
 /** Heuristic work-phase classification. Plugin inference, never a host fact. */
 
+import { assessTaskIntent } from './taskintent.js'
+
 export const WORK_PHASE_META = Object.freeze({
   explore: {
     label: '需求探索',
@@ -27,6 +29,10 @@ export function classifyWorkPhase({ userRequest = '', agentOutput = '', mode = '
   if (mode === 'explore' || mode === 'execute') return mode
   const request = String(userRequest || '').slice(0, 2000)
   if (!request.trim()) return 'neutral'
+  const intent = assessTaskIntent({ userRequest: request, agentOutput })
+  if (intent.kind === 'execution') return 'execute'
+  if (intent.kind === 'exploration' || intent.kind === 'artifact') return 'explore'
+  if (intent.kind === 'explanation') return 'neutral'
   const output = String(agentOutput || '').slice(0, 800)
   const exploreHits = (request.match(EXPLORE_PATTERN) || []).length + (output.match(/目标用户|商业模式|产品形态|需求|方案对比/) ? 1 : 0)
   const executeHits = (request.match(EXECUTE_PATTERN) || []).length

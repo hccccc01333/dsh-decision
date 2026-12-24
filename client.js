@@ -701,6 +701,7 @@ window.__ModuleLoader__.load({
       'checkpoint.resolved': '你已选择如何处理操作',
       'checkpoint.timeout': '实时确认超时',
       'preflight.created': '生成发送前预检',
+      'preflight.skipped': '这次是问答，没有生成预检',
     }
 
     const AUDIT_STATUS_LABEL = {
@@ -1371,6 +1372,7 @@ window.__ModuleLoader__.load({
             sessionId,
             originalDraft: draft,
             decisions: Array.isArray(next.decisions) ? next.decisions : [],
+            taskIntent: next.taskIntent || null,
           })
         } catch (cause) {
           setPreflightOverlay({ error: cause?.message || String(cause), sessionId })
@@ -1447,7 +1449,9 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'ddp-preflight-close', title: '关闭预检', onClick: close }, '×')),
         h('strong', { className: 'ddp-checkpoint-title' }, `AI 这一轮可能会替你做 ${panel.decisions.length} 个选择`),
         h('p', { className: 'ddp-checkpoint-message' }, '这是根据输入框里的文字做的推测，不是事实。先选好你的倾向，点下面按钮把它们写进输入框，再由你决定什么时候发送。'),
-        panel.decisions.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '这次没有推测出需要提前确认的选择。') : null,
+        panel.decisions.length === 0 ? h('div', { className: 'ddp-panel-empty' }, panel.taskIntent?.actionable === false
+          ? '这看起来是在问一个问题或做解释，不是要形成方案或执行任务；没有需要提前确认的交付选择，所以这次不生成预检。'
+          : '这次没有推测出需要提前确认的选择。') : null,
         ...panel.decisions.map(item => h('div', { key: item.id, className: 'ddp-preflight-item' },
           h('strong', null, item.title),
           item.justification ? h('div', { className: 'meta' }, item.justification) : null,

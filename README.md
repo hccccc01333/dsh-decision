@@ -5,11 +5,11 @@
 <h1 align="center">DSH Decision</h1>
 
 <p align="center">
-  <strong>Decision governance for AI agents — preview choices, gate risky actions, audit what changed.</strong>
+  <strong>Turn the choices AI silently makes for you into visible options — pick before sending, revise for the next turn, and gate risky actions.</strong>
 </p>
 
 <p align="center">
-  A native DeepSeek Harness plugin that moves beyond decision cards: workspace policy contracts, real tool gates, audit trails, drift detection, verified revisions and structured decision memory.
+  A native DeepSeek Harness plugin for product, design, research and Coding Agent work: requirements discovery, send-before preflight, post-answer review, next-turn revision preferences, workspace rule gates and high-risk realtime checkpoints. Quiet on pure Q&A.
 </p>
 
 <p align="center">
@@ -17,9 +17,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.10.3"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.10.4"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-144%20passed-2eaa72?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-167%20passed-2eaa72?style=flat-square">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square"></a>
 </p>
@@ -34,31 +34,78 @@
 
 ---
 
-## Why DSH Decision
+## The problem it solves
 
-When you ask an AI to plan an app, design a system, or write a feature, it silently makes dozens of choices for you: storage, platform, scope, architecture, defaults, and trade-offs. Those choices are embedded in the answer rather than shown as decisions, so changing one usually means rereading the whole response and writing a more specific prompt.
+You ask an AI to design an online education product. It quickly fills in a full proposal: students as the target user, subscription pricing, a web app, AI Q&A as the core feature.
 
-DSH Decision closes that gap and adds a control layer around the agent:
+What you actually wanted might be: parents, one-time purchase, a mobile app, personalized teaching, level-based learning, and elementary-school all-subject tutoring.
 
-- **Discover** implicit decisions in the visible assistant output.
-- **Inspect** the exact evidence quote behind each decision.
-- **Choose** another option or write your own.
-- **Revise** the live session through the agent's normal follow-up channel.
-- **Verify** whether the next visible output actually applied the change.
-- **Preview** likely decisions before execution and mark them explicitly as inference.
-- **Gate** tool calls through workspace policy contracts at `tools/pre-execute`.
-- **Audit** detections, gates, revisions, verification, budgets and drift as a structured trail.
-- **Detect drift** against confirmed choices, policy constraints and observed tool calls.
+The problem is not that the AI made these choices. The problem is that it **never put the choices in front of you**. You may not even have realized that target users and business model were decisions you needed to make. By the time the spec is dozens of pages long, the design is finished, or thousands of lines of code are written, changing them is expensive.
 
-No second agent. No separate backend. No database. The host half reuses DSH's `llm`, `sessions`, and `agents` services; the UI uses native DSH slots.
+**DSH Decision turns the choices AI silently makes for you into visible options you can pick before sending and revise for the next turn.**
+
+It is not just another chat sidebar, and it is not an autonomous controller. It focuses on three things in requirements and solution discussions:
+
+- **Requirements Discovery** — surface questions you had not thought to ask but that change the direction.
+- **Preference Formation** — seeing real alternatives and trade-offs helps you discover what you actually want.
+- **Design Space Exploration** — understand which genuinely different solutions can achieve the same goal.
+
+## When it shows cards — and when it stays quiet
+
+| Situation | Behavior |
+|---|---|
+| Requirements discussion, product design, solution planning, research design, fiction/worldbuilding, architecture selection | **Actively surfaces implicit choices**, alternatives, trade-offs and exploration questions |
+| Pure Q&A, concept explanations, “what is this plugin / why / what is it for”, meta-discussion, status reports, small talk | **No cards, no reminders, no preflight** — the observer returns an empty array |
+| Code execution | Ordinary cards are reduced; only high-impact, blocking or irreversible choices remain |
+| A high-risk tool is about to run (new dependency, deleting files, reading credentials, changing build structure) | A **Realtime Checkpoint** pauses execution; confirm to continue or deny and let the AI replan |
+
+The rule: **help you discover during solution design, stay quiet during execution, and never manufacture fake decisions from a plain explanation.**
 
 ## Who it is for
 
-- **Primary:** DSH / agent developers and teams running autonomous coding or planning agents on real repositories, where scope changes, dependencies and tool actions need guardrails.
-- **Secondary:** power users who want to inspect and correct AI defaults instead of rereading long answers.
-- **Not just a UI add-on:** reminders and the sidebar are interaction surfaces; the core is the decision contract, tool gate, audit trail, adaptive intervention and drift checks.
+| User | Fit | Core value |
+|---|---|---|
+| Product managers | Very high | Requirements discovery, target users, positioning, feature trade-offs |
+| Product designers | Very high | Design direction, interaction patterns, visual preferences |
+| Strategy consultants | Very high | Analysis frames, hypotheses, strategic choices |
+| Data analysts | High | Metric definitions, statistical methods, analysis dimensions |
+| Fiction / content creators | High | Character motivation, plot direction, worldbuilding |
+| Academic researchers | High | Research hypotheses, experiment design, method choices |
+| Software architects | High | Technology selection, architecture, data and dependency choices |
+| Coding Agent users | Conditional | High value during planning; use rules and realtime checkpoints during execution |
+| Fully autonomous unattended agents | Low | Deterministic gates fit better than human confirmation loops |
 
-The interface is inspired by the *Priori* study on cognitive enablers (N=160), which found that surfacing actionable choices increased perceived control and contestability without a reported increase in mental effort. Those numbers come from the research prototype, not from an A/B study of this plugin; a local study harness is included for future evaluation.
+The audience table is a workflow analysis, not an experimentally validated result or A/B test.
+
+## How it works in three minutes
+
+```text
+1. Before sending (Preflight)
+   You write a request in the composer but have not sent it yet
+   → click ✦ Preflight in the composer toolbar
+   → see the choices the AI might silently make
+   → pick your preferred options; they are written visibly back into the draft
+   → you press Send yourself
+
+2. After the answer (Review)
+   The plugin extracts consequential choices from what the AI actually answered
+   → optional reminder toast or the sidebar “This turn's choices”
+   → every card quotes the exact evidence and proposes alternatives
+   → edit, then click “Send revision to AI” → a normal user message affects the next turn
+   → the next visible answer is checked to see whether the revision was applied
+
+3. Before a tool runs (Safety net)
+   AI is about to install a dependency / delete files / read credentials / change architecture
+   → tool has not run yet → Realtime Checkpoint card
+   → confirm and continue / pick an alternative / reject and replan / cancel
+```
+
+**Exact timing:**
+
+- Preflight predicts choices for **the turn you are about to send**. Predictions are inference, not facts.
+- Post-answer cards come from **the turn that just finished**. They never rewrite the previous answer; a sent revision affects **the next turn**.
+- Realtime checkpoints affect **the pending tool call in the current turn**, immediately.
+- Remembered choices are soft reference preferences injected into later context — not hard rules and not a sent revision.
 
 ## Quick Start
 
@@ -74,11 +121,11 @@ Search for `Decision`, confirm the source is `hccccc01333/dsh-decision`, and ins
 
 ### 2. Install the release tarball
 
-Download [`dsh-decision-2.10.3.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.10.3/dsh-decision-2.10.3.tgz), then install it into a profile:
+Download [`dsh-decision-2.10.4.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.10.4/dsh-decision-2.10.4.tgz), then install it into a profile:
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.10.3.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.10.4.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -93,62 +140,46 @@ The desktop `desktop` profile is managed by Electron and cannot be written direc
 
 After installation, open any conversation. **Decision** appears in the right sidebar. On first use, the plugin asks whether you want **sidebar only**, **reminder cards**, or **both**. By default it does not auto-open the sidebar; it shows a reminder instead when a high-priority decision appears.
 
-## What It Does
+## Main capabilities
 
-| Area | Capability |
+| Capability | What it does |
 |---|---|
-| Decision discovery | Listens to real `session/event` and `agent/assistant-stream` events, extracts important implicit decisions from visible output, validates evidence, options, defaults, deduplicates, ranks, and persists state. |
-| Evidence-backed cards | Every decision quote is located verbatim in the visible output (whitespace-collapsed matching allowed). Decisions without valid evidence are rejected. |
-| Actionable alternatives | Each card carries 2–8 options, a default option, real alternatives, a trade-off, and a first-person `justification`. Near-duplicate labels are rejected. |
-| Reminder-first UI | A `shell.overlay` reminder shows the top decision with its justification and AI default, plus **View & edit** and **Later** actions. Reminders are deduped per session, generation, decision, and update time. |
-| Sidebar review | Full card list with evidence, custom option input, exploration question, hidden-card expansion, batch apply, reset, settings, usage, and personalization summary. |
-| Revision loop | Builds a minimal change set, sends one normal user-role message through `Agent.followup()`, preserves untouched work, forbids replaying completed tool actions, and verifies the next visible output. |
-| Adaptive observation | Buffers `text-delta` chunks from `agent/assistant-stream`, triggers on `minNewCharacters` plus debounce, enforces `maxCallsPerResponse`, and reserves the final call for completion analysis. |
-| Plan observer | Reads whole-list `todo/write` snapshots and feeds visible plan text as evidence alongside assistant output. |
-| Stage adaptation | Classifies the conversation as `exploratory`, `refining`, or `settled`, adjusts visible-card caps, prompt guidance, and auto-open policy. |
-| Personalization | Records per-dimension edit counts in `preferences.json` and applies a bounded `personalizedPriority` boost without changing raw scores or evidence rules. |
-| Quality evaluation | Real-model evaluation reports accepted cards, justification share, alternative-count distribution, rejection-reason groups, and guards the 5-candidate / 4-evidence baseline at 80%. |
-| Evidence navigation | A message action anchors each assistant message; cards can scroll back to the original answer. |
-| Audit trail | Persistent per-session audit records cover detection, analysis, policy evaluation, revision submission, verification, reset, and budget blocks. |
-| Hard budget | `budgetUsd` and `budgetTokens` stop observer calls before the next model request; automatic and manual analysis both respect the cap. |
-| Decision policy | Workspace `.dsh-decision.policy.yml` / `.json` contracts classify decisions and gate tool calls through `tools/pre-execute` (deny / ask). |
-| Benchmark | Deterministic bilingual decision benchmark reports precision, recall, evidence accuracy, alternative validity, revision success, interruption cost, token overhead, and task success. |
-| Decision Preview | Opt-in execution-time prediction (`previewEnabled`) runs before the assistant answer; inferred decisions are shown in the sidebar and marked as inference, not evidence. |
-| Adaptive Intervention | `U = P_m × L_m - C_i - C_d` scores each decision; reminders prefer policy-required items and suppress low-utility interruptions. |
-| Decision Graph | Builds explicit/inferred dependency edges, detects same-category conflicts, computes impact scope and a local-replan review list. |
-| Decision Drift | Deterministic findings for policy/constraint violations, changed confirmed choices, prohibited tool calls and workspace path escapes. |
-| Decision Memory | Verified user choices are promoted to workspace-scoped `memory.json` with dedupe and retrieval. |
-| Governance surfaces | Sidebar tabs (decisions, graph, audit, policy, memory), chat-inline decision/policy/drift chips, and a composer governance bar with budget and pending-revision status. |
-| Send-before preflight | Click “预检下一轮” in the composer bar: reads the unsent draft via the DSH conversation input API, predicts choices, and writes selected preferences visibly into the draft before you send. |
-| Realtime checkpoint | High-risk tool calls pause before execution for an in-chat confirmation card (confirm / alternative / reject-replan / cancel) with bounded timeout and audit. |
-| Privacy | Stores decision state, user selections, revision history, and token usage only. Does not copy full transcripts or project source; model credentials stay in the host. |
+| Evidence-backed discovery | Extracts decisions that materially affect a deliverable; every card must quote the visible output verbatim. Weak, evidence-free or wording-only candidates are rejected. |
+| Worthiness gate | Task-intent classification separates artifact-producing work from explanation/Q&A. Pure explanations and meta-discussion return zero decisions, so no cards or reminders appear. |
+| Send-before preflight | `✦ Preflight` in the composer toolbar reads the unsent draft through the DSH conversation input API, predicts choices, and writes your selected requirements visibly into the draft before you send. |
+| Decision cards | Importance ring, title, dimension, AI rationale, verbatim quote, option cards and exploration question. Edit or enter your own. |
+| Revision loop | Sends one normal user-role message through `Agent.followup()`; does not replay completed tools or overwrite untouched work; only the next visible answer marks a revision verified. |
+| Exploration mode | `workMode=explore`: surfaces up to 8 choices with guidance for target users, business model, core value, product form, scope and positioning. |
+| Execution mode | `workMode=execute`: reduces ordinary cards to 1, keeping only high-impact, blocking or irreversible choices. |
+| Remembered choices | Explicit “Remember this choice”; verified revisions are auto-remembered; workspace-scoped; up to 8 soft reference preferences injected into later context; deletable. |
+| Workspace rules | `.dsh-decision.policy.yml` gates write/edit, new dependency, deleting files, reading credentials and architecture changes: allow / ask / forbid. |
+| Realtime checkpoint | High-risk tool calls pause before dispatch (default 1500ms; timeout falls back to host approval). Denial passes the user's choice back as `deny.reason` for the agent to replan; tool arguments are never rewritten. |
+| Pre-generation context | Injects a compact brief built from workspace rules and recent remembered choices on step 1 of a turn; can be disabled. |
+| Audit trail | Sidebar timeline for analysis, gates, checkpoints, revisions, verification, drift and budget; export JSON or Markdown. |
+| Privacy | Stores decision state, user selections, revision history and token usage only; does not copy full transcripts or project source; model credentials stay in DSH. |
 
-## UI Surfaces
+## What each UI means
 
-DSH Decision uses three interaction layers instead of one:
-
-<p align="center">
-  <img src="showcase/dsh-decision-reminder.png" alt="DSH Decision reminder card preview" width="760">
-</p>
-
-<p align="center">
-  <sub>Reminder preview: the top decision appears as a non-blocking card with its justification, AI default, and two actions.</sub>
-</p>
-
-1. **Reminder** — draws attention without stealing focus. It shows the top decision, its `justification`, the AI default, and two actions.
-2. **Sidebar cards** — for comparing options, reading evidence, and applying multiple changes.
-3. **First-run choice** — lets the user pick `sidebar`, `toast`, or `both` once; the choice is persisted in settings.
+| UI | When it appears | What it shows | Which turn your action affects |
+|---|---|---|---|
+| `✦ Preflight` in the composer → centered dialog | Before sending | A **prediction** for the request you are about to send: choices the AI might make, options and reasons | Written into the draft; enters the turn you are about to send |
+| Reminder toast (bottom right) | After the AI answer has been analyzed | A prompt that the answer you just received contains choices worth reviewing | Opens the sidebar; changes nothing by itself |
+| Sidebar “This turn's choices” | After the answer, or opened manually | **Observed choices** from the just-finished answer with verbatim evidence and alternatives | Editing and sending a revision affects the next turn |
+| Realtime confirmation (bottom right) | Before a high-risk tool executes | The pending operation and its risk | Decides immediately whether to allow, deny-replan or cancel this tool call |
+| Sidebar “What to do next time” | Anytime | Rules / remembered choices / recent records | Rules are hard gates; memories are soft references |
 
 ### Reminder modes
 
+Reminder toasts appear only when the post-answer analysis finds choices worth confirming. Pure Q&A stays silent.
+
 | Value | Behavior |
 |---|---|
-| `ask` | Default. Shows a one-time chooser, then saves the chosen mode. |
-| `sidebar` | Sidebar only; no reminder overlay is shown. |
-| `toast` | Reminder card only; the sidebar still exists for manual review. |
-| `both` | Reminder card plus sidebar. |
+| `ask` | Default on first run; asks once and saves your choice. |
+| `sidebar` | Sidebar only, no post-answer toast — quietest option. |
+| `toast` | Post-answer toast only; sidebar remains available manually. |
+| `both` | Post-answer toast plus sidebar. |
 
-Reminders appear when `priority >= reminderMinPriority` or when a revision is waiting for verification. Dismissed reminders are remembered per `sessionId:activeGenerationId:decisionId:updatedAt`.
+To stop per-turn toasts, choose **Sidebar only**, raise the minimum reminder importance, or use Execution mode.
 
 ## How It Works
 
@@ -220,7 +251,7 @@ The repository ships a static DSH plugin market index at [`market/index.json`](m
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-The npm package currently lists `2.3.0`, published on npmjs; release `2.10.3` is built and awaiting npm publish. To publish a new version, bump `package.json`, rebuild the release, update the version and source in `market/index.json`, push, and update the GitHub Release asset.
+The npm package currently lists `2.3.0`, published on npmjs; release `2.10.4` is built and awaiting npm publish. To publish a new version, bump `package.json`, rebuild the release, update the version and source in `market/index.json`, push, and update the GitHub Release asset.
 
 ## Development
 
@@ -253,7 +284,7 @@ Project layout:
 
 ## Verification
 
-- **165/165 tests pass**: unit, Host fake integration, 60 fixed regression scenarios, study analysis pipeline, card-quality report, reminder settings, governance policy, audit, hard budget, benchmark, and evidence navigation.
+- **167/167 tests pass**: unit, Host fake integration, 60 fixed regression scenarios, study analysis pipeline, card-quality report, reminder settings, governance policy, audit, hard budget, benchmark, and evidence navigation.
 - **Real-model baseline**: `deepseek-v4-flash` via opendesign-go extracted 5 candidates, accepted 4 with valid evidence, and rejected 1 evidence mismatch; the modification verification returned `fulfilled: true`.
 - **Release smoke**: install tarball into a fresh web profile, boot Web, check token login, page boot payload, client bundle, `/api/decision/health` 200, remove plugin, and clean the profile.
 - **Market install**: npm package `@rainfun/dsh-decision 2.3.0` is published on npmjs; the DSH market index lists the npm source.
@@ -262,11 +293,13 @@ The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-e
 
 ## Compatibility and Known Limits
 
-- Verified on DSH `0.3.0-rc.2`; newer DSH versions require re-checking host interfaces.
-- Evidence opens inside the card; it does not jump to the transcript paragraph.
+- Built for DSH `0.3.0-rc.2+`; host contracts were inspected on the installed `0.3.0-rc.5`; re-check on newer DSH versions.
+- Task-intent and decision-worthiness gates are heuristics: they may occasionally over- or under-classify; `workMode` can override exploration/execution.
+- Preflight is an explicit-click flow, not automatic interception of every send.
+- Realtime checkpoint delivery and deny-replan behavior are covered by Host integration tests; a recorded real-model desktop E2E for checkpoints and injected context is still pending. Observer↔tool correlation is inferred, not a host-native ID.
 - Cost is an estimate only when per-million prices are configured.
 - `maxCallsPerResponse` caps automatic observation; manual **Re-analyze** is not capped.
-- Desktop click-level E2E has not been recorded; Host integration tests cover revision delivery.
+- The send-before preflight flow was manually tested in DSH Desktop; Host integration tests cover revision delivery and checkpoint resolution.
 - The user-study harness and synthetic analysis are ready, but no human participants have been recruited yet.
 - Real-model evaluation covers extraction and verification quality; the revision delivery path is covered by Host integration tests.
 

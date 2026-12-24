@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.10.4 — 2026-12-24
+
+### Changed — 决策值得确认门槛与产品定位重写
+
+- New `src/host/taskintent.js`: heuristic task-intent gate distinguishes artifact/exploration/execution requests from pure explanation, Q&A and meta-discussion. Pure explanations now produce zero decisions, zero reminders, zero preflight predictions.
+- Observer and preview prompts now explicitly forbid extracting answer framing, product-slogan positioning in meta-discussion, wording/copy choices or other discourse-only stances as decisions; empty arrays are normal.
+- Post-parse `filterWorthyDecisions` rejects non-actionable tasks, discourse-only cards, single-option cards and duplicate titles. Integrated into adaptive/final observation, automatic preview and explicit preflight; `state.taskIntent` exposed; preflight skipped audit recorded.
+- Work-phase classification now uses task intent, so meta questions no longer get classified as exploration.
+- README / README.zh rewritten around pain point, positioning, when it stays quiet, audience table, timing semantics and accurate capability list; landing page hero/features and `docs/promotion.md` rewritten for launch copy (Chinese/English/X/HN).
+- Tests 167/167.
+
 ## 2.10.3 — 2026-12-24
 
 ### Fixed

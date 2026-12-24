@@ -325,6 +325,7 @@ The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-e
 - [Known issues & status](docs/KNOWN-ISSUES.md)
 - [Host compatibility matrix](docs/HOST-COMPATIBILITY.md)
 - [Local product metrics](docs/METRICS.md)
+- [DSH Desktop E2E checklist](docs/E2E-CHECKLIST.md)
 - [Decision policy](docs/DECISION-POLICY.md)
 - [Benchmark](docs/BENCHMARK.md)
 - [User study](docs/USER-STUDY.md)

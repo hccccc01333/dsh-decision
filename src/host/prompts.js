@@ -23,6 +23,7 @@ export const EXTRACT_SYSTEM = `你是一个独立的 AI 决策观察器。你只
 - 执行（execution）：实现、修复、重构、部署、优化、迁移、调试真实产物。kind="execution"，actionable=true。
 - 混合（mixed）：同一个请求里既有解释/元讨论/纠正/闲聊，又有产出/探索/执行（包括多个诉求、先解释后设计、先回答再改稿、纠错后返工、提到多件产物）。kind="mixed"，mixed=true；只要存在任一 artifact/exploration/execution 片段，actionable 必须为 true。
 - “先解释 A 的原理，然后设计 B”“先回答三套 UI 分别干什么，再把 README 改清楚并设计推广文案”“你刚才回答不对，先解释原因，再把这份 PRD 按家长/一次性买断改好”都属于 mixed，不是 explanation。
+- 注意否定与纠正：“不要写代码，只解释这个 API”“不是让你改 PRD，只是问这个定位有什么问题”整体是 explanation，不能因为出现“写/改”就当成产出任务；反之“只解释原因，不要改文件，然后帮我改 PRD 改成订阅制”仍是 mixed，后面的明确产出片段必须保留。
 - 只有在无法判断意图时才用 kind="unknown"。
 - 混合/极端混合请求必须逐个识别每个诉求，并输出 segments：每个片段给出 role（explanation|artifact|exploration|execution|smalltalk）、actionable（布尔）、summary（短摘要）。
 - 只有 explanation/smalltalk 片段、没有任何 artifact/exploration/execution 片段时，actionable=false，decisions=[]。

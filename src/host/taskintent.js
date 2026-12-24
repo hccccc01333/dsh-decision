@@ -17,9 +17,11 @@ export const TASK_INTENT_META = Object.freeze({
 const MIXED_IGNORE = '解释、元讨论、状态汇报、纠错语气与闲聊片段不产生决策；只从产出/探索/执行片段提取。'
 const EXPLANATION_IGNORE = '全部片段均为解释、元讨论、状态或闲聊，不提取任何决策。'
 
-const EXPLANATION_PATTERN = /(是什么|什么意思|为什么|为何|干什么|有什么用|起什么作用|怎么理解|怎么解释|讲讲|解释一下|解释|说明一下|讲清楚|讲明白|是不是|对吧|能\s*get|懂不懂|区别是什么|有哪些区别|怎么用|如何使用|如何理解|有没有用|有用吗|能不能|是否可以|你觉得|你认为|怎么看|回答我|先回答|回答不对|答非所问|刚才.*不对|你.*错了|重新回答|说说|看看|是怎么|是怎样的|怎么分工|如何分工|各自.*(干什么|作用|职责)|吗\s*[？?]?\s*$)/i
+const EXPLANATION_PATTERN = /(是什么|什么意思|为什么|为何|干什么|有什么用|起什么作用|怎么理解|怎么解释|讲讲|解释一下|解释|说明一下|讲清楚|讲明白|是不是|对吧|能\s*get|懂不懂|区别是什么|有哪些区别|怎么用|如何使用|如何理解|有没有用|有用吗|能不能|是否可以|你觉得|你认为|怎么看|有什么问题|哪里不对|哪里有问题|是否合理|怎么样|回答我|先回答|回答不对|答非所问|刚才.*不对|你.*错了|重新回答|说说|看看|是怎么|是怎样的|怎么分工|如何分工|各自.*(干什么|作用|职责)|吗\s*[？?]?\s*$)/i
 
-const QUESTION_PATTERN = /(怎么|如何|为什么|为何|是什么|什么意思|有什么用|干什么|区别|是否|能不能|可以吗|吗\s*[？?]?\s*$|[？?]\s*$)/i
+const NEGATED_ACTION_PATTERN = /(?:不要|别|不用|无需|不需要|不必|不是让你|不是要你|没让你|不用帮我|不要帮我|别帮我)[^，,。！？!?；;\n]{0,32}/gi
+
+const QUESTION_PATTERN = /(怎么|如何|为什么|为何|是什么|什么意思|有什么用|干什么|区别|是否|能不能|可以吗|有什么问题|哪里不对|哪里有问题|是否合理|怎么样|吗\s*[？?]?\s*$|[？?]\s*$)/i
 
 const ARTIFACT_ACTION_PATTERN = /(设计|撰写|起草|制定|规划|编写|编码|写一篇|写一个|写个|写一份|写[/或]?改|写.{0,8}(?:方案|文档|报告|代码|PRD|README|文案|计划|剧本|清单|手册)|改好|改清楚|改成|改一下|改写|重写|修改|修订|更新|完善|补全|润色|校对|调整|整理|梳理|实现|开发|搭建|创建|生成|重构|修复|部署|优化|迁移|升级|做一个|做个|画出|输出.{0,8}(?:文档|方案|PRD|文案|代码|清单)|出.{0,6}方案|编写.{0,8}接口|新增|添加|补上|产出|落地)/i
 
@@ -59,10 +61,15 @@ function classifySegment(text) {
   if (!t) return null
   const summary = clipSummary(t)
   if (SMALLTALK_PATTERN.test(t)) return { role: 'smalltalk', actionable: false, summary }
-  const question = QUESTION_PATTERN.test(t)
-  const imperative = IMPERATIVE_ARTIFACT_PATTERN.test(t)
-  const action = hasArtifactAction(t)
-  const execution = EXECUTION_PATTERN.test(t) && (action || /(写代码|改代码|编码|调试|跑测试|编译|安装|部署|重构|修复)/.test(t))
+  // "不要写代码 / 不是让你改 PRD" must not be treated as an artifact request.
+  // Remove only the negated span (up to the next comma/punctuation) so a later
+  // "改成订阅制" in the same sentence still remains actionable.
+  const stripped = t.replace(NEGATED_ACTION_PATTERN, '').trim()
+  if (!stripped) return { role: 'explanation', actionable: false, summary }
+  const question = QUESTION_PATTERN.test(stripped)
+  const imperative = IMPERATIVE_ARTIFACT_PATTERN.test(stripped)
+  const action = hasArtifactAction(stripped)
+  const execution = EXECUTION_PATTERN.test(stripped) && (action || /(写代码|改代码|编码|调试|跑测试|编译|安装|部署|重构|修复)/.test(stripped))
   const explainMarker = EXPLANATION_PATTERN.test(t) || META_SELF_PATTERN.test(t) || META_STATUS_PATTERN.test(t)
   if (question && !imperative) return { role: 'explanation', actionable: false, summary }
   if (explainMarker && !imperative) return { role: 'explanation', actionable: false, summary }

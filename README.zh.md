@@ -354,6 +354,7 @@ node tools/study/analyze-study.mjs
 - [问题清单与处置状态](docs/KNOWN-ISSUES.md)
 - [DSH 宿主兼容矩阵](docs/HOST-COMPATIBILITY.md)
 - [本地产品指标](docs/METRICS.md)
+- [DSH Desktop 真实 E2E 检查清单](docs/E2E-CHECKLIST.md)
 - [决策契约](docs/DECISION-POLICY.md)
 - [决策基准](docs/BENCHMARK.md)
 - [用户研究](docs/USER-STUDY.md)

@@ -36,6 +36,29 @@ test('artifact and execution requests remain actionable and filter discourse-onl
   assert.equal(filtered[0].title, '缓存方案')
 })
 
+test('negated artifact verbs and pure critique questions stay non-actionable', () => {
+  const noCode = assessTaskIntent({ userRequest: '不要写代码，只解释一下这个 API 怎么用。' })
+  assert.equal(noCode.actionable, false)
+  assert.equal(noCode.kind, 'explanation')
+  const notEdit = assessTaskIntent({ userRequest: '不是让你改 PRD，只是问这个定位有什么问题。' })
+  assert.equal(notEdit.actionable, false)
+  assert.equal(notEdit.kind, 'explanation')
+})
+
+test('negation does not suppress a later actionable clause in mixed requests', () => {
+  const fix = assessTaskIntent({ userRequest: '先解释这段报错，然后帮我修复构建脚本。' })
+  assert.equal(fix.actionable, true)
+  assert.equal(fix.kind, 'mixed')
+  assert.ok(fix.segments.some(segment => segment.role === 'explanation'))
+  assert.ok(fix.segments.some(segment => segment.actionable))
+  const rewrite = assessTaskIntent({ userRequest: '不要用 Redis，改用 SQLite 并写进架构文档。' })
+  assert.equal(rewrite.actionable, true)
+  assert.ok(rewrite.segments.some(segment => segment.actionable))
+  const mixedNegation = assessTaskIntent({ userRequest: '只解释原因，不要修改任何文件，然后帮我改 PRD 改成订阅制。' })
+  assert.equal(mixedNegation.actionable, true)
+  assert.equal(mixedNegation.kind, 'mixed')
+})
+
 test('heuristic decomposes mixed requests and keeps actionable segments', () => {
   const explainThenDesign = assessTaskIntent({
     userRequest: '先解释 A 的原理，然后帮我设计 B 的产品定位和 PRD',

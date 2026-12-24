@@ -5,8 +5,8 @@
     "zh": "DSH Decision"
   },
   "description": {
-    "en": "Decision governance for AI agents: workspace policy gates, audit trails, drift detection, preview and verified revisions.",
-    "zh": "AI Agent 的决策治理层：工作区策略门控、审计链、漂移检测、执行前预判与可核验修改。"
+    "en": "Make AI's implicit choices visible: preflight before sending, review evidence-backed decisions after the answer, revise for the next turn, and checkpoint risky tools. Quiet on pure Q&A.",
+    "zh": "把 AI 悄悄替你做掉的决策变成看得见、能提前选、下一轮能改的选择。发送前预检、回答后回看、下一轮修改核验；纯问答保持安静。"
   },
   "metadata": {
     "categories": {
@@ -65,8 +65,8 @@
         "zh": "DSH Decision"
       },
       "description": {
-        "en": "Decision governance for DSH agents: real tools/pre-execute policy gates, audit trail, drift detection, preview, adaptive intervention, graph and verified revisions.",
-        "zh": "面向 DSH Agent 的决策治理：真实 tools/pre-execute 策略门控、审计链、漂移检测、执行前预判、自适应干预、依赖图与可核验修改。"
+        "en": "Requirements-discovery plugin for DSH: evidence-backed decision cards after each answer, pick alternatives and send one follow-up revision; optional send-before preflight, workspace rule gates and high-risk realtime checkpoints. Quiet on pure Q&A.",
+        "zh": "面向 DSH 的需求发现插件：回答后把 AI 的隐性决策做成带原文依据的选择卡，选替代方案并发送一次修改，在下一轮核验落实；可选发送前预检、工作区规则门控与高风险实时确认。纯问答保持安静，不制造决策幻觉。"
       },
       "icon": "icons/icon.svg",
       "author": "rainfun",
@@ -78,11 +78,11 @@
         "category": "developer-tools",
         "keywords": [
           "dsh",
-          "agent-governance",
-          "decision-governance",
-          "policy-as-code",
-          "audit",
-          "human-oversight"
+          "requirements-discovery",
+          "decision-review",
+          "preflight",
+          "human-oversight",
+          "decision-governance"
         ],
         "labels": [
           "decision",
@@ -94,8 +94,8 @@
       },
       "versions": [
         {
-          "version": "2.3.0",
-          "publishTimestamp": 1798092396,
+          "version": "2.12.0",
+          "publishTimestamp": 1798111923,
           "source": {
             "type": "npm"
           },

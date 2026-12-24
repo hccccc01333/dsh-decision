@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.5.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.6.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
   <img alt="Tests" src="https://img.shields.io/badge/tests-144%20passed-2eaa72?style=flat-square">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
@@ -74,11 +74,11 @@ Search for `Decision`, confirm the source is `hccccc01333/dsh-decision`, and ins
 
 ### 2. Install the release tarball
 
-Download [`dsh-decision-2.5.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.5.0/dsh-decision-2.5.0.tgz), then install it into a profile:
+Download [`dsh-decision-2.6.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.6.0/dsh-decision-2.6.0.tgz), then install it into a profile:
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.5.0.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.6.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -179,6 +179,10 @@ detected → modified → applying → applied → verified | not_followed
 - Only a later visible output with `fulfilled: true` marks a revision as `verified`.
 - `not_followed` keeps the card so the user can revise again.
 - User-modified choices survive re-analysis; confirmed decisions do not reappear as new implicit cards.
+- **Cards describe choices already present in the answer you just received.** They do not rewrite that answer or rewind completed tool actions.
+- **Editing a card only changes your draft.** Nothing is sent until you press “发送修改给 AI”.
+- **A sent revision applies to the next turn**: the plugin sends one normal user-role follow-up through `Agent.followup()`; the agent decides how to adjust the next response and subsequent work. The previous turn stays as it happened.
+- **“记住这个选择” is storage only** and never sends a follow-up. Optimized pre-answer prediction (`previewEnabled`) is inference, not a fact; selecting a preview option only writes text into the note and still requires sending.
 
 ## Settings
 
@@ -214,7 +218,7 @@ The repository ships a static DSH plugin market index at [`market/index.json`](m
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-The npm package currently lists `2.3.0`, published on npmjs; release `2.5.0` is built and awaiting npm publish. To publish a new version, bump `package.json`, rebuild the release, update the version and source in `market/index.json`, push, and update the GitHub Release asset.
+The npm package currently lists `2.3.0`, published on npmjs; release `2.6.0` is built and awaiting npm publish. To publish a new version, bump `package.json`, rebuild the release, update the version and source in `market/index.json`, push, and update the GitHub Release asset.
 
 ## Development
 

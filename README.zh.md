@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.5.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.6.0"><img alt="Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square"></a>
   <a href="https://github.com/hccccc01333/dsh-decision/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/hccccc01333/dsh-decision?style=social"></a>
   <img alt="Tests" src="https://img.shields.io/badge/tests-144%20passed-2eaa72?style=flat-square">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2-2f6fed?style=flat-square">
@@ -74,11 +74,11 @@ https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.jso
 
 ### 2. 安装 release tarball
 
-下载 [`dsh-decision-2.5.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.5.0/dsh-decision-2.5.0.tgz)，然后安装到 profile：
+下载 [`dsh-decision-2.6.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.6.0/dsh-decision-2.6.0.tgz)，然后安装到 profile：
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.5.0.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.6.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -179,6 +179,10 @@ detected → modified → applying → applied → verified | not_followed
 - 只有下一轮可见输出返回 `fulfilled: true` 才变成 `verified`。
 - `not_followed` 保留卡片，用户可以再次修改并提交。
 - 用户修改过的选择在重新分析后仍保留；已确认决策不会再次作为新隐含决策出现。
+- **卡片描述的是你刚收到的这一轮回答里已经存在的选择。** 它不会改写这一轮回答，也不能倒回已经完成的工具动作。
+- **在侧栏里改选项只是修改草稿。** 不点“发送修改给 AI”就不会发出任何内容。
+- **发出后影响下一轮：** 插件通过 `Agent.followup()` 发送一条普通 user 消息；AI 在下一轮回答和后续操作里按新要求调整。上一轮保持原样。
+- **“记住这个选择”只是保存偏好**，不会发出修改。可选的执行前预判（`previewEnabled`）只是推断，不是已发生事实；点预判选项只会写入补充要求，仍需自己发送。
 
 ## 设置
 
@@ -214,7 +218,7 @@ detected → modified → applying → applied → verified | not_followed
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-当前 npm 已发布 `2.3.0`，市场索引使用 npm 来源；`2.5.0` 已构建、等待 npm 发布。发布新版本时：升级 `package.json`、重建 release、更新 `market/index.json` 中的版本和来源、推送仓库并更新 GitHub Release 资产。
+当前 npm 已发布 `2.3.0`，市场索引使用 npm 来源；`2.6.0` 已构建、等待 npm 发布。发布新版本时：升级 `package.json`、重建 release、更新 `market/index.json` 中的版本和来源、推送仓库并更新 GitHub Release 资产。
 
 ## 开发
 

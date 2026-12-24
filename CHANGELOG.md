@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.6.0 — 2026-12-24
+
+### Changed — 精致化与生命周期说明
+
+- Decision cards: colored importance ring (score + dimension tone), larger titles, eyebrow metadata, soft surface cards, framed original-quote block, option cards with selected accent, button-styled actions with glyphs.
+- Impact view: goal card with gradient, dashed vertical connector rail, numbered card medallions, highlighted current-choice pill, dashed relationship panels, colored conflict/replan cards.
+- Rules wizard: each step is its own bordered surface card with spacing, larger labels, boxed 3-state segmented controls, color-coded plain summary rows (可以直接做/会先问你/禁止).
+- Remembered choices: grouped cards with colored left accent (blue manual / green verified), source/date metadata and delete button; memory policy box uses a visual 3-row explanation.
+- Recent records: vertical timeline rail with event dots, timestamp on top, tone colors for danger/warning/good events, filter pills and card-style details.
+- Added sidebar explanation of revision timing: cards describe the current already-produced answer; editing is only a draft; pressing “发送修改给 AI” sends one normal follow-up that applies to the next turn; it cannot rewind completed actions. Remember saves preference only; preview is inference and still requires sending.
+
 ## 2.5.0 — 2026-12-24
 
 ### Changed — 以使用者能看懂为中心的重做

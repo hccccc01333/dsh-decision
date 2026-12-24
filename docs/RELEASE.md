@@ -1,27 +1,26 @@
-# DSH Decision 2.5.0 — Release Notes
+# DSH Decision 2.6.0 — Release Notes
 
 ## Artifact
 
-- Tarball: `release/dsh-decision-2.5.0.tgz`
+- Tarball: `release/dsh-decision-2.6.0.tgz`
 - Manifest: `release/release-manifest.json`
 - Checksum: `release/SHA256SUMS.txt`
 - DSH compatibility: `^0.3.0-rc.2`
 
-## What's new in 2.5.0
+## What's new in 2.6.0
 
-- Three plain top-level tabs: 这次的选择 / 改动影响 / 以后怎么做 (with 做事规则 / 记住的选择 / 最近记录 inside).
-- Impact view is now readable stacked cards (goal, chosen option, affected decisions, conflicts, inferred notes), no node/ball graph.
-- Guided rules wizard: 4 preset styles + per-action 直接做 / 先问我 / 禁止 for 5 actually enforced gates; advanced raw YAML is protected behind a collapsed section with safe save.
-- “记住这个选择” on every decision card works even for AI defaults; delete/undo-style memory management; verified revisions auto-remember once.
-- Reminder fixes: one card at a time, opening the Decision sidebar suppresses rest of that turn, streaming/final share acknowledgement, pending revision takes priority.
-- Accessibility: ARIA tabs with arrow/Home/End, tabpanels, keyboard-focusable controls.
+- Precision visual pass: colored importance ring + larger titles + framed quote block + option cards + button-styled actions on every decision card.
+- Impact view: gradient goal card, dashed connector rail, numbered medallions, highlighted choice pills, dashed relationship boxes, conflict/replan cards.
+- Rules wizard: 3 boxed step cards, larger text, boxed segmented controls, color-coded summary rows.
+- Remembered choices: accent-colored cards, visual memory rules box, delete buttons; recent records: vertical rail + colored dots + timestamps on top.
+- Sidebar now explains revision timing: current cards describe choices already in the answer; edits stay drafts until sent; sending applies to the next turn and cannot rewind completed actions.
 - Underlying 2.0 capabilities remain: Decision Graph, Drift, Memory, Gate, Preview, Adaptive Intervention, policy contract, hard budgets and deterministic benchmark.
 
 ## Install
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.5.0.tgz"
+node $dsh plugin --profile web add "D:\Projects\dsh-decision\release\dsh-decision-2.6.0.tgz"
 node $dsh --profile web --no-open
 ```
 

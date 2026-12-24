@@ -281,6 +281,108 @@ window.__ModuleLoader__.load({
       .ddp-gov-label{font-size:10px;opacity:.75;margin-right:1px}
       .ddp-btn:focus-visible,.ddp-tab:focus-visible,.ddp-option:focus-visible,.ddp-msg-chip:focus-visible,.ddp-preview-option:focus-visible,.ddp-reminder-btn:focus-visible{outline:2px solid var(--dsw-alias-link,#2f6fed);outline-offset:2px}
       @keyframes ddp-pulse{0%,100%{opacity:.45}50%{opacity:1}}
+      /* 2.6 visual polish: quieter hierarchy, stronger cards, clearer actions */
+      .dsh-decision-panel{gap:14px;padding:16px 14px 20px;background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-bg-base,Canvas) 97%,var(--dsw-alias-link,#2f6fed) 3%),var(--dsw-alias-bg-base,Canvas))}
+      .ddp-title{font-size:18px;font-weight:750;letter-spacing:-.2px}
+      .ddp-sub{font-size:11px;gap:5px}
+      .ddp-tabs{gap:4px;padding:4px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-radius:13px;background:var(--dsh-surface-subtle,rgba(128,128,128,.06))}
+      .ddp-tab{border:0;background:transparent;border-radius:9px;padding:5px 10px;min-height:30px;font-size:12px;font-weight:550;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 66%,transparent))}
+      .ddp-tab[data-active=true]{background:var(--dsw-alias-link,#2f6fed);color:#fff;box-shadow:0 2px 6px rgba(47,111,237,.28);font-weight:650}
+      .ddp-tab-count{opacity:.8;margin-left:3px;font-size:10px}
+      .ddp-btn{border-radius:9px;min-height:30px;padding:5px 11px;font-size:12px;font-weight:550;background:var(--dsh-bg-primary,Canvas);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+      .ddp-btn.ghost{min-height:28px;padding:4px 9px;border-color:var(--dsh-border-subtle,rgba(128,128,128,.24));background:var(--dsh-bg-primary,Canvas);color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 72%,transparent))}
+      .ddp-btn.ghost:hover{color:inherit;border-color:var(--dsw-alias-link,#2f6fed);background:var(--dsh-surface-subtle,rgba(128,128,128,.06))}
+      .ddp-btn.primary{background:linear-gradient(135deg,var(--dsw-alias-link,#2f6fed),color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 78%,#7c3aed));border-color:transparent;color:#fff;box-shadow:0 2px 8px rgba(47,111,237,.25)}
+      .ddp-btn.primary:disabled{opacity:.5;box-shadow:none}
+      .ddp-flow-hint{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:12px;border:1px solid rgba(47,111,237,.2);background:linear-gradient(135deg,rgba(47,111,237,.09),rgba(124,58,237,.05));font-size:11px;line-height:1.55;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 74%,transparent))}
+      .ddp-flow-hint strong{color:var(--dsh-text-primary,inherit);font-weight:650}
+      .ddp-flow-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--dsw-alias-link,#2f6fed);color:#fff;font-size:11px;font-weight:700;margin-top:1px}
+      .ddp-card{padding:14px;border-radius:16px;background:var(--dsh-bg-primary,Canvas);border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));box-shadow:0 3px 12px rgba(15,23,42,.05);gap:0}
+      .ddp-card:hover{border-color:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 32%,var(--dsh-border-subtle,rgba(128,128,128,.2)))}
+      .ddp-card-top{align-items:flex-start;gap:10px}
+      .ddp-card-head-main{display:flex;gap:10px;align-items:flex-start;min-width:0;flex:1}
+      .ddp-priority-ring{position:relative;flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-link,#2f6fed)}
+      .ddp-priority-ring svg{display:block;overflow:visible}
+      .ddp-ring-value{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:750;color:var(--dsh-text-primary,inherit);letter-spacing:-.2px}
+      .ddp-title-block{min-width:0;flex:1}
+      .ddp-eyebrow-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:2px}
+      .ddp-eyebrow{font-size:10px;font-weight:600;letter-spacing:.2px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 62%,transparent));text-transform:none}
+      .ddp-card-title{font-size:15.5px;font-weight:720;line-height:1.35;letter-spacing:-.1px}
+      .ddp-explain{font-size:12.5px;margin:9px 0 0;line-height:1.6;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 74%,transparent))}
+      .ddp-justify{margin:9px 0 10px;padding:10px 12px;border-left:3px solid var(--dsw-alias-link,#2f6fed);border-radius:0 11px 11px 0;background:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 6%,transparent);font-size:12.5px;font-style:normal;line-height:1.6;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 78%,transparent))}
+      .ddp-options{gap:6px;margin-top:10px}
+      .ddp-option{padding:9px 10px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-radius:11px;background:color-mix(in srgb,var(--dsw-alias-bg-base,Canvas) 96%,var(--dsw-alias-link,#2f6fed) 4%);transition:border-color .15s ease,background .15s ease,box-shadow .15s ease}
+      .ddp-option:hover{border-color:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 45%,var(--dsh-border-subtle,rgba(128,128,128,.2)))}
+      .ddp-option[data-selected=true]{border-color:var(--dsw-alias-link,#2f6fed);background:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 8%,var(--dsw-alias-bg-base,Canvas));box-shadow:0 0 0 1px var(--dsw-alias-link,#2f6fed),0 2px 8px rgba(47,111,237,.12)}
+      .ddp-option-label{font-size:12.5px}
+      .ddp-option-desc,.ddp-option-tradeoff{font-size:11px;line-height:1.5}
+      .ddp-meta{gap:6px;margin-top:11px;padding-top:10px;border-top:1px dashed var(--dsh-border-subtle,rgba(128,128,128,.2))}
+      .ddp-meta .ddp-btn.ghost{font-size:11px}
+      .ddp-history{font-size:10px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 58%,transparent))}
+      .ddp-evidence{margin-top:9px;border:0;border-left:3px solid #f59e0b;border-radius:0 11px 11px 0;padding:10px 12px;background:color-mix(in srgb,#f59e0b 7%,transparent);color:var(--dsh-text-primary,inherit);font-size:12.5px;line-height:1.65}
+      .ddp-evidence::before{content:'“';font-size:19px;line-height:0;color:#d97706;font-weight:700;margin-right:2px;vertical-align:-3px}
+      .ddp-footer{padding:12px 14px 14px;background:var(--dsh-bg-primary,Canvas);border-top:1px solid var(--dsh-border-subtle,rgba(128,128,128,.18));box-shadow:0 -4px 14px rgba(15,23,42,.04)}
+      .ddp-map-goal{padding:12px 13px;border-radius:15px;background:linear-gradient(135deg,rgba(47,111,237,.12),rgba(124,58,237,.06));border:1px solid rgba(47,111,237,.22);position:relative}
+      .ddp-map-eyebrow{font-size:10px;font-weight:650;letter-spacing:.3px;color:var(--dsw-alias-link,#2f6fed);margin-bottom:3px}
+      .ddp-map-goal-text{font-size:13px;font-weight:600;line-height:1.55}
+      .ddp-map-list{gap:12px;padding-left:22px;border-left:2px dashed color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 35%,var(--dsh-border-subtle,rgba(128,128,128,.28)));margin-left:5px;margin-top:4px}
+      .ddp-map-card{padding:11px 12px;border-radius:14px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));background:var(--dsh-bg-primary,Canvas);box-shadow:0 2px 8px rgba(15,23,42,.045);overflow-wrap:anywhere}
+      .ddp-map-card::before{left:-26px;top:17px;width:10px;height:10px;border-radius:50%;background:var(--dsw-alias-link,#2f6fed);box-shadow:0 0 0 3px var(--dsh-bg-primary,Canvas),0 0 0 5px rgba(47,111,237,.16)}
+      .ddp-map-card-head{gap:7px;align-items:flex-start}
+      .ddp-map-index{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 14%,transparent);color:var(--dsw-alias-link,#2f6fed);font-size:10px;font-weight:750;padding:0}
+      .ddp-map-card-head strong{font-size:14px;font-weight:680;line-height:1.4}
+      .ddp-map-choice{display:inline-block;margin-top:6px;padding:4px 9px;border-radius:999px;background:var(--dsh-surface-subtle,rgba(128,128,128,.08));font-size:11.5px;font-weight:550;line-height:1.45}
+      .ddp-map-why{font-size:11px;margin:6px 0 0;line-height:1.55;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 66%,transparent))}
+      .ddp-map-links{margin-top:8px;padding:8px 9px;border:1px dashed var(--dsh-border-subtle,rgba(128,128,128,.28));border-radius:10px;background:color-mix(in srgb,var(--dsw-alias-bg-base,Canvas) 95%,var(--dsw-alias-link,#2f6fed) 5%);font-size:11px;line-height:1.6}
+      .ddp-map-links.none{border:0;background:transparent;padding:2px 0 0;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 58%,transparent))}
+      .ddp-map-link-row{display:flex;gap:4px;flex-wrap:wrap}
+      .ddp-map-infer{display:inline-block;margin-top:5px;padding:2px 6px;border-radius:6px;background:rgba(245,158,11,.12);font-size:10px}
+      .ddp-map-conflict{padding:10px 11px;border-radius:12px;border:1px solid rgba(229,83,83,.35);border-left:3px solid #d94b4b;background:rgba(229,83,83,.06);font-size:11.5px;line-height:1.55}
+      .ddp-map-conflict strong{display:block;font-size:12px;color:#d94b4b;margin-bottom:3px}
+      .ddp-map-replan{padding:10px 11px;border-radius:12px;border:1px dashed rgba(47,111,237,.35);background:rgba(47,111,237,.05);font-size:11.5px;line-height:1.55}
+      .ddp-map-section-title{font-size:11px;margin:4px 0 0;letter-spacing:.1px}
+      .ddp-map-card-actions{margin-top:7px}
+      .ddp-map-card-actions .ddp-btn{font-size:11px;min-height:28px}
+      .ddp-rule-wizard{gap:12px}
+      .ddp-scope-note{padding:10px 11px;border-radius:12px;background:linear-gradient(135deg,rgba(47,111,237,.08),rgba(47,111,237,.03));border:1px solid rgba(47,111,237,.22)}
+      .ddp-rule-steps{display:flex;flex-direction:column;gap:12px}
+      .ddp-rule-step{padding:12px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-radius:14px;background:var(--dsh-bg-primary,Canvas);box-shadow:0 2px 8px rgba(15,23,42,.04)}
+      .ddp-rule-step h4{margin:0 0 9px;font-size:13px;font-weight:720;line-height:1.4;color:var(--dsh-text-primary,inherit)}
+      .ddp-rule-presets{gap:8px}
+      .ddp-rule-preset{padding:10px 11px;border-radius:12px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.22));background:color-mix(in srgb,var(--dsw-alias-bg-base,Canvas) 96%,var(--dsw-alias-link,#2f6fed) 4%)}
+      .ddp-rule-preset[data-active=true]{background:color-mix(in srgb,var(--dsw-alias-link,#2f6fed) 9%,var(--dsw-alias-bg-base,Canvas));box-shadow:0 0 0 1px var(--dsw-alias-link,#2f6fed),0 2px 8px rgba(47,111,237,.14)}
+      .ddp-rule-preset-head{gap:7px;margin-bottom:4px}
+      .ddp-rule-preset-head strong{font-size:13px;font-weight:680}
+      .ddp-rule-preset .meta{font-size:11.5px;line-height:1.6}
+      .ddp-rule-row{gap:10px;padding:10px 0;border-top:1px dashed var(--dsh-border-subtle,rgba(128,128,128,.18))}
+      .ddp-rule-copy strong{font-size:12.5px;font-weight:650}
+      .ddp-rule-copy .meta{font-size:11px;line-height:1.5;margin-top:2px}
+      .ddp-rule-seg{border-radius:10px;border-color:var(--dsh-border-subtle,rgba(128,128,128,.25));background:var(--dsh-surface-subtle,rgba(128,128,128,.05))}
+      .ddp-rule-seg-btn{min-height:31px;padding:4px 8px;font-size:11px;font-weight:550}
+      .ddp-rule-seg-btn[data-active=true]{background:var(--dsw-alias-link,#2f6fed);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+      .ddp-rule-summary{gap:6px;padding:11px 12px;border-radius:12px;background:linear-gradient(135deg,var(--dsh-surface-subtle,rgba(128,128,128,.06)),rgba(47,111,237,.04));font-size:12px;line-height:1.6}
+      .ddp-summary-row{display:flex;gap:7px;align-items:flex-start;padding:5px 8px;border-radius:8px;background:var(--dsh-bg-primary,Canvas);border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.14))}
+      .ddp-summary-row b{flex:none;font-size:11px;padding:1px 6px;border-radius:999px;font-weight:650}
+      .ddp-summary-row[data-tone=good] b{background:rgba(46,170,114,.14);color:#1f8f62}
+      .ddp-summary-row[data-tone=warn] b{background:rgba(245,158,11,.16);color:#b45309}
+      .ddp-summary-row[data-tone=block] b{background:rgba(229,83,83,.14);color:#d94b4b}
+      .ddp-memory-policy{padding:11px 12px;border-radius:13px;background:linear-gradient(135deg,rgba(47,111,237,.08),rgba(124,58,237,.04));border:1px solid rgba(47,111,237,.2)}
+      .ddp-memory-policy .meta{font-size:11.5px;line-height:1.65;margin-top:4px}
+      .ddp-memory-group h4{margin:10px 0 7px;font-size:12px;font-weight:700;letter-spacing:.1px;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 68%,transparent))}
+      .ddp-memory-group .ddp-panel-item{padding:11px 12px;border-radius:13px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-left:4px solid var(--dsw-alias-link,#2f6fed);background:var(--dsh-bg-primary,Canvas);box-shadow:0 2px 7px rgba(15,23,42,.04)}
+      .ddp-memory-group .ddp-panel-item[data-source="verified_user_choice"]{border-left-color:#2eaa72}
+      .ddp-memory-group .ddp-panel-item strong{font-size:12.5px}
+      .ddp-memory-group .ddp-panel-item .meta{font-size:11px;line-height:1.55}
+      .ddp-timeline{position:relative;display:flex;flex-direction:column;gap:10px;padding-left:24px}
+      .ddp-timeline::before{content:'';position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:linear-gradient(180deg,rgba(47,111,237,.5),rgba(128,128,128,.18));border-radius:2px}
+      .ddp-timeline-item{position:relative;padding:10px 11px;border:1px solid var(--dsh-border-subtle,rgba(128,128,128,.2));border-radius:13px;background:var(--dsh-bg-primary,Canvas);box-shadow:0 2px 7px rgba(15,23,42,.04);font-size:11px;line-height:1.55}
+      .ddp-timeline-item::before{content:'';position:absolute;left:-23px;top:14px;width:9px;height:9px;border-radius:50%;background:#2f6fed;box-shadow:0 0 0 3px var(--dsh-bg-primary,Canvas),0 0 0 4px rgba(47,111,237,.16)}
+      .ddp-timeline-item[data-tone=danger]::before{background:#d94b4b;box-shadow:0 0 0 3px var(--dsh-bg-primary,Canvas),0 0 0 4px rgba(229,83,83,.18)}
+      .ddp-timeline-item[data-tone=warn]::before{background:#f59e0b;box-shadow:0 0 0 3px var(--dsh-bg-primary,Canvas),0 0 0 4px rgba(245,158,11,.18)}
+      .ddp-timeline-item[data-tone=good]::before{background:#2eaa72;box-shadow:0 0 0 3px var(--dsh-bg-primary,Canvas),0 0 0 4px rgba(46,170,114,.18)}
+      .ddp-timeline-time{font-size:10px;font-weight:600;color:var(--dsh-text-secondary,color-mix(in srgb,currentColor 58%,transparent));margin-bottom:3px;letter-spacing:.1px}
+      .ddp-timeline-item strong{font-size:12px;font-weight:680}
+      .ddp-timeline-item .meta{font-size:11px;line-height:1.5;margin-top:3px}
       @media (prefers-reduced-motion:reduce){.ddp-dot{animation:none!important}}
     `
 
@@ -644,6 +746,26 @@ window.__ModuleLoader__.load({
         option.tradeoff ? h('div', { className: 'ddp-option-tradeoff' }, `代价：${option.tradeoff}`) : null))
     }
 
+    function ScoreRing({ value, dimension }) {
+      const numeric = Math.min(100, Math.max(0, Number(value) || 0))
+      const radius = 16
+      const circumference = 2 * Math.PI * radius
+      const dash = circumference * numeric / 100
+      const color = dimension === 'value' ? '#8b5cf6' : dimension === 'preference' ? '#ec4899' : dimension === 'epistemic' ? '#f59e0b' : '#2f6fed'
+      return h('div', {
+        className: 'ddp-priority-ring',
+        title: `重要程度 ${numeric}（越高越值得你确认）`,
+        style: { color },
+      },
+      h('svg', { width: 44, height: 44, viewBox: '0 0 44 44', 'aria-hidden': 'true' },
+        h('circle', { cx: 22, cy: 22, r: radius, fill: 'none', stroke: 'currentColor', strokeOpacity: 0.14, strokeWidth: 4 }),
+        h('circle', {
+          cx: 22, cy: 22, r: radius, fill: 'none', stroke: color, strokeWidth: 4, strokeLinecap: 'round',
+          strokeDasharray: `${dash} ${circumference - dash}`, transform: 'rotate(-90 22 22)',
+        })),
+      h('span', { className: 'ddp-ring-value' }, numeric.toFixed(1)))
+    }
+
     function DecisionCard({ decision, edit, dirty, remembered, onRemember, onSelect, onToggleCustom, onCustomText, onEvidence, onJump, evidenceOpen, onExplore, exploreOpen }) {
       const selectedIds = edit.optionIds || []
       const edited = isChanged(edit, decision)
@@ -663,7 +785,13 @@ window.__ModuleLoader__.load({
         'data-status': decision.status || 'detected',
       },
       h('div', { className: 'ddp-card-top' },
-        h('div', { className: 'ddp-card-title', title: decision.title }, decision.title),
+        h('div', { className: 'ddp-card-head-main' },
+          h(ScoreRing, { value: priority, dimension: decision.dimension }),
+          h('div', { className: 'ddp-title-block' },
+            h('div', { className: 'ddp-eyebrow-row' },
+              h('span', { className: 'ddp-eyebrow', title: `关注点（dimension）：${decision.dimension || 'practical'}` }, `关注点 · ${dimensionLabel}`),
+              decision.preferenceBoost > 0 ? h('span', { className: 'ddp-eyebrow', title: '根据你过去的修改偏好加权' }, `偏好加成 +${decision.preferenceBoost}`) : null),
+            h('div', { className: 'ddp-card-title', title: decision.title }, decision.title))),
         h('div', { className: 'ddp-actions' },
           statusLabel ? h(Badge, { tone: decision.status, title: `状态（status）：${decision.status}` }, statusLabel) : null,
           policyLabel ? h(Badge, {
@@ -705,22 +833,22 @@ window.__ModuleLoader__.load({
           className: 'ddp-btn ghost',
           onClick: () => onEvidence(decision),
           title: evidenceOpen ? '收起原文依据' : `查看原文依据（关注点：${dimensionLabel}）`,
-        }, evidenceOpen ? '收起原文依据' : '查看原文依据'),
+        }, evidenceOpen ? '▾ 收起原文依据' : '❝ 查看原文依据'),
         h('button', {
           type: 'button',
           className: 'ddp-btn ghost',
           onClick: () => onJump?.(decision),
           title: '滚动到这句原话所在的消息',
-        }, '跳到原话'),
-        decision.explorationQuestion ? h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => onExplore(decision) }, '看看其他选择') : null,
+        }, '↗ 跳到原话'),
+        decision.explorationQuestion ? h('button', { type: 'button', className: 'ddp-btn ghost', onClick: () => onExplore(decision) }, '＋ 看看其他选择') : null,
         h('button', {
           type: 'button',
           className: 'ddp-btn ghost',
           onClick: () => onRemember?.(decision),
           title: '只记录你当前看到的选择，不会自动发出修改',
-        }, remembered ? '已记住 ✓' : '记住这个选择'),
+        }, remembered ? '✓ 已记住' : '☆ 记住这个选择'),
         h('span', { className: 'ddp-history', title: `决策维度（dimension）：${decision.dimension || 'practical'}` }, `关注点：${dimensionLabel}`),
-        h('span', { className: 'ddp-history', title: '优先级分数越高，越值得你确认。' }, priorityLabel),
+        h('span', { className: 'ddp-history', title: priorityLabel }, `重要程度 ${priority}`),
       ),
       evidenceOpen ? h('div', { className: 'ddp-evidence' },
         `“${decision.evidence?.quote || ''}”`,
@@ -1802,9 +1930,16 @@ window.__ModuleLoader__.load({
       }
       const renderAuditTab = () => {
         const visibleAudit = audit.filter(matchesAudit)
+        const toneFor = event => {
+          const value = String(event || '')
+          if (value === 'gate.blocked' || value === 'drift.detected') return 'danger'
+          if (value === 'gate.approval_requested' || value === 'analysis.blocked' || value === 'decision.not_followed') return 'warn'
+          if (value === 'decision.verified' || value === 'memory.remembered') return 'good'
+          return 'info'
+        }
         return h('div', { className: 'ddp-panel' },
-          h('h3', null, '操作记录（审计）'),
-          h('div', { className: 'ddp-panel-empty' }, `这里记录系统发现、拦截和修改的历史。当前会话共 ${payload?.state?.auditSummary?.total || audit.length} 条记录，当前筛选显示 ${visibleAudit.length} 条。`),
+          h('h3', null, '最近记录'),
+          h('div', { className: 'ddp-panel-empty' }, `按时间列出系统做过的事，共 ${visibleAudit.length} 条。点“技术详情”才能看到程序用的原始字段名。`),
           h('div', { className: 'ddp-tabs', role: 'group', 'aria-label': '记录筛选' },
             AUDIT_FILTERS.map(([id, label]) => h('button', {
               key: id,
@@ -1815,27 +1950,28 @@ window.__ModuleLoader__.load({
               onClick: () => setAuditFilter(id),
             }, label))),
           h('div', { className: 'ddp-panel-actions' },
-            h('button', { type: 'button', className: 'ddp-btn', disabled: audit.length === 0, onClick: () => exportAudit('json') }, '导出原始数据（JSON）'),
-            h('button', { type: 'button', className: 'ddp-btn', disabled: audit.length === 0, onClick: () => exportAudit('markdown') }, '导出可读摘要（Markdown）')),
-          driftFindings.length > 0 ? h('div', { className: 'ddp-panel-item' },
-            h('strong', null, `发现偏离 · ${driftFindings.length}`),
+            h('button', { type: 'button', className: 'ddp-btn ghost', disabled: audit.length === 0, onClick: () => exportAudit('json') }, '导出 JSON'),
+            h('button', { type: 'button', className: 'ddp-btn ghost', disabled: audit.length === 0, onClick: () => exportAudit('markdown') }, '导出 Markdown')),
+          driftFindings.length > 0 ? h('div', { className: 'ddp-map-conflict' },
+            h('strong', null, `需要注意：发现 ${driftFindings.length} 处偏离`),
             ...driftFindings.slice().reverse().map(item => h('div', { key: item.key || item.id, className: 'meta' }, `${SEVERITY_LABEL[item.severity] || item.severity || '中等'} · ${item.title}${item.detail ? ` — ${item.detail}` : ''}`))) : null,
-          visibleAudit.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '当前筛选下没有记录。') : visibleAudit.slice().reverse().map((entry, index) => h('div', { key: `${entry.timestamp || 0}-${index}`, className: 'ddp-panel-item' },
-            h('strong', { title: entry.event ? `原始事件名：${entry.event}` : undefined }, auditEventLabel(entry.event)),
-            h('div', { className: 'meta' }, [
-              entry.title,
-              entry.toolName ? `工具 ${entry.toolName}` : '',
-              entry.status ? `状态 ${auditStatusLabel(entry.status)}` : '',
-              entry.policyId ? `规则 ${entry.policyId}` : '',
-              entry.timestamp ? new Date(entry.timestamp).toLocaleTimeString() : '',
-            ].filter(Boolean).join(' · ')),
-            entry.event || entry.status || entry.reason ? h('details', { className: 'ddp-details' },
-              h('summary', null, '技术详情'),
+          visibleAudit.length === 0 ? h('div', { className: 'ddp-panel-empty' }, '当前筛选下没有记录。') : h('div', { className: 'ddp-timeline' },
+            visibleAudit.slice().reverse().map((entry, index) => h('div', { key: `${entry.timestamp || 0}-${index}`, className: 'ddp-timeline-item', 'data-tone': toneFor(entry.event) },
+              h('div', { className: 'ddp-timeline-time' }, entry.timestamp ? new Date(entry.timestamp).toLocaleString() : '时间未知'),
+              h('strong', { title: entry.event ? `原始事件名：${entry.event}` : undefined }, auditEventLabel(entry.event)),
               h('div', { className: 'meta' }, [
-                entry.event ? `事件：${entry.event}` : '',
-                entry.status ? `状态：${entry.status}` : '',
-                entry.reason ? `原因：${entry.reason}` : '',
-              ].filter(Boolean).join(' · '))) : null)))
+                entry.title,
+                entry.toolName ? `工具 ${entry.toolName}` : '',
+                entry.status ? `状态 ${auditStatusLabel(entry.status)}` : '',
+                entry.policyId ? `规则 ${entry.policyId}` : '',
+              ].filter(Boolean).join(' · ')),
+              entry.event || entry.status || entry.reason ? h('details', { className: 'ddp-details' },
+                h('summary', null, '技术详情'),
+                h('div', { className: 'meta' }, [
+                  entry.event ? `事件：${entry.event}` : '',
+                  entry.status ? `状态：${entry.status}` : '',
+                  entry.reason ? `原因：${entry.reason}` : '',
+                ].filter(Boolean).join(' · '))) : null))))
       }
 
       const selectRulePreset = preset => {
@@ -1971,9 +2107,9 @@ window.__ModuleLoader__.load({
             h('section', { className: 'ddp-rule-step' },
               h('h4', null, '第 3 步：核对并保存'),
               h('div', { className: 'ddp-rule-summary' },
-                h('div', null, h('b', null, '可以直接做：'), summary.auto.join('、') || '（没有）'),
-                h('div', null, h('b', null, '会先问你：'), summary.ask.join('、') || '（没有）'),
-                h('div', null, h('b', null, '禁止：'), summary.block.join('、') || '（没有）')),
+                h('div', { className: 'ddp-summary-row', 'data-tone': 'good' }, h('b', null, '可以直接做'), h('span', null, summary.auto.join('、') || '（没有）')),
+                h('div', { className: 'ddp-summary-row', 'data-tone': 'warn' }, h('b', null, '会先问你'), h('span', null, summary.ask.join('、') || '（没有）')),
+                h('div', { className: 'ddp-summary-row', 'data-tone': 'block' }, h('b', null, '禁止'), h('span', null, summary.block.join('、') || '（没有）'))),
               policyAdvancedDirty ? h('div', { className: 'ddp-panel-error', role: 'alert' }, '高级原文已被手动修改，上面的摘要与原文可能不一致；保存会以原文为准。要用向导请点“恢复推荐设置”。') : null,
               h('div', { className: 'ddp-panel-empty' }, '规则只决定 AI 能不能直接做；不会替它写代码，也不会自动修改项目。保存后，后续新的操作按这套规则检查。'),
               policyErrorNode,
@@ -2022,7 +2158,7 @@ window.__ModuleLoader__.load({
           h('h4', null, title),
           entries.length === 0
             ? h('div', { className: 'ddp-panel-empty' }, emptyText)
-            : entries.map(entry => h('div', { key: entry.id || `${entry.title}-${entry.updatedAt}`, className: 'ddp-panel-item' },
+            : entries.map(entry => h('div', { key: entry.id || `${entry.title}-${entry.updatedAt}`, className: 'ddp-panel-item', 'data-source': entry.source || 'manual' },
               h('strong', null, entry.title),
               h('div', { className: 'meta' }, `记住的做法：${(entry.selected || []).join('、')}`),
               h('div', { className: 'meta' }, [
@@ -2109,6 +2245,11 @@ window.__ModuleLoader__.load({
           'aria-labelledby': 'ddp-tab-decisions',
           tabIndex: 0,
         },
+        h('div', { className: 'ddp-flow-hint' },
+          h('span', { className: 'ddp-flow-icon', 'aria-hidden': 'true' }, 'ⓘ'),
+          h('div', null,
+            h('strong', null, '修改什么时候生效？'),
+            ' 你在下面改完并点“发送修改给 AI”后，插件会把修改作为下一条消息发给 AI，在下一轮回答中生效。上一轮已经完成的动作不会被倒回；只想留档请点“记住这个选择”，它不会发送修改。')),
         preview && (previewDecisions.length > 0 || preview.status === 'analyzing') ? h('section', { className: 'ddp-preview' },
           h('div', { className: 'ddp-preview-title' }, preview.status === 'analyzing' ? '正在推测执行前可能需要你确认的选择…' : `执行前推测 · ${previewDecisions.length} 项（不是已发生的事）`),
           h('div', { className: 'ddp-preview-sub' }, '执行前的推测，不是已经发生的事实；点选项可写入下方补充要求'),

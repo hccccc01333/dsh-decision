@@ -214,7 +214,7 @@ The repository ships a static DSH plugin market index at [`market/index.json`](m
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-The npm package currently lists `1.3.0`; release `2.3.0` is built and awaiting npm publish. To publish a new version, bump `package.json`, rebuild the release, update the version and source in `market/index.json`, push, and update the GitHub Release asset.
+The npm package currently lists `2.3.0`, published on npmjs. To publish a new version, bump `package.json`, rebuild the release, update the version and source in `market/index.json`, push, and update the GitHub Release asset.
 
 ## Development
 
@@ -250,7 +250,7 @@ Project layout:
 - **145/145 tests pass**: unit, Host fake integration, 60 fixed regression scenarios, study analysis pipeline, card-quality report, reminder settings, governance policy, audit, hard budget, benchmark, and evidence navigation.
 - **Real-model baseline**: `deepseek-v4-flash` via opendesign-go extracted 5 candidates, accepted 4 with valid evidence, and rejected 1 evidence mismatch; the modification verification returned `fulfilled: true`.
 - **Release smoke**: install tarball into a fresh web profile, boot Web, check token login, page boot payload, client bundle, `/api/decision/health` 200, remove plugin, and clean the profile.
-- **Market install**: npm package `@rainfun/dsh-decision 1.3.0` is published on npmjs; the 2.3.0 release is built and awaiting npm publish.
+- **Market install**: npm package `@rainfun/dsh-decision 2.3.0` is published on npmjs; the DSH market index lists the npm source.
 
 The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-eval.mjs). It reads `OPENDESIGN_GO_API_KEY` from the environment and never stores credentials.
 

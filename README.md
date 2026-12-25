@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.1"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white&amp;color=2f6fed"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.2"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white&amp;color=2f6fed"></a>
   <a href="https://www.npmjs.com/package/@rainfun/dsh-decision"><img alt="npm" src="https://img.shields.io/npm/v/@rainfun/dsh-decision?style=flat-square&amp;logo=npm&amp;logoColor=white&amp;color=cb3837"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-189%20passed-2eaa72?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-191%20passed-2eaa72?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2%2B-2f6fed?style=flat-square">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=white&amp;color=2eaa72"></a>
 </p>
@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <a href="README.zh.md">简体中文</a> · <a href="https://hccccc01333.github.io/dsh-decision/">Website</a> · <a href="https://www.npmjs.com/package/@rainfun/dsh-decision">npm</a> · <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.1">Release v2.12.1</a>
+  <a href="README.zh.md">简体中文</a> · <a href="https://hccccc01333.github.io/dsh-decision/">Website</a> · <a href="https://www.npmjs.com/package/@rainfun/dsh-decision">npm</a> · <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.2">Release v2.12.2</a>
 </p>
 
 <p align="center">
@@ -131,11 +131,11 @@ Search for `Decision`, confirm the source is `hccccc01333/dsh-decision`, and ins
 
 ### 2. Install the release tarball
 
-Download [`dsh-decision-2.12.1.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.12.1/dsh-decision-2.12.1.tgz), then install it into a profile:
+Download [`dsh-decision-2.12.2.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.12.2/dsh-decision-2.12.2.tgz), then install it into a profile:
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.12.1.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.12.2.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -261,7 +261,7 @@ The repository ships a static DSH plugin market index at [`market/index.json`](m
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-The npm package `@rainfun/dsh-decision` is published at **`2.12.1`** on npmjs, and the market index uses the npm source pinned to `2.12.1`. To publish a new version, bump `package.json`, rebuild the release, publish to npm with 2FA, update the version and publish timestamp in `market/index.json`, push, and update the GitHub Release asset.
+The npm package `@rainfun/dsh-decision` is published at **`2.12.2`** on npmjs, and the market index uses the npm source pinned to `2.12.2`. To publish a new version, bump `package.json`, rebuild the release, publish to npm with 2FA, update the version and publish timestamp in `market/index.json`, push, and update the GitHub Release asset.
 
 ## Development
 
@@ -294,10 +294,10 @@ Project layout:
 
 ## Verification
 
-- **189/189 tests pass**: unit, Host fake integration, 60 fixed regression scenarios, study analysis pipeline, card-quality report, reminder settings, governance policy, audit, hard budget, benchmark, and evidence navigation.
+- **191/191 tests pass**: unit, Host fake integration, 60 fixed regression scenarios, study analysis pipeline, card-quality report, reminder settings, governance policy, audit, hard budget, benchmark, and evidence navigation.
 - **Real-model baseline**: `deepseek-v4-flash` via opendesign-go extracted 5 candidates, accepted 4 with valid evidence, and rejected 1 evidence mismatch; the modification verification returned `fulfilled: true`.
 - **Release smoke**: install tarball into a fresh web profile, boot Web, check token login, page boot payload, client bundle, `/api/decision/health` 200, remove plugin, and clean the profile.
-- **Market install**: npm package `@rainfun/dsh-decision 2.12.1` is published on npmjs; the DSH market index lists the npm source.
+- **Market install**: npm package `@rainfun/dsh-decision 2.12.2` is published on npmjs; the DSH market index lists the npm source.
 
 The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-eval.mjs). It reads `OPENDESIGN_GO_API_KEY` from the environment and never stores credentials.
 
@@ -326,6 +326,7 @@ The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-e
 - [Host compatibility matrix](docs/HOST-COMPATIBILITY.md)
 - [Local product metrics](docs/METRICS.md)
 - [DSH Desktop E2E checklist](docs/E2E-CHECKLIST.md)
+- [Real-model E2E result](docs/E2E-RESULT-2.12.2.md)
 - [Decision policy](docs/DECISION-POLICY.md)
 - [Benchmark](docs/BENCHMARK.md)
 - [User study](docs/USER-STUDY.md)

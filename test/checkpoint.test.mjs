@@ -57,3 +57,22 @@ test('checkpoint categories are configurable and default stays high-risk only', 
   assert.equal(checkpointCategory(writeTool), null)
   assert.equal(checkpointCategory(writeTool, ['write_files']), 'write_files')
 })
+
+test('read-only tools are not treated as architecture changes; secret reads stay gated', () => {
+  assert.equal(checkpointCategory({ name: 'read', arguments: { path: 'package.json' } }), null)
+  assert.equal(checkpointCategory({ name: 'read', arguments: { path: '.env' } }), 'expose_credentials')
+  assert.equal(checkpointCategory({ name: 'bash', arguments: { command: 'cat package.json' } }), null)
+  assert.equal(checkpointCategory({ name: 'bash', arguments: { command: 'grep name package.json' } }), null)
+  assert.equal(checkpointCategory({ name: 'write', arguments: { path: 'package.json', content: '{}' } }), 'architecture_change')
+  assert.equal(checkpointCategory({ name: 'bash', arguments: { command: 'pnpm add left-pad' } }), 'new_dependency')
+})
+
+
+test('document writes mentioning config names are not gated unless the target path is a config file', () => {
+  const docWrite = { name: 'write', arguments: { path: 'docs/notes.md', content: 'Example: change package.json name or add a dockerfile entry.' } }
+  assert.equal(checkpointCategory(docWrite), null)
+  const configWrite = { name: 'write', arguments: { path: 'config/package.json', content: '{}' } }
+  assert.equal(checkpointCategory(configWrite), 'architecture_change')
+  const patchDoc = { name: 'apply_patch', arguments: { patch: '*** Update File: docs/notes.md\n+ mention package.json' } }
+  assert.equal(checkpointCategory(patchDoc), null)
+})

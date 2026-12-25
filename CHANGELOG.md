@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.12.2 — 2026-12-25
+
+### Fixed — real DSH E2E findings
+
+- Preflight on a fresh session falls back to host `agentDefaultModel.currentSelection()` when the session has no requestHeader yet.
+- Realtime checkpoint read-only false positive fixed: read/read-only shell tools no longer trigger `architecture_change`; reading the dot-env secrets file still triggers `expose_credentials`.
+- Architecture change now checks the mutation target path/command rather than arbitrary file content, so documentation mentioning config filenames is not gated.
+- Turn-scoped sticky checkpoint rejection: after reject/alternative/cancel, retries of the same category in the same turn are denied immediately without another prompt or timeout.
+- Default checkpoint timeout action changed from `ask` to `deny`.
+- Real-model isolated DSH E2E completed: preflight → draft write-back → real answer → observed cards → revision → next-turn verification; checkpoint reject/replan verified. Evidence: `docs/E2E-RESULT-2.12.2.md`, screenshots `docs/e2e-evidence/`.
+- Tests 191/191.
+
 ## 2.12.1 — 2026-12-25
 
 ### Fixed / changed

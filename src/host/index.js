@@ -247,6 +247,7 @@ export function apply(ctx, rawConfig = {}) {
         previewAbort: null,
         previewToken: 0,
         checkpoints: new Map(),
+        checkpointRejections: new Map(),
         analysisPromise: null,
         toolCalls: new Map(),
         toolResults: [],
@@ -280,9 +281,10 @@ export function apply(ctx, rawConfig = {}) {
   const resolveRoute = (sessionId, override) => {
     const settings = store.settings
     const header = ctx.sessions.get(sessionId)?.requestHeader?.()
+    const defaultModel = ctx.get?.('agentDefaultModel')?.currentSelection?.()
     return {
-      provider: override?.provider || settings.provider || header?.config?.provider || '',
-      model: override?.model || settings.model || header?.config?.model || '',
+      provider: override?.provider || settings.provider || header?.config?.provider || defaultModel?.provider || '',
+      model: override?.model || settings.model || header?.config?.model || defaultModel?.model || '',
     }
   }
 
@@ -979,6 +981,7 @@ export function apply(ctx, rawConfig = {}) {
       runtime.callsThisTurn = 0
       runtime.toolCalls = new Map()
       runtime.toolResults = []
+      runtime.checkpointRejections = new Map()
       runtime.requested = false
       runtime.manual = false
       runtime.queuedSnapshot = null
@@ -1251,6 +1254,13 @@ export function apply(ctx, rawConfig = {}) {
       && category
       && policyInfo.policy.autonomous.includes(category))
     if (category && !explicitlyAllowed && store.settings.realtimeCheckpoint !== false) {
+      const priorRejection = runtime.checkpointRejections?.get(category)
+      if (priorRejection) {
+        return {
+          kind: 'deny',
+          reason: `用户本轮已经拒绝「${category}」并选择了「${priorRejection.label || priorRejection.id}」。不要再次调用同类高风险工具，也不要重试；请按用户的选择说明将如何重新规划，或先向用户确认。`,
+        }
+      }
       if (runtime.analysisPromise) {
         await Promise.race([
           runtime.analysisPromise.catch(() => {}),
@@ -1259,6 +1269,9 @@ export function apply(ctx, rawConfig = {}) {
       }
       const result = await requestCheckpoint(session, runtime, exec, category)
       if (result.id !== '__timeout__') {
+        if (result.id === 'reject' || result.id === 'cancel' || String(result.id).startsWith('alternative:')) {
+          runtime.checkpointRejections?.set(category, { id: result.id, label: result.label || result.id })
+        }
         const decision = checkpointChoiceToDecision(result.id, result.label, exec)
         if (decision) return decision
       }

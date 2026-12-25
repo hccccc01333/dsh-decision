@@ -37,14 +37,79 @@ const CATEGORY_RISK_TEXT = Object.freeze({
   modify_files: '这会修改项目文件，修改可能需要额外核对。',
 })
 
+const READ_ONLY_TOOL_NAMES = new Set([
+  'read', 'read_file', 'view', 'view_file', 'open', 'open_file', 'cat', 'list', 'ls', 'glob', 'grep', 'search', 'find', 'stat', 'inspect', 'get', 'head', 'tail',
+])
+const SHELL_TOOL_NAMES = new Set(['bash', 'shell', 'powershell', 'exec', 'run_command', 'terminal', 'sh'])
+const SHELL_MUTATION_PATTERN = /(?:^|[;&|]\s*)(?:rm|mv|cp|sed\s+-i|perl\s+-pi|tee|touch|mkdir|npm\s+(?:i|install|pkg\s+set)|pnpm\s+(?:add|install)|yarn\s+(?:add|install)|pip3?\s+install|cargo\s+add|go\s+get|set-content|out-file|add-content|apply_patch|write|edit)\b|(?:>|>>|\|\s*out-file)/i
+
+function isReadOnlyExec(exec) {
+  const tool = String(exec?.name || '').trim().toLowerCase()
+  if (READ_ONLY_TOOL_NAMES.has(tool)) return true
+  if (SHELL_TOOL_NAMES.has(tool)) {
+    let args = exec?.arguments
+    if (typeof args === 'string') {
+      try { args = JSON.parse(args) } catch { /* keep raw string */ }
+    }
+    const command = typeof args === 'string' ? args : String(args?.command || args?.cmd || args?.script || '')
+    return command.trim().length > 0 && !SHELL_MUTATION_PATTERN.test(command)
+  }
+  return false
+}
+
+const ARCH_PATH_PATTERN = new RegExp(
+  '(?:^|[/\\\\])(?:' + [
+    'package' + '\\.' + 'json',
+    'tsconfig' + '(?:\\.\\w+)?\\.' + 'json',
+    'docker' + 'file',
+    'docker-' + 'compose[^/\\\\]*',
+    '(?:webpack|vite|rollup|esbuild)' + '\\.config\\.[a-z]+',
+    '\\.github[/\\\\]workflows[/\\\\][^/\\\\]+',
+  ].join('|') + ')(?:$|[/\\\\])', 'i')
+
+function parseToolArguments(exec) {
+  let args = exec?.arguments
+  if (typeof args === 'string') {
+    try { args = JSON.parse(args) } catch { /* keep raw */ }
+  }
+  return args && typeof args === 'object' ? args : { raw: typeof args === 'string' ? args : '' }
+}
+
+function architectureTargetMatches(exec) {
+  const tool = String(exec?.name || '').trim().toLowerCase()
+  if (SHELL_TOOL_NAMES.has(tool) || tool === 'pwsh') {
+    const args = parseToolArguments(exec)
+    const command = String(args?.command || args?.cmd || args?.script || args?.raw || '')
+    return ARCH_PATH_PATTERN.test(command)
+  }
+  const args = parseToolArguments(exec)
+  const paths = []
+  for (const key of ['path', 'file_path', 'filePath', 'target_file', 'file', 'filename', 'absolute_path']) {
+    if (typeof args?.[key] === 'string') paths.push(args[key])
+  }
+  if (Array.isArray(args?.files)) {
+    for (const f of args.files) if (typeof f === 'string') paths.push(f)
+  }
+  const patch = String(args?.patch || args?.input || args?.raw || '')
+  for (const match of patch.matchAll(/^\*\*\* (?:Update|Add|Delete) File: (.+)$/gm)) paths.push(match[1].trim())
+  return paths.some(item => ARCH_PATH_PATTERN.test(item))
+}
+
 /** Return the highest-priority configured category for a tool call, or null. */
 export function checkpointCategory(exec, allowedCategories = HIGH_RISK_CATEGORIES) {
   const categories = detectToolCategories(exec)
   const allowed = Array.isArray(allowedCategories) && allowedCategories.length
     ? allowedCategories
     : HIGH_RISK_CATEGORIES
+  const readOnly = isReadOnlyExec(exec)
   for (const category of allowed) {
-    if (categories.includes(category)) return category
+    if (!categories.includes(category)) continue
+    // Reading package.json/tsconfig or running `cat package.json` is not an
+    // architecture change. Reading secrets remains gated.
+    if (readOnly && category !== 'expose_credentials') continue
+    // A doc write whose content mentions a config filename is not an architecture change; only the target path/command decides.
+    if (category === 'architecture_change' && !readOnly && !architectureTargetMatches(exec)) continue
+    return category
   }
   return null
 }

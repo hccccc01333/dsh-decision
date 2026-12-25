@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.1"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white&amp;color=2f6fed"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.2"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white&amp;color=2f6fed"></a>
   <a href="https://www.npmjs.com/package/@rainfun/dsh-decision"><img alt="npm" src="https://img.shields.io/npm/v/@rainfun/dsh-decision?style=flat-square&amp;logo=npm&amp;logoColor=white&amp;color=cb3837"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-189%20passed-2eaa72?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-191%20passed-2eaa72?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2%2B-2f6fed?style=flat-square">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=white&amp;color=2eaa72"></a>
 </p>
@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  English · 简体中文 · <a href="https://hccccc01333.github.io/dsh-decision/">项目主页</a> · <a href="https://www.npmjs.com/package/@rainfun/dsh-decision">npm</a> · <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.1">v2.12.1 Release</a>
+  English · 简体中文 · <a href="https://hccccc01333.github.io/dsh-decision/">项目主页</a> · <a href="https://www.npmjs.com/package/@rainfun/dsh-decision">npm</a> · <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.2">v2.12.2 Release</a>
 </p>
 
 <p align="center">
@@ -131,11 +131,11 @@ https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.jso
 
 ### 2. 安装 release tarball
 
-下载 [`dsh-decision-2.12.1.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.12.1/dsh-decision-2.12.1.tgz)，然后安装到 profile：
+下载 [`dsh-decision-2.12.2.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.12.2/dsh-decision-2.12.2.tgz)，然后安装到 profile：
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.12.1.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.12.2.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -290,7 +290,7 @@ detected → modified → applying → applied → verified | not_followed
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-当前 npm 包 `@rainfun/dsh-decision` 已发布 **`2.12.1`**，市场索引使用 npm 来源并固定到 `2.12.1`。发布新版本时：升级 `package.json`、重建 release、带 2FA 发布到 npm、更新 `market/index.json` 中的版本和发布时间、推送仓库并更新 GitHub Release 资产。
+当前 npm 包 `@rainfun/dsh-decision` 已发布 **`2.12.2`**，市场索引使用 npm 来源并固定到 `2.12.2`。发布新版本时：升级 `package.json`、重建 release、带 2FA 发布到 npm、更新 `market/index.json` 中的版本和发布时间、推送仓库并更新 GitHub Release 资产。
 
 ## 开发
 
@@ -323,10 +323,10 @@ node tools/study/analyze-study.mjs
 
 ## 验证结果
 
-- **189/189 测试通过**：单元、Host fake 集成、60 个固定回归场景、研究分析管线、卡片质量报告、提醒设置、治理策略、审计、硬性预算、基准与证据导航。
+- **191/191 测试通过**：单元、Host fake 集成、60 个固定回归场景、研究分析管线、卡片质量报告、提醒设置、治理策略、审计、硬性预算、基准与证据导航。
 - **真实模型基线**：opendesign-go 的 `deepseek-v4-flash` 提取 5 个候选，4 个通过证据校验、1 个因证据不匹配被拒绝；第二轮修改核验返回 `fulfilled: true`。
 - **发布冒烟**：在全新 web profile 安装 tarball、启动 Web、检查 token 登录、页面 boot payload、client bundle、`/api/decision/health` 200、移除插件并清理 profile。
-- **市场安装**：npm 包 `@rainfun/dsh-decision 2.12.1` 已发布到 npmjs，DSH 市场索引使用 npm 来源。
+- **市场安装**：npm 包 `@rainfun/dsh-decision 2.12.2` 已发布到 npmjs，DSH 市场索引使用 npm 来源。
 
 真实模型评估脚本见 [`tools/real-model-eval.mjs`](tools/real-model-eval.mjs)，密钥只从 `OPENDESIGN_GO_API_KEY` 环境变量读取，不落盘。
 
@@ -355,6 +355,7 @@ node tools/study/analyze-study.mjs
 - [DSH 宿主兼容矩阵](docs/HOST-COMPATIBILITY.md)
 - [本地产品指标](docs/METRICS.md)
 - [DSH Desktop 真实 E2E 检查清单](docs/E2E-CHECKLIST.md)
+- [真实模型 E2E 结果](docs/E2E-RESULT-2.12.2.md)
 - [决策契约](docs/DECISION-POLICY.md)
 - [决策基准](docs/BENCHMARK.md)
 - [用户研究](docs/USER-STUDY.md)

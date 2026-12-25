@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   realtimeCheckpoint: true,
   checkpointCategories: ['new_dependency', 'delete_existing_files', 'expose_credentials', 'architecture_change'],
   checkpointWaitMs: 30000,
-  checkpointTimeoutAction: 'ask',
+  checkpointTimeoutAction: 'deny',
   workMode: 'auto',
   exploreMaxVisible: 8,
   executeMaxVisible: 1,
@@ -102,7 +102,7 @@ export function normalizeSettings(input, fallback = DEFAULT_SETTINGS) {
     checkpointWaitMs: pickInteger(raw.checkpointWaitMs, fallback.checkpointWaitMs ?? 30000, 1000, 120000),
     checkpointTimeoutAction: ['ask', 'allow', 'deny'].includes(raw.checkpointTimeoutAction)
       ? raw.checkpointTimeoutAction
-      : (['ask', 'allow', 'deny'].includes(fallback.checkpointTimeoutAction) ? fallback.checkpointTimeoutAction : 'ask'),
+      : (['ask', 'allow', 'deny'].includes(fallback.checkpointTimeoutAction) ? fallback.checkpointTimeoutAction : 'deny'),
     workMode: ['auto', 'explore', 'execute'].includes(raw.workMode)
       ? raw.workMode
       : (['auto', 'explore', 'execute'].includes(fallback.workMode) ? fallback.workMode : 'auto'),

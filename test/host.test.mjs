@@ -814,6 +814,22 @@ test('high-risk tool call waits for a realtime checkpoint and denies with replan
     const after = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
     assert.equal(after.state.checkpoint, null)
     assert.ok(after.state.audit.some(entry => entry.event === 'checkpoint.resolved'))
+
+    // The model may retry with another tool after a rejection. Within the same
+    // turn the same category is denied immediately (no second prompt/timeout).
+    const createdBefore = after.state.audit.filter(entry => entry.event === 'checkpoint.created').length
+    const retryExec = {
+      name: 'bash',
+      arguments: { command: 'pnpm add axios' },
+      agent: { session: harness.session },
+      signal: new AbortController().signal,
+    }
+    const retry = await listeners[0](retryExec, async () => ({ kind: 'allow' }))
+    assert.equal(retry.kind, 'deny')
+    assert.match(retry.reason, /已经拒绝/)
+    const afterRetry = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.equal(afterRetry.state.checkpoint, null)
+    assert.equal(afterRetry.state.audit.filter(entry => entry.event === 'checkpoint.created').length, createdBefore)
   } finally {
     for (const dispose of harness.cleanups) dispose()
     fs.rmSync(dir, { recursive: true, force: true })

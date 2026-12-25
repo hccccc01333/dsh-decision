@@ -6,7 +6,7 @@
 |---|---|---|---|
 | P0 | 实时确认时间过短 | fixed (unreleased) | 默认 `checkpointWaitMs` 由 1500ms 提升到 **30000ms**，允许设置范围 1000–120000ms；README、REALTIME 文档与 workflow SVG 同步。已经保存旧值的用户可在设置里调整。 |
 | P0 | UI 轮询竞态 | mitigated (unreleased) | `CheckpointOverlay` 轮询由 800ms 调整为 500ms；确认默认等待提升至 30 秒，卡片显示后不会在 1.5 秒内超时。设置页仍可调低到 1000ms，低值属于用户显式选择。 |
-| P0 | 桌面端 E2E 缺失 | open — operator-run checklist ready | 尚未完成真实模型桌面端“提出方案→修改卡片→发送→工具拦截/拒绝→重新规划→下一轮核验”的完整实机记录。现有证据仅到 Host fake 集成、单测、release smoke 与用户手动验证 send-before preflight / 卡片 UI。具体阻塞：DSH Desktop 是绑定操作者实时 profile/真实模型凭据的 Electron GUI，构建环境无隔离的真实模型会话，Node Host fake 无法点击 `CheckpointOverlay`/composer modal/approval；自动 UI 控制无法可靠驱动 Electron 审批。已提供可执行清单 `docs/E2E-CHECKLIST.md`，需操作者在一次性工作区执行并附截图/日志后才能标 fixed。 |
+| P0 | 桌面端 E2E 缺失 | fixed (real DSH web profile E2E 2026-12-25) | 已在隔离 DSH_HOME/profile/workspace 中用真实模型 `opendesign-go / deepseek-v4.1-flash-eco-1214` 与真实 DSH web 客户端完成 Preflight→写回草稿→发送→回答后 3 条决策→改选发送→下一轮核验，以及 Realtime Checkpoint 拒绝/重规划；证据 `docs/E2E-RESULT-2.12.2.md` + `docs/e2e-evidence/*.png`。期间发现并修复 4 个真实 bug：首轮 preflight 无模型路由回退、read-only 被误判架构变更、写文档内容提及配置名误拦、拒绝后重试导致第二次超时放行（新增 turn-scoped sticky rejection，超时默认 deny）。未单独驱动 Electron 原生窗口 chrome；插件 UI/Host/真实模型路径已覆盖；允许路径与 fs diff 核验由 Host 测试覆盖。 |
 | P1 | 决策与工具关联不够准确 | mitigated | `findRelatedDecision` 现在要求工具参数关键词命中决策文本或选项，纯类别相同不再强行关联；记录 `correlation:{decisionId,confidence:'inferred',strength,score,reason}`。支持 scoped npm 包关键词拆分。宿主没有决策↔tool call 原生关联 ID，仍标 inferred，无法保证 100% 准确。 |
 | P1 | 发送前预测存在偏差 | accepted limitation | Preflight 是发送前主动点击的推断，不是事实，也不保证 Agent 最终采用；UI/README 均标注 predicted。 |
 | P1 | 实时干预覆盖有限 | mitigated | 新增 `checkpointCategories` 配置（默认仍是四类高风险工具）；可按需加入 `write_files` / `edit_files` / `modify_files`，让文件写入也在执行前确认。仍不把普通设计决策全部门控化；语义型设计选择继续由 Review/工作模式处理。 |

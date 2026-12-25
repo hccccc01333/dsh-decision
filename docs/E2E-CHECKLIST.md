@@ -1,7 +1,6 @@
 # DSH Desktop Real-Model E2E Checklist
 
-Status: pending operator-run. Automated coverage currently stops at Host fake
-integration + unit tests + release smoke; the exact blocker is recorded below.
+Status: core checklist executed on 2026-12-25 in an isolated DSH web profile with a real model; results in `docs/E2E-RESULT-2.12.2.md`. Electron native window chrome was not separately driven. The checklist remains useful for regression/manual verification.
 
 ## Mechanical blocker (why this has not been auto-run here)
 

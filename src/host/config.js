@@ -19,11 +19,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   gateEnabled: true,
   previewEnabled: false,
   contextInjection: true,
-  realtimeCheckpoint: true,
-  respectFullAccess: true,
-  checkpointCategories: ['new_dependency', 'delete_existing_files', 'expose_credentials', 'architecture_change'],
-  checkpointWaitMs: 30000,
-  checkpointTimeoutAction: 'deny',
   workMode: 'auto',
   exploreMaxVisible: 8,
   executeMaxVisible: 1,
@@ -58,20 +53,6 @@ function pickNumber(value, fallback, min, max) {
   return Math.min(max, Math.max(min, number))
 }
 
-const CHECKPOINT_CATEGORY_NAMES = new Set([
-  'new_dependency', 'delete_existing_files', 'expose_credentials', 'architecture_change',
-  'write_files', 'edit_files', 'modify_files',
-])
-
-function pickCheckpointCategories(value, fallback) {
-  const base = Array.isArray(fallback) && fallback.length
-    ? fallback
-    : ['new_dependency', 'delete_existing_files', 'expose_credentials', 'architecture_change']
-  if (!Array.isArray(value)) return [...base]
-  const picked = [...new Set(value.filter(item => typeof item === 'string' && CHECKPOINT_CATEGORY_NAMES.has(item)))]
-  return picked.length ? picked : [...base]
-}
-
 export function normalizeSettings(input, fallback = DEFAULT_SETTINGS) {
   const raw = input && typeof input === 'object' ? input : {}
   const reminderModes = ['ask', 'sidebar', 'toast', 'both']
@@ -98,13 +79,6 @@ export function normalizeSettings(input, fallback = DEFAULT_SETTINGS) {
     gateEnabled: pickBoolean(raw.gateEnabled, fallback.gateEnabled ?? true),
     previewEnabled: pickBoolean(raw.previewEnabled, fallback.previewEnabled ?? false),
     contextInjection: pickBoolean(raw.contextInjection, fallback.contextInjection ?? true),
-    realtimeCheckpoint: pickBoolean(raw.realtimeCheckpoint, fallback.realtimeCheckpoint ?? true),
-    respectFullAccess: pickBoolean(raw.respectFullAccess, fallback.respectFullAccess ?? true),
-    checkpointCategories: pickCheckpointCategories(raw.checkpointCategories, fallback.checkpointCategories),
-    checkpointWaitMs: pickInteger(raw.checkpointWaitMs, fallback.checkpointWaitMs ?? 30000, 1000, 120000),
-    checkpointTimeoutAction: ['ask', 'allow', 'deny'].includes(raw.checkpointTimeoutAction)
-      ? raw.checkpointTimeoutAction
-      : (['ask', 'allow', 'deny'].includes(fallback.checkpointTimeoutAction) ? fallback.checkpointTimeoutAction : 'deny'),
     workMode: ['auto', 'explore', 'execute'].includes(raw.workMode)
       ? raw.workMode
       : (['auto', 'explore', 'execute'].includes(fallback.workMode) ? fallback.workMode : 'auto'),
@@ -139,11 +113,6 @@ export const SETTINGS_ALLOWLIST = new Set([
   'gateEnabled',
   'previewEnabled',
   'contextInjection',
-  'realtimeCheckpoint',
-  'respectFullAccess',
-  'checkpointCategories',
-  'checkpointWaitMs',
-  'checkpointTimeoutAction',
   'workMode',
   'exploreMaxVisible',
   'executeMaxVisible',

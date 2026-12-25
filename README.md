@@ -5,7 +5,7 @@
 <h1 align="center">DSH Decision</h1>
 
 <p align="center">
-  <strong>Make AI's implicit choices visible — pick before sending, revise for the next turn, confirm before risky tools.</strong>
+  <strong>Make AI's implicit choices visible — pick before sending, revise for the next turn.</strong>
 </p>
 
 <p align="center">
@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.3"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white&amp;color=2f6fed"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.13.0"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white&amp;color=2f6fed"></a>
   <a href="https://www.npmjs.com/package/@rainfun/dsh-decision"><img alt="npm" src="https://img.shields.io/npm/v/@rainfun/dsh-decision?style=flat-square&amp;logo=npm&amp;logoColor=white&amp;color=cb3837"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-192%20passed-2eaa72?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-184%20passed-2eaa72?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2%2B-2f6fed?style=flat-square">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=white&amp;color=2eaa72"></a>
 </p>
@@ -30,18 +30,14 @@
 </p>
 
 <p align="center">
-  <a href="README.zh.md">简体中文</a> · <a href="https://hccccc01333.github.io/dsh-decision/">Website</a> · <a href="https://www.npmjs.com/package/@rainfun/dsh-decision">npm</a> · <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.3">Release v2.12.3</a>
-</p>
-
-<p align="center">
-  <img src="showcase/workflow-en.svg" alt="DSH Decision workflow: Preflight → Review → Realtime Checkpoint" width="100%">
+  <a href="README.zh.md">简体中文</a> · <a href="https://hccccc01333.github.io/dsh-decision/">Website</a> · <a href="https://www.npmjs.com/package/@rainfun/dsh-decision">npm</a> · <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.13.0">Release v2.13.0</a>
 </p>
 
 <p align="center">
   <a href="#the-problem-it-solves">Why</a> · <a href="#how-it-works-in-three-minutes">How it works</a> · <a href="#quick-start">Install</a> · <a href="#main-capabilities">Features</a> · <a href="#who-it-is-for">Who it is for</a> · <a href="#documentation">Docs</a>
 </p>
 
-> **TL;DR** — AI is great at silently filling in your requirements. DSH Decision surfaces those choices: preflight before sending, evidence-backed review after the answer, one-follow-up revision for the next turn, and a realtime confirmation before risky tool calls. Pure Q&amp;A, explanations and meta-discussion stay silent.
+> **TL;DR** — AI is great at silently filling in your requirements. DSH Decision surfaces those choices: preflight before sending, evidence-backed review after the answer, one-follow-up revision for the next turn. Pure Q&amp;A, explanations and meta-discussion stay silent.
 
 ---
 
@@ -68,7 +64,6 @@ It is not just another chat sidebar, and it is not an autonomous controller. It 
 | Requirements discussion, product design, solution planning, research design, fiction/worldbuilding, architecture selection | **Actively surfaces implicit choices**, alternatives, trade-offs and exploration questions |
 | Pure Q&A, concept explanations, “what is this plugin / why / what is it for”, meta-discussion, status reports, small talk | **No cards, no reminders, no preflight** — the observer returns an empty array |
 | Code execution | Ordinary cards are reduced; only high-impact, blocking or irreversible choices remain |
-| A high-risk tool is about to run (new dependency, deleting files, reading credentials, changing build structure) | A **Realtime Checkpoint** pauses execution; confirm to continue or deny and let the AI replan |
 
 The rule: **help you discover during solution design, stay quiet during execution, and never manufacture fake decisions from a plain explanation.**
 
@@ -83,7 +78,7 @@ The rule: **help you discover during solution design, stay quiet during executio
 | Fiction / content creators | High | Character motivation, plot direction, worldbuilding |
 | Academic researchers | High | Research hypotheses, experiment design, method choices |
 | Software architects | High | Technology selection, architecture, data and dependency choices |
-| Coding Agent users | Conditional | High value during planning; use rules and realtime checkpoints during execution |
+| Coding Agent users | Conditional | High value during planning; use explicit workspace rules during execution |
 | Fully autonomous unattended agents | Low | Deterministic gates fit better than human confirmation loops |
 
 The audience table is a workflow analysis, not an experimentally validated result or A/B test.
@@ -105,17 +100,11 @@ The audience table is a workflow analysis, not an experimentally validated resul
    → edit, then click “Send revision to AI” → a normal user message affects the next turn
    → the next visible answer is checked to see whether the revision was applied
 
-3. Before a tool runs (Safety net)
-   AI is about to install a dependency / delete files / read credentials / change architecture
-   → tool has not run yet → Realtime Checkpoint card
-   → confirm and continue / pick an alternative / reject and replan / cancel
-```
 
 **Exact timing:**
 
 - Preflight predicts choices for **the turn you are about to send**. Predictions are inference, not facts.
 - Post-answer cards come from **the turn that just finished**. They never rewrite the previous answer; a sent revision affects **the next turn**.
-- Realtime checkpoints affect **the pending tool call in the current turn**, immediately.
 
 ## Quick Start
 
@@ -131,11 +120,11 @@ Search for `Decision`, confirm the source is `hccccc01333/dsh-decision`, and ins
 
 ### 2. Install the release tarball
 
-Download [`dsh-decision-2.12.3.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.12.3/dsh-decision-2.12.3.tgz), then install it into a profile:
+Download [`dsh-decision-2.13.0.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.13.0/dsh-decision-2.13.0.tgz), then install it into a profile:
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.12.3.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.13.0.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -163,9 +152,8 @@ After installation, open any conversation. **Decision** appears in the right sid
 | 🌱 Exploration mode | `workMode=explore`: surfaces up to 8 choices with guidance for target users, business model, core value, product form, scope and positioning. |
 | 🛡️ Execution mode | `workMode=execute`: reduces ordinary cards to 1, keeping only high-impact, blocking or irreversible choices. |
 | 📜 Workspace rules | `.dsh-decision.policy.yml` gates write/edit, new dependency, deleting files, reading credentials and architecture changes: allow / ask / forbid. |
-| ⚡ Realtime checkpoint | High-risk tool calls pause before dispatch (default 30000ms / 30s; timeout denies by default). **When the DSH session permission preset is Full access (`danger-full-access`), automatic checkpoints are skipped** so the plugin does not override host full permissions; set `respectFullAccess=false` to force plugin checks anyway. Workspace policy contracts still apply. Denial passes the user's choice back as `deny.reason` for the agent to replan; tool arguments are never rewritten. |
 | 🧩 Pre-generation context | Injects a compact brief built from workspace rules on step 1 of a turn; can be disabled. |
-| 🧾 Audit trail | Sidebar timeline for analysis, gates, checkpoints, revisions, verification, drift and budget; export JSON or Markdown. |
+| 🧾 Audit trail | Sidebar timeline for analysis, gates, revisions, verification, drift and budget; export JSON or Markdown. |
 | 🔒 Privacy | Stores decision state, user selections, revision history and token usage only; does not copy full transcripts or project source; model credentials stay in DSH. |
 
 ## What each UI means
@@ -175,7 +163,6 @@ After installation, open any conversation. **Decision** appears in the right sid
 | `✦ Preflight` in the composer → centered dialog | Before sending | A **prediction** for the request you are about to send: choices the AI might make, options and reasons | Written into the draft; enters the turn you are about to send |
 | Reminder toast (bottom right) | After the AI answer has been analyzed | A prompt that the answer you just received contains choices worth reviewing | Opens the sidebar; changes nothing by itself |
 | Sidebar “This turn's choices” | After the answer, or opened manually | **Observed choices** from the just-finished answer with verbatim evidence and alternatives | Editing and sending a revision affects the next turn |
-| Realtime confirmation (bottom right) | Before a high-risk tool executes | The pending operation and its risk | Decides immediately whether to allow, deny-replan or cancel this tool call |
 | Sidebar “What to do next time” | Anytime | Rules / recent records | Rules are hard gates; records are audit history |
 
 ### Reminder modes
@@ -261,7 +248,7 @@ The repository ships a static DSH plugin market index at [`market/index.json`](m
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-The npm package `@rainfun/dsh-decision` is published at **`2.12.3`** on npmjs, and the market index uses the npm source pinned to `2.12.3`. To publish a new version, bump `package.json`, rebuild the release, publish to npm with 2FA, update the version and publish timestamp in `market/index.json`, push, and update the GitHub Release asset.
+The npm package `@rainfun/dsh-decision` is published at **`2.13.0`** on npmjs, and the market index uses the npm source pinned to `2.13.0`. To publish a new version, bump `package.json`, rebuild the release, publish to npm with 2FA, update the version and publish timestamp in `market/index.json`, push, and update the GitHub Release asset.
 
 ## Development
 
@@ -294,10 +281,10 @@ Project layout:
 
 ## Verification
 
-- **192/192 tests pass**: unit, Host fake integration, 60 fixed regression scenarios, study analysis pipeline, card-quality report, reminder settings, governance policy, audit, hard budget, benchmark, and evidence navigation.
+- **184/184 tests pass**: unit, Host fake integration, 60 fixed regression scenarios, study analysis pipeline, card-quality report, reminder settings, governance policy, audit, hard budget, benchmark, and evidence navigation.
 - **Real-model baseline**: `deepseek-v4-flash` via opendesign-go extracted 5 candidates, accepted 4 with valid evidence, and rejected 1 evidence mismatch; the modification verification returned `fulfilled: true`.
 - **Release smoke**: install tarball into a fresh web profile, boot Web, check token login, page boot payload, client bundle, `/api/decision/health` 200, remove plugin, and clean the profile.
-- **Market install**: npm package `@rainfun/dsh-decision 2.12.3` is published on npmjs; the DSH market index lists the npm source.
+- **Market install**: npm package `@rainfun/dsh-decision 2.13.0` is published on npmjs; the DSH market index lists the npm source.
 
 The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-eval.mjs). It reads `OPENDESIGN_GO_API_KEY` from the environment and never stores credentials.
 
@@ -306,10 +293,9 @@ The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-e
 - Built for DSH `0.3.0-rc.2+`; host contracts were inspected on the installed `0.3.0-rc.5`; re-check on newer DSH versions.
 - Task intent is primarily semantic (decided by the same observer/preview model call); heuristic fallback may over- or under-classify when the model omits `taskIntent`. `workMode` can override exploration/execution. Mixed-request segment attribution is prompt-driven; deterministic filtering cannot always tell which segment a polluted card came from.
 - Preflight is an explicit-click flow, not automatic interception of every send.
-- Realtime checkpoint delivery and deny-replan behavior are covered by Host integration tests; a recorded real-model desktop E2E for checkpoints and injected context is still pending. Observer↔tool correlation is inferred, not a host-native ID.
 - Cost is an estimate only when per-million prices are configured.
 - `maxCallsPerResponse` caps automatic observation; manual **Re-analyze** is not capped.
-- The send-before preflight flow was manually tested in DSH Desktop; Host integration tests cover revision delivery and checkpoint resolution.
+- The send-before preflight flow was manually tested in DSH Desktop; Host integration tests cover revision delivery.
 - The user-study harness and synthetic analysis are ready, but no human participants have been recruited yet.
 - Real-model evaluation covers extraction and verification quality; the revision delivery path is covered by Host integration tests.
 
@@ -326,7 +312,7 @@ The real-model evaluation is in [`tools/real-model-eval.mjs`](tools/real-model-e
 - [Host compatibility matrix](docs/HOST-COMPATIBILITY.md)
 - [Local product metrics](docs/METRICS.md)
 - [DSH Desktop E2E checklist](docs/E2E-CHECKLIST.md)
-- [Real-model E2E result](docs/E2E-RESULT-2.12.3.md)
+- [Real-model E2E result](docs/E2E-RESULT-2.13.0.md)
 - [Decision policy](docs/DECISION-POLICY.md)
 - [Benchmark](docs/BENCHMARK.md)
 - [User study](docs/USER-STUDY.md)

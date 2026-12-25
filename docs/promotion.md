@@ -1,4 +1,4 @@
-# DSH Decision 推广文案（v2.12.3）
+# DSH Decision 推广文案（v2.13.0）
 
 ## 核心定位
 
@@ -71,7 +71,7 @@ DSH Decision 做三件事：
 适合产品经理、设计师、研究者、写作者、架构师；Coding Agent 在规划阶段价值最大。
 
 DSH 原生插件，无独立后端、无第二个 Agent。  
-192/192 tests · Release v2.12.3 · MIT
+184/184 tests · Release v2.13.0 · MIT
 
 项目页：https://hccccc01333.github.io/dsh-decision/  
 仓库：https://github.com/hccccc01333/dsh-decision
@@ -131,7 +131,7 @@ AI 读完你的要求，可能在方案里又决定“只做数学”“用闯�
 
 ### 它什么时候保持安静
 
-这是 v2.12.3 最重要的改动。
+这是 v2.13.0 最重要的改动。
 
 早期版本会把回答里的任何立场都当成决策，所以哪怕你只是问“这个插件有什么用”，侧栏也会冒出“产品定位”“用改文案消除误解”之类的卡片，每轮还弹提醒。那不是价值，是噪声。
 
@@ -189,7 +189,7 @@ DSH Decision:
 - **Realtime checkpoint before risky tools**: new dependency, deleting files, reading credentials or changing build structure pauses execution for confirm / alternative / reject-replan / cancel.
 - **Quiet on pure Q&A**: explanations, meta-discussion and status reports return zero cards and zero reminders. No manufactured “decisions” from wording or answer framing.
 
-Built for product managers, designers, researchers, writers, architects, and Coding Agent users during planning. Native plugin: no second agent, no separate backend, no database. 192/192 tests. v2.12.3 on GitHub Releases. MIT.
+Built for product managers, designers, researchers, writers, architects, and Coding Agent users during planning. Native plugin: no second agent, no separate backend, no database. 184/184 tests. v2.13.0 on GitHub Releases. MIT.
 
 Repo: https://github.com/hccccc01333/dsh-decision  
 Landing: https://hccccc01333.github.io/dsh-decision/

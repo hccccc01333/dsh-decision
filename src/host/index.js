@@ -11,13 +11,6 @@ import { evaluateIntervention } from './intervention.js'
 import { buildDecisionGraph, graphSummary, localReplan } from './graph.js'
 import { findDecisionDrift, findToolDrift, mergeFindings } from './drift.js'
 import { BRIEF_SOURCE_KIND, buildDecisionBrief, createBriefMessage } from './brief.js'
-import {
-  buildCheckpointChoices,
-  buildCheckpointPrompt,
-  checkpointCategory,
-  checkpointChoiceToDecision,
-  findRelatedDecision,
-} from './checkpoint.js'
 import { assessTaskIntent, filterWorthyDecisions, normalizeModelTaskIntent, publicTaskIntent } from './taskintent.js'
 import { callObserverModel, runObserver } from './observer.js'
 import { buildChangeSet, buildRevisionText } from './revision.js'
@@ -99,7 +92,6 @@ function publicState(state, settings, preferences) {
     audit: audit.slice(-50),
     auditSummary: auditSummary(state),
     preview: state.preview || null,
-    checkpoint: state.checkpoint || null,
     taskIntent: state.taskIntent || null,
     decisionsFresh: state.decisionsFresh !== false,
     decisionsProvisional: state.decisionsProvisional === true,
@@ -246,8 +238,6 @@ export function apply(ctx, rawConfig = {}) {
         manual: false,
         previewAbort: null,
         previewToken: 0,
-        checkpoints: new Map(),
-        checkpointRejections: new Map(),
         analysisPromise: null,
         toolCalls: new Map(),
         toolResults: [],
@@ -286,31 +276,6 @@ export function apply(ctx, rawConfig = {}) {
       provider: override?.provider || settings.provider || header?.config?.provider || defaultModel?.provider || '',
       model: override?.model || settings.model || header?.config?.model || defaultModel?.model || '',
     }
-  }
-
-  const resolveHostPermission = session => {
-    try {
-      const current = ctx.get?.('permissionPresets')?.current?.(session)
-      if (typeof current === 'string' && current) return current
-    } catch {
-      // Fall through to session events below.
-    }
-    try {
-      const events = typeof session?.snapshotEvents === 'function' ? session.snapshotEvents() : []
-      let permission = ''
-      let sandbox = ''
-      let approval = ''
-      for (const event of events) {
-        if (event?.type === 'permission/preset') permission = String(event.data?.preset || '')
-        else if (event?.type === 'sandbox/mode') sandbox = String(event.data?.mode || '')
-        else if (event?.type === 'approval/policy') approval = String(event.data?.policy || '')
-      }
-      if (permission) return permission
-      if (sandbox === 'danger-full-access' && approval === 'never') return 'danger-full-access'
-    } catch {
-      // Best-effort inspection only; absence means normal preset behavior.
-    }
-    return ''
   }
 
   const markVerified = (state, verifications, toolEvidence = null) => {
@@ -1006,7 +971,6 @@ export function apply(ctx, rawConfig = {}) {
       runtime.callsThisTurn = 0
       runtime.toolCalls = new Map()
       runtime.toolResults = []
-      runtime.checkpointRejections = new Map()
       runtime.requested = false
       runtime.manual = false
       runtime.queuedSnapshot = null
@@ -1162,84 +1126,6 @@ export function apply(ctx, rawConfig = {}) {
 
   // True pre-dispatch gate: a workspace decision policy can deny or ask before
   // any tool body runs. With no policy file the listener is a pass-through.
-  const waitFor = (ms, signal) => new Promise(resolve => {
-    if (signal?.aborted) return resolve()
-    const done = () => {
-      clearTimeout(timer)
-      signal?.removeEventListener('abort', done)
-      resolve()
-    }
-    const timer = setTimeout(done, ms)
-    signal?.addEventListener('abort', done, { once: true })
-  })
-
-  const requestCheckpoint = (session, runtime, exec, category) => {
-    const sessionId = String(session.id)
-    const state = getState(sessionId)
-    const id = `cp_${randomUUID()}`
-    const relatedMatch = state.decisionsFresh === false ? null : findRelatedDecision(exec, state.decisions, category)
-    const related = relatedMatch?.decision || null
-    const prompt = buildCheckpointPrompt(exec, category, related)
-    const choices = buildCheckpointChoices(exec, category, related)
-    return new Promise(resolve => {
-      let timer = null
-      let settled = false
-      const finish = result => {
-        if (settled) return
-        settled = true
-        if (timer) clearTimeout(timer)
-        runtime.checkpoints.delete(id)
-        const current = getState(sessionId)
-        if (current.checkpoint?.id === id) {
-          current.checkpoint = null
-          saveState(current)
-        }
-        resolve(result)
-      }
-      runtime.checkpoints.set(id, { resolve: finish })
-      state.checkpoint = {
-        id,
-        sessionId,
-        toolName: String(exec?.name || ''),
-        category,
-        correlation: relatedMatch
-          ? { decisionId: related.id, confidence: 'inferred', strength: relatedMatch.strength, score: relatedMatch.score, reason: relatedMatch.reason }
-          : { decisionId: null, confidence: 'none', reason: '未找到关联决策' },
-        title: prompt.title,
-        message: prompt.message,
-        choices,
-        status: 'pending',
-        createdAt: Date.now(),
-        expiresAt: Date.now() + store.settings.checkpointWaitMs,
-      }
-      addAuditEntry(state, {
-        event: 'checkpoint.created',
-        status: 'pending',
-        checkpointId: id,
-        toolName: clipText(exec?.name, 80),
-        category,
-        timestamp: Date.now(),
-      })
-      saveState(state)
-      timer = setTimeout(() => {
-        if (!settled) {
-          const current = getState(sessionId)
-          addAuditEntry(current, {
-            event: 'checkpoint.timeout',
-            status: 'timeout',
-            checkpointId: id,
-            toolName: clipText(exec?.name, 80),
-            category,
-            timestamp: Date.now(),
-          })
-          saveState(current)
-        }
-        finish({ id: '__timeout__', label: '' })
-      }, store.settings.checkpointWaitMs)
-      exec?.signal?.addEventListener('abort', () => finish({ id: '__cancel__', label: '' }), { once: true })
-    })
-  }
-
   ctx.on('tools/pre-execute', async (exec, next) => {
     if (!store.settings.enabled || store.settings.gateEnabled === false) return next()
     const session = exec?.agent?.session
@@ -1272,52 +1158,6 @@ export function apply(ctx, rawConfig = {}) {
         // Audit persistence must never prevent a gate decision from being returned.
       }
       return toPreToolDecision(evaluation, exec)
-    }
-    const hostPermission = resolveHostPermission(session)
-    const fullAccess = hostPermission === 'danger-full-access'
-    const category = checkpointCategory(exec, store.settings.checkpointCategories)
-    const explicitlyAllowed = Boolean(policyInfo.policy
-      && Array.isArray(policyInfo.policy.autonomous)
-      && category
-      && policyInfo.policy.autonomous.includes(category))
-    if (category && !explicitlyAllowed && store.settings.realtimeCheckpoint !== false && !(fullAccess && store.settings.respectFullAccess !== false)) {
-      const priorRejection = runtime.checkpointRejections?.get(category)
-      if (priorRejection) {
-        return {
-          kind: 'deny',
-          reason: `用户本轮已经拒绝「${category}」并选择了「${priorRejection.label || priorRejection.id}」。不要再次调用同类高风险工具，也不要重试；请按用户的选择说明将如何重新规划，或先向用户确认。`,
-        }
-      }
-      if (runtime.analysisPromise) {
-        await Promise.race([
-          runtime.analysisPromise.catch(() => {}),
-          waitFor(Math.min(store.settings.checkpointWaitMs, 800), exec?.signal),
-        ])
-      }
-      const result = await requestCheckpoint(session, runtime, exec, category)
-      if (result.id !== '__timeout__') {
-        if (result.id === 'reject' || result.id === 'cancel' || String(result.id).startsWith('alternative:')) {
-          runtime.checkpointRejections?.set(category, { id: result.id, label: result.label || result.id })
-        }
-        const decision = checkpointChoiceToDecision(result.id, result.label, exec)
-        if (decision) return decision
-      }
-      const fallback = store.settings.checkpointTimeoutAction
-      if (fallback === 'allow') return next()
-      if (fallback === 'deny') {
-        return {
-          kind: 'deny',
-          reason: `实时确认超时，未执行工具「${exec?.name || ''}」。请不要执行刚才的操作，先向用户确认。`,
-        }
-      }
-      return {
-        kind: 'ask',
-        reason: `实时确认超时，需要宿主审批工具「${exec?.name || ''}」。`,
-        displayReason: {
-          en: 'Realtime confirmation timed out; host approval is required.',
-          zh: '实时确认超时，需要你确认这次工具操作。',
-        },
-      }
     }
     return next()
   })
@@ -1365,10 +1205,6 @@ export function apply(ctx, rawConfig = {}) {
     const runtime = runtimes.get(id)
     runtime?.abort?.abort()
     runtime?.previewAbort?.abort()
-    for (const entry of runtime?.checkpoints?.values?.() || []) {
-      entry.resolve({ id: '__cancel__', label: '' })
-    }
-    runtime?.checkpoints?.clear?.()
     if (runtime) runtime.previewToken += 1
     if (runtime) runtime.runToken += 1
   })
@@ -1486,34 +1322,6 @@ export function apply(ctx, rawConfig = {}) {
         })
         saveState(state)
         return jsonResponse({ ok: true, policy: parsed, path: target, error: null, text })
-      }
-      if (path === `${ROUTE_PREFIX}/checkpoint` && request.method === 'POST') {
-        const body = await request.json().catch(() => ({}))
-        const sessionId = String(body.sessionId || '')
-        const id = String(body.id || '')
-        const choice = String(body.choice || '')
-        const runtime = runtimes.get(sessionId)
-        const entry = runtime?.checkpoints?.get(id)
-        const state = getState(sessionId)
-        if (!entry || !state.checkpoint || state.checkpoint.id !== id) {
-          return errorResponse(Object.assign(new Error('实时确认已结束或不存在。'), { code: 'CHECKPOINT_GONE' }), 409)
-        }
-        const option = (state.checkpoint.choices || []).find(item => item.id === choice)
-        if (!option) {
-          return errorResponse(Object.assign(new Error('无效的实时确认选项。'), { code: 'INVALID_CHECKPOINT_CHOICE' }), 400)
-        }
-        addAuditEntry(state, {
-          event: 'checkpoint.resolved',
-          status: choice,
-          checkpointId: id,
-          toolName: clipText(state.checkpoint.toolName, 80),
-          category: state.checkpoint.category,
-          label: clipText(option.label, 80),
-          timestamp: Date.now(),
-        })
-        saveState(state)
-        entry.resolve({ id: choice, label: option.label })
-        return jsonResponse({ ok: true, state: publicState(getState(sessionId), store.settings, preferences), settings: store.settings })
       }
       if (path === `${ROUTE_PREFIX}/preflight` && request.method === 'POST') {
         const body = await request.json().catch(() => ({}))
@@ -1715,7 +1523,7 @@ export function apply(ctx, rawConfig = {}) {
 
   const connection = ctx.get('connection')
   if (connection?.fetch?.register) {
-    const paths = ['/session', '/policy', '/checkpoint', '/preflight', '/analyze', '/apply', '/reset', '/settings', '/health']
+    const paths = ['/session', '/policy', '/preflight', '/analyze', '/apply', '/reset', '/settings', '/health']
     for (const suffix of paths) {
       ctx.effect(() => connection.fetch.register({
         path: ROUTE_PREFIX + suffix,

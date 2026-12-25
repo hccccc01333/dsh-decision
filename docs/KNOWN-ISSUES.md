@@ -30,3 +30,8 @@
 | 优先级 | 问题 | 状态 | 处置 |
 |---|---|---|---|
 | P0 | DSH 会话选了「完全权限」但插件仍要求再次审核，不审核就报未确认 | fixed | `tools/pre-execute` 通过宿主 `permissionPresets.current(session)`（并有 session event fallback）识别 `danger-full-access`；默认 `respectFullAccess=true` 时跳过插件自动实时确认，但显式工作区规则仍生效；可设 `respectFullAccess=false` 强制检查。 |
+
+
+## 2.13.0 — 实时确认功能整体移除
+
+用户反馈完全权限下被插件重复要求确认、且该功能实际价值不足。已从 Host/Client/Config/测试中整体移除自动 Realtime Checkpoint（不保留隐藏开关）；工作区显式规则策略仍保留。之前关于 checkpoint 的实现/证据仅作历史记录（docs/E2E-RESULT-2.12.2.md）。

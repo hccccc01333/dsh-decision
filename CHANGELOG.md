@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.13.0 — 2026-12-25
+
+### Removed — realtime checkpoint confirmation
+
+- Removed the automatic Realtime Checkpoint feature completely: no realtime interception in `tools/pre-execute`, no CheckpointOverlay, no `/checkpoint` route, no checkpoint settings (`realtimeCheckpoint`, `checkpointCategories`, `checkpointWaitMs`, `checkpointTimeoutAction`, `respectFullAccess`), and removed `src/host/checkpoint.js` + its tests.
+- Tool calls now proceed normally according to DSH permissions; no plugin prompts or timeout errors in Full access. Explicit workspace rule policies still work through the existing policy gate.
+- README / README.zh / package description updated to remove realtime checkpoint claims.
+- Tests 184/184 (checkpoint-specific tests removed).
+
 ## 2.12.3 — 2026-12-25
 
 ### Fixed — respect DSH Full access mode

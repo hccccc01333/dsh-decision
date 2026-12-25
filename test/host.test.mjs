@@ -594,7 +594,6 @@ test('route registration matches the HTTP methods each endpoint serves', async (
     assert.deepEqual([...harness.routeDefs.keys()].sort(), [
       '/api/decision/analyze',
       '/api/decision/apply',
-      '/api/decision/checkpoint',
       '/api/decision/health',
       '/api/decision/policy',
       '/api/decision/preflight',
@@ -606,7 +605,6 @@ test('route registration matches the HTTP methods each endpoint serves', async (
       '/session': ['GET'],
       '/policy': ['GET', 'POST'],
       '/preflight': ['POST'],
-      '/checkpoint': ['POST'],
       '/analyze': ['POST'],
       '/apply': ['POST'],
       '/reset': ['POST'],
@@ -772,64 +770,6 @@ test('agent/pre-step injects workspace rules before step 1', async () => {
     assert.equal(second.messages.length, 1)
     const payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
     assert.ok(payload.state.audit.some(entry => entry.event === 'brief.injected' && entry.status === 'delivered'))
-  } finally {
-    for (const dispose of harness.cleanups) dispose()
-    fs.rmSync(dir, { recursive: true, force: true })
-  }
-})
-
-test('high-risk tool call waits for a realtime checkpoint and denies with replan reason', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
-  const workspace = path.join(dir, 'workspace')
-  fs.mkdirSync(workspace, { recursive: true })
-  const harness = makeHarness(dir, [], { checkpointWaitMs: 2000 })
-  harness.session.header = { cwd: workspace }
-  try {
-    const listeners = [...(harness.listeners.get('tools/pre-execute') || [])]
-    assert.equal(listeners.length, 1)
-    const controller = new AbortController()
-    const exec = {
-      name: 'bash',
-      arguments: { command: 'pnpm add redis' },
-      agent: { session: harness.session },
-      signal: controller.signal,
-    }
-    const pending = listeners[0](exec, async () => ({ kind: 'allow' }))
-    await wait(40)
-    const payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
-    const checkpoint = payload.state.checkpoint
-    assert.equal(checkpoint.status, 'pending')
-    assert.equal(checkpoint.category, 'new_dependency')
-    assert.ok(checkpoint.choices.some(choice => choice.id === 'allow'))
-    assert.ok(checkpoint.choices.some(choice => choice.id === 'reject'))
-    const choice = checkpoint.choices.find(item => item.id === 'reject')
-    const response = await harness.call('/checkpoint', {
-      method: 'POST',
-      body: { sessionId: 's1', id: checkpoint.id, choice: choice.id },
-    })
-    assert.equal(response.status, 200)
-    const decision = await pending
-    assert.equal(decision.kind, 'deny')
-    assert.match(decision.reason, /重新规划/)
-    const after = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
-    assert.equal(after.state.checkpoint, null)
-    assert.ok(after.state.audit.some(entry => entry.event === 'checkpoint.resolved'))
-
-    // The model may retry with another tool after a rejection. Within the same
-    // turn the same category is denied immediately (no second prompt/timeout).
-    const createdBefore = after.state.audit.filter(entry => entry.event === 'checkpoint.created').length
-    const retryExec = {
-      name: 'bash',
-      arguments: { command: 'pnpm add axios' },
-      agent: { session: harness.session },
-      signal: new AbortController().signal,
-    }
-    const retry = await listeners[0](retryExec, async () => ({ kind: 'allow' }))
-    assert.equal(retry.kind, 'deny')
-    assert.match(retry.reason, /已经拒绝/)
-    const afterRetry = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
-    assert.equal(afterRetry.state.checkpoint, null)
-    assert.equal(afterRetry.state.audit.filter(entry => entry.event === 'checkpoint.created').length, createdBefore)
   } finally {
     for (const dispose of harness.cleanups) dispose()
     fs.rmSync(dir, { recursive: true, force: true })
@@ -1294,24 +1234,3 @@ test('verification uses tool evidence and refuses verified claim when only faile
 })
 
 
-test('full-access host permission skips realtime checkpoint but not workspace policy gate', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
-  const workspace = path.join(dir, 'workspace')
-  fs.mkdirSync(workspace, { recursive: true })
-  const harness = makeHarness(dir, [], { checkpointWaitMs: 500 })
-  const originalGet = harness.ctx.get.bind(harness.ctx)
-  harness.ctx.get = service => service === 'permissionPresets' ? { current: () => 'danger-full-access' } : originalGet(service)
-  harness.session.header = { cwd: workspace }
-  try {
-    const listeners = [...(harness.listeners.get('tools/pre-execute') || [])]
-    const exec = { name: 'bash', arguments: { command: 'pnpm add redis' }, agent: { session: harness.session }, signal: new AbortController().signal }
-    const result = await listeners[0](exec, async () => ({ kind: 'allow' }))
-    assert.deepEqual(result, { kind: 'allow' })
-    const payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
-    assert.equal(payload.state.checkpoint, null)
-    assert.equal(payload.state.audit.some(entry => entry.event === 'checkpoint.created'), false)
-  } finally {
-    for (const dispose of harness.cleanups) dispose()
-    fs.rmSync(dir, { recursive: true, force: true })
-  }
-})

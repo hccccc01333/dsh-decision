@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.2"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white&amp;color=2f6fed"></a>
+  <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.3"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/hccccc01333/dsh-decision?style=flat-square&amp;logo=github&amp;logoColor=white&amp;color=2f6fed"></a>
   <a href="https://www.npmjs.com/package/@rainfun/dsh-decision"><img alt="npm" src="https://img.shields.io/npm/v/@rainfun/dsh-decision?style=flat-square&amp;logo=npm&amp;logoColor=white&amp;color=cb3837"></a>
-  <img alt="Tests" src="https://img.shields.io/badge/tests-191%20passed-2eaa72?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-192%20passed-2eaa72?style=flat-square&amp;logo=githubactions&amp;logoColor=white">
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.3.0--rc.2%2B-2f6fed?style=flat-square">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/hccccc01333/dsh-decision?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=white&amp;color=2eaa72"></a>
 </p>
@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  English · 简体中文 · <a href="https://hccccc01333.github.io/dsh-decision/">项目主页</a> · <a href="https://www.npmjs.com/package/@rainfun/dsh-decision">npm</a> · <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.2">v2.12.2 Release</a>
+  English · 简体中文 · <a href="https://hccccc01333.github.io/dsh-decision/">项目主页</a> · <a href="https://www.npmjs.com/package/@rainfun/dsh-decision">npm</a> · <a href="https://github.com/hccccc01333/dsh-decision/releases/tag/v2.12.3">v2.12.3 Release</a>
 </p>
 
 <p align="center">
@@ -131,11 +131,11 @@ https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.jso
 
 ### 2. 安装 release tarball
 
-下载 [`dsh-decision-2.12.2.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.12.2/dsh-decision-2.12.2.tgz)，然后安装到 profile：
+下载 [`dsh-decision-2.12.3.tgz`](https://github.com/hccccc01333/dsh-decision/releases/download/v2.12.3/dsh-decision-2.12.3.tgz)，然后安装到 profile：
 
 ```powershell
 $dsh = "$env:DSH_INSTALL_DIR\lib\bin.js"
-node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.12.2.tgz"
+node $dsh plugin --profile web add "D:\path\to\dsh-decision-2.12.3.tgz"
 node $dsh --profile web --no-open
 ```
 
@@ -192,7 +192,7 @@ node $dsh plugin --profile web add "D:\Projects\dsh-decision"
 | 🌱 需求探索模式 | `workMode=explore`：展示更多选择（默认最多 8），引导目标用户、商业模式、核心价值、产品形态、范围、定位与差异化。 |
 | 🛡️ 执行优先模式 | `workMode=execute`：普通卡片压缩到 1 个，只保留高影响/阻塞/不可逆选择。 |
 | 📜 做事规则 | 工作区 `.dsh-decision.policy.yml` 控制写文件、装依赖、删除文件、读凭证、改项目结构等动作：直接做 / 先问 / 禁止。 |
-| ⚡ 实时确认 | 高风险工具调用执行前暂停等待确认（默认 30000ms（30 秒）；超时转宿主审批）；拒绝时把用户选择作为 `deny.reason` 交回模型重新规划，不改写工具参数。 |
+| ⚡ 实时确认 | 高风险工具调用执行前暂停等待确认（默认 30000ms / 30 秒；超时默认拒绝）。**当 DSH 会话权限预设是「完全权限」（`danger-full-access`）时，插件自动跳过实时确认**，不覆盖宿主完全权限；如需强制检查可设 `respectFullAccess=false`。工作区规则策略仍然生效。拒绝时把用户选择作为 `deny.reason` 交回模型重新规划，不改写工具参数。 |
 | 🧩 生成前上下文注入 | 每轮第一步把当前工作区规则整理成简短约束注入上下文；可关闭。 |
 | 🧾 操作记录 | 侧栏时间线记录检查、规则门控、实时确认、修改、核验、偏离与预算；支持导出 JSON / Markdown。 |
 | 🔒 隐私 | 只保存决策状态、用户选择、修订历史与 Token 用量；不复制完整聊天记录或项目源码；模型凭证留在 DSH 宿主。 |
@@ -290,7 +290,7 @@ detected → modified → applying → applied → verified | not_followed
 https://raw.githubusercontent.com/hccccc01333/dsh-decision/main/market/index.json
 ```
 
-当前 npm 包 `@rainfun/dsh-decision` 已发布 **`2.12.2`**，市场索引使用 npm 来源并固定到 `2.12.2`。发布新版本时：升级 `package.json`、重建 release、带 2FA 发布到 npm、更新 `market/index.json` 中的版本和发布时间、推送仓库并更新 GitHub Release 资产。
+当前 npm 包 `@rainfun/dsh-decision` 已发布 **`2.12.3`**，市场索引使用 npm 来源并固定到 `2.12.3`。发布新版本时：升级 `package.json`、重建 release、带 2FA 发布到 npm、更新 `market/index.json` 中的版本和发布时间、推送仓库并更新 GitHub Release 资产。
 
 ## 开发
 
@@ -323,10 +323,10 @@ node tools/study/analyze-study.mjs
 
 ## 验证结果
 
-- **191/191 测试通过**：单元、Host fake 集成、60 个固定回归场景、研究分析管线、卡片质量报告、提醒设置、治理策略、审计、硬性预算、基准与证据导航。
+- **192/192 测试通过**：单元、Host fake 集成、60 个固定回归场景、研究分析管线、卡片质量报告、提醒设置、治理策略、审计、硬性预算、基准与证据导航。
 - **真实模型基线**：opendesign-go 的 `deepseek-v4-flash` 提取 5 个候选，4 个通过证据校验、1 个因证据不匹配被拒绝；第二轮修改核验返回 `fulfilled: true`。
 - **发布冒烟**：在全新 web profile 安装 tarball、启动 Web、检查 token 登录、页面 boot payload、client bundle、`/api/decision/health` 200、移除插件并清理 profile。
-- **市场安装**：npm 包 `@rainfun/dsh-decision 2.12.2` 已发布到 npmjs，DSH 市场索引使用 npm 来源。
+- **市场安装**：npm 包 `@rainfun/dsh-decision 2.12.3` 已发布到 npmjs，DSH 市场索引使用 npm 来源。
 
 真实模型评估脚本见 [`tools/real-model-eval.mjs`](tools/real-model-eval.mjs)，密钥只从 `OPENDESIGN_GO_API_KEY` 环境变量读取，不落盘。
 
@@ -355,7 +355,7 @@ node tools/study/analyze-study.mjs
 - [DSH 宿主兼容矩阵](docs/HOST-COMPATIBILITY.md)
 - [本地产品指标](docs/METRICS.md)
 - [DSH Desktop 真实 E2E 检查清单](docs/E2E-CHECKLIST.md)
-- [真实模型 E2E 结果](docs/E2E-RESULT-2.12.2.md)
+- [真实模型 E2E 结果](docs/E2E-RESULT-2.12.3.md)
 - [决策契约](docs/DECISION-POLICY.md)
 - [决策基准](docs/BENCHMARK.md)
 - [用户研究](docs/USER-STUDY.md)

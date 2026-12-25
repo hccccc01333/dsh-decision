@@ -1292,3 +1292,26 @@ test('verification uses tool evidence and refuses verified claim when only faile
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+
+test('full-access host permission skips realtime checkpoint but not workspace policy gate', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-decision-host-'))
+  const workspace = path.join(dir, 'workspace')
+  fs.mkdirSync(workspace, { recursive: true })
+  const harness = makeHarness(dir, [], { checkpointWaitMs: 500 })
+  const originalGet = harness.ctx.get.bind(harness.ctx)
+  harness.ctx.get = service => service === 'permissionPresets' ? { current: () => 'danger-full-access' } : originalGet(service)
+  harness.session.header = { cwd: workspace }
+  try {
+    const listeners = [...(harness.listeners.get('tools/pre-execute') || [])]
+    const exec = { name: 'bash', arguments: { command: 'pnpm add redis' }, agent: { session: harness.session }, signal: new AbortController().signal }
+    const result = await listeners[0](exec, async () => ({ kind: 'allow' }))
+    assert.deepEqual(result, { kind: 'allow' })
+    const payload = await (await harness.call('/session', { query: { sessionId: 's1' } })).json()
+    assert.equal(payload.state.checkpoint, null)
+    assert.equal(payload.state.audit.some(entry => entry.event === 'checkpoint.created'), false)
+  } finally {
+    for (const dispose of harness.cleanups) dispose()
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

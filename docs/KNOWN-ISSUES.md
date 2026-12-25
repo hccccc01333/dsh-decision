@@ -23,3 +23,10 @@
 
 - 默认值修复位于主分支；npm 上已发布的 2.12.0 仍带旧默认 1500ms，需下一次 npm 发布（计划 2.12.1）后对新安装生效。
 - 已有用户 settings.json 若没有写 `checkpointWaitMs`，会使用新的 30000ms 默认；若旧版 UI 保存过 1500，会保留旧值，需在设置里改大或后续加入迁移。
+
+
+## 2.12.3 实际 E2E 追加问题（已修复）
+
+| 优先级 | 问题 | 状态 | 处置 |
+|---|---|---|---|
+| P0 | DSH 会话选了「完全权限」但插件仍要求再次审核，不审核就报未确认 | fixed | `tools/pre-execute` 通过宿主 `permissionPresets.current(session)`（并有 session event fallback）识别 `danger-full-access`；默认 `respectFullAccess=true` 时跳过插件自动实时确认，但显式工作区规则仍生效；可设 `respectFullAccess=false` 强制检查。 |

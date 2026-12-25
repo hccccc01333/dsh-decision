@@ -288,6 +288,31 @@ export function apply(ctx, rawConfig = {}) {
     }
   }
 
+  const resolveHostPermission = session => {
+    try {
+      const current = ctx.get?.('permissionPresets')?.current?.(session)
+      if (typeof current === 'string' && current) return current
+    } catch {
+      // Fall through to session events below.
+    }
+    try {
+      const events = typeof session?.snapshotEvents === 'function' ? session.snapshotEvents() : []
+      let permission = ''
+      let sandbox = ''
+      let approval = ''
+      for (const event of events) {
+        if (event?.type === 'permission/preset') permission = String(event.data?.preset || '')
+        else if (event?.type === 'sandbox/mode') sandbox = String(event.data?.mode || '')
+        else if (event?.type === 'approval/policy') approval = String(event.data?.policy || '')
+      }
+      if (permission) return permission
+      if (sandbox === 'danger-full-access' && approval === 'never') return 'danger-full-access'
+    } catch {
+      // Best-effort inspection only; absence means normal preset behavior.
+    }
+    return ''
+  }
+
   const markVerified = (state, verifications, toolEvidence = null) => {
     if (!state.pendingRevision || !Array.isArray(verifications)) return
     const pendingIds = new Set((state.pendingRevision.changes || []).map(change => change.decisionId))
@@ -1248,12 +1273,14 @@ export function apply(ctx, rawConfig = {}) {
       }
       return toPreToolDecision(evaluation, exec)
     }
+    const hostPermission = resolveHostPermission(session)
+    const fullAccess = hostPermission === 'danger-full-access'
     const category = checkpointCategory(exec, store.settings.checkpointCategories)
     const explicitlyAllowed = Boolean(policyInfo.policy
       && Array.isArray(policyInfo.policy.autonomous)
       && category
       && policyInfo.policy.autonomous.includes(category))
-    if (category && !explicitlyAllowed && store.settings.realtimeCheckpoint !== false) {
+    if (category && !explicitlyAllowed && store.settings.realtimeCheckpoint !== false && !(fullAccess && store.settings.respectFullAccess !== false)) {
       const priorRejection = runtime.checkpointRejections?.get(category)
       if (priorRejection) {
         return {

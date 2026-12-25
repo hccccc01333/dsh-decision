@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   previewEnabled: false,
   contextInjection: true,
   realtimeCheckpoint: true,
+  respectFullAccess: true,
   checkpointCategories: ['new_dependency', 'delete_existing_files', 'expose_credentials', 'architecture_change'],
   checkpointWaitMs: 30000,
   checkpointTimeoutAction: 'deny',
@@ -98,6 +99,7 @@ export function normalizeSettings(input, fallback = DEFAULT_SETTINGS) {
     previewEnabled: pickBoolean(raw.previewEnabled, fallback.previewEnabled ?? false),
     contextInjection: pickBoolean(raw.contextInjection, fallback.contextInjection ?? true),
     realtimeCheckpoint: pickBoolean(raw.realtimeCheckpoint, fallback.realtimeCheckpoint ?? true),
+    respectFullAccess: pickBoolean(raw.respectFullAccess, fallback.respectFullAccess ?? true),
     checkpointCategories: pickCheckpointCategories(raw.checkpointCategories, fallback.checkpointCategories),
     checkpointWaitMs: pickInteger(raw.checkpointWaitMs, fallback.checkpointWaitMs ?? 30000, 1000, 120000),
     checkpointTimeoutAction: ['ask', 'allow', 'deny'].includes(raw.checkpointTimeoutAction)
@@ -138,6 +140,7 @@ export const SETTINGS_ALLOWLIST = new Set([
   'previewEnabled',
   'contextInjection',
   'realtimeCheckpoint',
+  'respectFullAccess',
   'checkpointCategories',
   'checkpointWaitMs',
   'checkpointTimeoutAction',

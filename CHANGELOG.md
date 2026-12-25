@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.12.3 — 2026-12-25
+
+### Fixed — respect DSH Full access mode
+
+- Real-model E2E used a session showing 「完全权限」 (danger-full-access) yet the plugin still opened automatic realtime checkpoints; users had to approve plugin gates even though DSH already granted full permission.
+- `tools/pre-execute` now resolves the host permission preset via the optional `permissionPresets` service (`current(session)`) with a fallback fold over session permission/sandbox/approval events. When the preset is `danger-full-access` and `respectFullAccess` is true (default), automatic realtime checkpointing is skipped; workspace policy contracts still apply.
+- New `respectFullAccess` setting (default true) can be set false to force plugin checkpoints even in Full access.
+- Test: fake host permissionPresets → danger-full-access allows a high-risk tool without creating checkpoint; tests 192/192.
+
 ## 2.12.2 — 2026-12-25
 
 ### Fixed — real DSH E2E findings
